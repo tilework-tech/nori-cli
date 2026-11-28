@@ -148,7 +148,8 @@ def last_nonblank(text):
 
 
 def wait_composer(t, timeout=20):
-    return t.wait_for("›", timeout)
+    # The composer prompt glyph changed from › to 〉; accept either.
+    return t.wait_for("(›|〉)", timeout, regex=True)
 
 
 def attach_new_session(t, folder=None):
@@ -4937,8 +4938,10 @@ SCENARIOS.update({
     "S46g": ("default on: attach session-list switch, background silent", s45h_attach_foreground_switch),
     "S46h": ("default on: error, cancel, recover, Ctrl+C clears", s45d_error_and_cancel),
     "S46r": ("default on: redirected output writes no OSC 7501", s46r_redirected_output),
+    "S46r0": ("control: S46r with program_status = false (piped-stdin startup without the reporter)",
+              s46r_redirected_output),
 })
-FIXTURE_ARGS.update({"S46c": {"top_extra": PS_OFF}, "S46c2": {"top_extra": PS_OFF_TITLES},
+FIXTURE_ARGS.update({"S46c": {"top_extra": PS_OFF}, "S46r0": {"top_extra": PS_OFF}, "S46c2": {"top_extra": PS_OFF_TITLES},
                      "S46d": {"top_extra": PS_ON}, "S46d2": {"top_extra": PS_ON},
                      "S46e": {"top_extra": PS_TITLES_ONLY}})
 
