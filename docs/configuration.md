@@ -48,8 +48,8 @@ From lowest to highest:
 3. `-c key=value` overrides, in command-line order. Overrides before the
    subcommand come first, so overrides after it win.
 4. Folder settings from `[projects."<path>"]`, for the keys this table
-   supports (see [projects](#projectspath)). A `-c tui.<key>` override beats
-   the folder setting for the same key.
+   supports (see [projects](#projectspath)). A `-c tui.<key>` or
+   `-c approval_policy` override beats the folder setting for the same key.
 5. Command-line flags: `--agent`, `--yolo`, `--cd`, `--add-dir`. These beat
    the file and `-c`.
 
@@ -82,8 +82,9 @@ host instead (see [commands.md](commands.md#nori-exec)).
 2. Otherwise, the entry for the folder's Git project root.
 3. Otherwise, no entry.
 
-When no `approval_policy` is set, `trust_level = "untrusted"` makes the
-default `untrusted`; `trusted` or no entry makes it `on-request`.
+The folder's `approval_policy` beats the top-level one. When neither is set,
+`trust_level = "untrusted"` makes the default `untrusted`; `trusted` or no
+entry makes it `on-request`.
 
 The TUI shows the trust prompt when the folder has no `trust_level` and none
 of `approval_policy`, `sandbox_mode`, or `[sandbox_workspace_write]` is set
@@ -266,6 +267,7 @@ One table per folder. `<path>` is an absolute path. Selection rules:
 | Key | Type | Default | Effect |
 |---|---|---|---|
 | `trust_level` | `"trusted"`, `"untrusted"` | unset | Default `approval_policy` for the folder. |
+| `approval_policy` | as the top-level `approval_policy` | unset | Beats the top-level `approval_policy`. |
 | `tool_output` | `"compact"`, `"full"` | unset | Beats `[tui] tool_output`. |
 | `tool_output_max_lines` | integer | unset | Beats `[tui] tool_output_max_lines`. |
 
@@ -455,6 +457,7 @@ Unknown keys are errors. Behaviour: [agents.md](agents.md).
 | `default_models.<agent>` | Model picker |
 | `projects."<path>".trust_level` | Trust prompt |
 | `projects."<path>".tool_output` | Trust prompt |
+| `projects."<path>".approval_policy` | Trust prompt (Approve all only) |
 | `auth.<agent>.prefer_api_key`, `auth.<agent>.api_billing_confirmed` | `nori auth prefer-api-key`, `nori auth prefer-login` |
 | `mcp_servers` | `/mcp` |
 | `browser_profile`, `acp_proxy.enabled` | `/config` |

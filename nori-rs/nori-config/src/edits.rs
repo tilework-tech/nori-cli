@@ -1,5 +1,6 @@
 //! Comment-preserving edits for Nori's user configuration.
 
+use crate::AskForApproval;
 use crate::CONFIG_FILE;
 use crate::McpServerConfig;
 use crate::NoriConfigToml;
@@ -39,6 +40,10 @@ enum ConfigEdit {
     ProjectToolOutput {
         path: PathBuf,
         tool_output: ToolOutput,
+    },
+    ProjectApprovalPolicy {
+        path: PathBuf,
+        policy: AskForApproval,
     },
     SetPath {
         path: Vec<String>,
@@ -89,6 +94,14 @@ impl NoriConfigEdits {
         self.edits.push(ConfigEdit::ProjectToolOutput {
             path: path.to_path_buf(),
             tool_output,
+        });
+        self
+    }
+
+    pub fn set_project_approval_policy(mut self, path: &Path, policy: AskForApproval) -> Self {
+        self.edits.push(ConfigEdit::ProjectApprovalPolicy {
+            path: path.to_path_buf(),
+            policy,
         });
         self
     }
@@ -206,6 +219,15 @@ impl NoriConfigEdits {
                         ToolOutput::Full => "full",
                     };
                     set_project_field(&mut document, path, "tool_output", tool_output);
+                }
+                ConfigEdit::ProjectApprovalPolicy { path, policy } => {
+                    let policy = match policy {
+                        AskForApproval::UnlessTrusted => "untrusted",
+                        AskForApproval::OnFailure => "on-failure",
+                        AskForApproval::OnRequest => "on-request",
+                        AskForApproval::Never => "never",
+                    };
+                    set_project_field(&mut document, path, "approval_policy", policy);
                 }
                 ConfigEdit::SetPath { path, value } => {
                     set_path(&mut document, &path, value);

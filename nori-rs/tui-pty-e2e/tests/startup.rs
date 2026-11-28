@@ -287,15 +287,15 @@ fn test_trust_directory_saves_to_config() {
     // unrolling; keys pressed while it unrolls only reveal it.
     session
         .wait_for(
-            |contents| contents.contains("Work without asking") && contents.contains("Tool output"),
+            |contents| contents.contains("Permissions") && contents.contains("Tool output"),
             TIMEOUT,
         )
         .expect("Trust form did not appear");
     session.settle(Duration::from_millis(300));
 
-    // Step 4: Pick "Work without asking" (a non-git folder prefills "Ask
-    // first"), pick Full tool output, and submit.
-    for key in [Key::Char('y'), Key::Char('f'), Key::Enter] {
+    // Step 4: Keep the prefilled Agent permissions, pick Full tool output,
+    // and submit.
+    for key in [Key::Char('f'), Key::Enter] {
         session
             .send_key(key)
             .expect("Failed to answer the trust form");
@@ -306,7 +306,7 @@ fn test_trust_directory_saves_to_config() {
     // screen giving way to the composer is the signal.
     session
         .wait_for(
-            |contents| has_composer_row(contents) && !contents.contains("Work without asking"),
+            |contents| has_composer_row(contents) && !contents.contains("Working in"),
             TIMEOUT,
         )
         .expect("Main prompt did not appear after trust selection");

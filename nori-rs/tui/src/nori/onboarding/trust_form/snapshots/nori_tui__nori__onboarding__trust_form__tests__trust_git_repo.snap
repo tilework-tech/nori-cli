@@ -1,11 +1,10 @@
 ---
 source: tui/src/nori/onboarding/trust_form/tests.rs
-assertion_line: 172
+assertion_line: 241
 expression: "render(&git, Density::Full)"
 ---
-  Trust /workspace/project?   version controlled, so changes can be undone
-  › ● Work without asking   edits and commands run without approval
-    ○ Ask first             approve each edit and command
+  Working in /workspace/project   in git, so changes can be undone
+›   Permissions    ‹ Agent ›   the agent decides what to ask you about
 
     Tool output    ‹ Full ›   every command with all of its output
 

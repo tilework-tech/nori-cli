@@ -55,7 +55,13 @@ pub(crate) enum Permission {
 impl Permission {
     const ALL: [Permission; 3] = [Permission::Ask, Permission::Agent, Permission::ApproveAll];
 
-    fn label(self) -> &'static str {
+    /// The mode `by` steps along Ask, Agent, Approve all, wrapping around.
+    pub(super) fn cycled(self, by: i32) -> Permission {
+        let at = Permission::ALL.iter().position(|p| *p == self).unwrap_or(1) as i32;
+        Permission::ALL[(at + by).rem_euclid(Permission::ALL.len() as i32) as usize]
+    }
+
+    pub(super) fn label(self) -> &'static str {
         match self {
             Permission::Ask => "Ask",
             Permission::Agent => "Agent",
@@ -63,7 +69,7 @@ impl Permission {
         }
     }
 
-    fn note(self) -> &'static str {
+    pub(super) fn note(self) -> &'static str {
         match self {
             Permission::Ask => "asks before every edit and command",
             Permission::Agent => "the agent decides what to ask you about",
@@ -141,14 +147,7 @@ impl SetupForm {
     fn change(&mut self, by: i32) {
         match self.cursor {
             Row::Agent(i) => self.selected = Some(i),
-            Row::Permission => {
-                let at = Permission::ALL
-                    .iter()
-                    .position(|p| *p == self.permission)
-                    .unwrap_or(1) as i32;
-                let next = (at + by).rem_euclid(Permission::ALL.len() as i32) as usize;
-                self.permission = Permission::ALL[next];
-            }
+            Row::Permission => self.permission = self.permission.cycled(by),
             Row::Usage => self.share_usage = !self.share_usage,
         }
     }
@@ -200,7 +199,7 @@ impl StepStateProvider for SetupForm {
 }
 
 /// Width of the question labels column.
-const LABEL_W: usize = 15;
+pub(super) const LABEL_W: usize = 15;
 
 impl SetupForm {
     /// The agents listed at `density`, scrolled so the cursor, or else the

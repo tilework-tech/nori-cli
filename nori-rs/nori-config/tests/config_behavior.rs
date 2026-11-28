@@ -676,3 +676,77 @@ fn skillsets_v2_feature_is_off_unless_enabled() {
     let enabled = NoriConfig::load_from_path(&config_path).expect("load enabled config");
     assert!(enabled.skillsets_v2);
 }
+
+fn approval_policy_in(
+    config_path: &std::path::Path,
+    cwd: std::path::PathBuf,
+    raw_overrides: Vec<(String, toml::Value)>,
+) -> anyhow::Result<AskForApproval> {
+    let config = NoriConfig::load_from_path_with_overrides(
+        config_path,
+        NoriConfigOverrides {
+            cwd: Some(cwd),
+            raw_overrides,
+            ..NoriConfigOverrides::default()
+        },
+    )?;
+    Ok(config.approval_policy)
+}
+
+#[test]
+fn a_project_approval_policy_is_saved_and_applies_only_to_that_project() {
+    let home = TempDir::new().expect("create config home");
+    let config_path = home.path().join("config.toml");
+    std::fs::write(&config_path, "# my settings\n").expect("write config");
+    let repo = create_git_repository(&home).expect("create git repository");
+    std::fs::create_dir_all(repo.join("nested")).expect("create nested directory");
+    let other = home.path().join("other");
+    std::fs::create_dir_all(&other).expect("create other project");
+
+    NoriConfigEdits::new(home.path())
+        .set_project_trust_level(&repo, TrustLevel::Trusted)
+        .set_project_approval_policy(&repo, AskForApproval::Never)
+        .set_project_trust_level(&other, TrustLevel::Trusted)
+        .apply_blocking()
+        .expect("persist project settings");
+
+    let contents = std::fs::read_to_string(&config_path).expect("read edited config");
+    assert!(
+        contents.contains("approval_policy = \"never\""),
+        "{contents}"
+    );
+    assert_eq!(
+        (
+            approval_policy_in(&config_path, repo.join("nested"), Vec::new()).expect("load"),
+            approval_policy_in(&config_path, other, Vec::new()).expect("load"),
+        ),
+        (AskForApproval::Never, AskForApproval::OnRequest)
+    );
+}
+
+#[test]
+fn a_project_approval_policy_beats_the_global_one_but_not_the_command_line() {
+    let home = TempDir::new().expect("create config home");
+    let project = std::fs::canonicalize(home.path()).expect("canonical path");
+    let config_path = home.path().join("config.toml");
+    std::fs::write(
+        &config_path,
+        format!(
+            "approval_policy = \"untrusted\"\n\n[projects.{:?}]\napproval_policy = \"never\"\n",
+            project.display().to_string()
+        ),
+    )
+    .expect("write config");
+
+    let from_command_line = vec![(
+        "approval_policy".to_string(),
+        toml::Value::String("on-request".to_string()),
+    )];
+    assert_eq!(
+        (
+            approval_policy_in(&config_path, project.clone(), Vec::new()).expect("load"),
+            approval_policy_in(&config_path, project, from_command_line).expect("load"),
+        ),
+        (AskForApproval::Never, AskForApproval::OnRequest)
+    );
+}

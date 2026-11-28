@@ -96,6 +96,10 @@ impl NoriConfig {
                 })
                 .unwrap_or(false)
         };
+        let approval_policy_from_command_line = overrides
+            .raw_overrides
+            .iter()
+            .any(|(path, _)| path == "approval_policy");
         let tool_output_from_command_line = tui_key_from_command_line("tool_output");
         let tool_output_max_lines_from_command_line =
             tui_key_from_command_line("tool_output_max_lines");
@@ -170,12 +174,19 @@ impl NoriConfig {
                 }
             }
         }
-        let approval_policy = approval_policy_override.or(toml.approval_policy).unwrap_or(
-            match active_project.trust_level {
+        // `-c approval_policy` is merged into `toml.approval_policy`, so it must
+        // also beat the project.
+        let configured_approval_policy = if approval_policy_from_command_line {
+            toml.approval_policy
+        } else {
+            active_project.approval_policy.or(toml.approval_policy)
+        };
+        let approval_policy = approval_policy_override
+            .or(configured_approval_policy)
+            .unwrap_or(match active_project.trust_level {
                 Some(TrustLevel::Untrusted) => AskForApproval::UnlessTrusted,
                 Some(TrustLevel::Trusted) | None => AskForApproval::OnRequest,
-            },
-        );
+            });
 
         // Resolve MCP servers
         let mcp_servers = resolve_mcp_servers(toml.mcp_servers)?;

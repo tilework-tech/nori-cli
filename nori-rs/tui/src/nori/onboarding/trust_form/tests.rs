@@ -5,6 +5,7 @@ use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
 use crossterm::event::KeyModifiers;
 use insta::assert_snapshot;
+use nori_config::AskForApproval;
 use nori_config::ProjectConfig;
 use nori_config::ToolOutput;
 use nori_config::TrustLevel;
@@ -63,25 +64,75 @@ fn saved(home: &TempDir) -> (Option<ProjectConfig>, Option<ToolOutput>) {
     )
 }
 
-fn project(trust: TrustLevel, tool_output: Option<ToolOutput>) -> Option<ProjectConfig> {
+fn project(
+    trust: TrustLevel,
+    approval_policy: Option<AskForApproval>,
+    tool_output: Option<ToolOutput>,
+) -> Option<ProjectConfig> {
     Some(ProjectConfig {
         trust_level: Some(trust),
+        approval_policy,
         tool_output,
         tool_output_max_lines: None,
     })
 }
 
 #[test]
-fn one_enter_trusts_a_git_repo_and_leaves_tool_output_unset() {
+fn one_enter_lets_the_agent_decide_and_leaves_tool_output_unset() {
+    for is_git_repo in [true, false] {
+        let (mut form, home) = form(is_git_repo, true);
+        press(&mut form, &[KeyCode::Enter]);
+        assert_eq!(
+            (form.get_step_state(), form.selection(), saved(&home)),
+            (
+                StepState::Complete,
+                Some(TrustDirectorySelection::Trust),
+                (project(TrustLevel::Trusted, None, None), None)
+            ),
+            "git repo: {is_git_repo}"
+        );
+    }
+}
+
+#[test]
+fn ask_marks_the_project_untrusted() {
     let (mut form, home) = form(true, true);
-    press(&mut form, &[KeyCode::Enter]);
+    press(&mut form, &[KeyCode::Left, KeyCode::Enter]);
     assert_eq!(
-        (form.get_step_state(), form.selection(), saved(&home)),
+        (form.selection(), saved(&home)),
         (
-            StepState::Complete,
-            Some(TrustDirectorySelection::Trust),
-            (project(TrustLevel::Trusted, None), None)
+            Some(TrustDirectorySelection::DontTrust),
+            (project(TrustLevel::Untrusted, None, None), None)
         )
+    );
+}
+
+#[test]
+fn approve_all_is_saved_for_this_project_only() {
+    let (mut form, home) = form(true, true);
+    press(&mut form, &[KeyCode::Right, KeyCode::Enter]);
+    assert_eq!(
+        (form.selection(), saved(&home)),
+        (
+            Some(TrustDirectorySelection::Trust),
+            (
+                project(TrustLevel::Trusted, Some(AskForApproval::Never), None),
+                None
+            )
+        )
+    );
+}
+
+#[test]
+fn permissions_cycle_through_all_three_modes() {
+    let (mut form, home) = form(true, true);
+    press(
+        &mut form,
+        &[KeyCode::Char(' '), KeyCode::Char(' '), KeyCode::Enter],
+    );
+    assert_eq!(
+        saved(&home),
+        (project(TrustLevel::Untrusted, None, None), None)
     );
 }
 
@@ -91,48 +142,38 @@ fn picking_full_saves_it_for_this_project() {
     press(&mut form, &[KeyCode::Char('f'), KeyCode::Enter]);
     assert_eq!(
         saved(&home),
-        (project(TrustLevel::Trusted, Some(ToolOutput::Full)), None)
-    );
-}
-
-#[test]
-fn a_folder_outside_version_control_asks_first_by_default() {
-    let (mut form, home) = form(false, true);
-    press(&mut form, &[KeyCode::Enter]);
-    assert_eq!(
-        (form.selection(), saved(&home)),
         (
-            Some(TrustDirectorySelection::DontTrust),
-            (project(TrustLevel::Untrusted, None), None)
-        )
-    );
-}
-
-#[test]
-fn y_picks_trust_and_c_picks_compact_for_this_project_only() {
-    let (mut form, home) = form(false, true);
-    press(&mut form, &[KeyCode::Char('y'), KeyCode::Char('c')]);
-    assert_eq!(form.get_step_state(), StepState::InProgress);
-    press(&mut form, &[KeyCode::Enter]);
-    assert_eq!(
-        saved(&home),
-        (
-            project(TrustLevel::Trusted, Some(ToolOutput::Compact)),
+            project(TrustLevel::Trusted, None, Some(ToolOutput::Full)),
             None
         )
     );
 }
 
 #[test]
-fn arrows_move_between_answers_and_change_the_tool_output() {
+fn c_picks_compact_for_this_project_only() {
+    let (mut form, home) = form(false, true);
+    press(&mut form, &[KeyCode::Char('c')]);
+    assert_eq!(form.get_step_state(), StepState::InProgress);
+    press(&mut form, &[KeyCode::Enter]);
+    assert_eq!(
+        saved(&home),
+        (
+            project(TrustLevel::Trusted, None, Some(ToolOutput::Compact)),
+            None
+        )
+    );
+}
+
+#[test]
+fn arrows_move_between_questions_and_change_each_answer() {
     let (mut form, home) = form(true, true);
     press(
         &mut form,
         &[
             KeyCode::Down,
-            KeyCode::Down,
             KeyCode::Right,
             KeyCode::Up,
+            KeyCode::Left,
             KeyCode::Enter,
         ],
     );
@@ -141,7 +182,7 @@ fn arrows_move_between_answers_and_change_the_tool_output() {
         (
             Some(TrustDirectorySelection::DontTrust),
             (
-                project(TrustLevel::Untrusted, Some(ToolOutput::Compact)),
+                project(TrustLevel::Untrusted, None, Some(ToolOutput::Compact)),
                 None
             )
         )
@@ -149,14 +190,14 @@ fn arrows_move_between_answers_and_change_the_tool_output() {
 }
 
 #[test]
-fn without_the_tool_output_question_only_trust_is_saved() {
+fn without_the_tool_output_question_only_permissions_are_saved() {
     let (mut form, home) = form(true, false);
-    press(&mut form, &[KeyCode::Down, KeyCode::Down, KeyCode::Enter]);
+    press(&mut form, &[KeyCode::Down, KeyCode::Right, KeyCode::Enter]);
     assert_eq!(
-        (form.selection(), saved(&home)),
+        saved(&home),
         (
-            Some(TrustDirectorySelection::DontTrust),
-            (project(TrustLevel::Untrusted, None), None)
+            project(TrustLevel::Trusted, Some(AskForApproval::Never), None),
+            None
         )
     );
 }
@@ -202,7 +243,7 @@ fn trust_form_layouts() {
     let (plain, _b) = form(false, true);
     let (no_tool, _c) = form(true, false);
     let (mut compact, _d) = form(true, true);
-    press(&mut compact, &[KeyCode::Char('c')]);
+    press(&mut compact, &[KeyCode::Char('c'), KeyCode::Right]);
     assert_snapshot!("trust_git_repo", render(&git, Density::Full));
     assert_snapshot!(
         "trust_not_version_controlled",

@@ -61,10 +61,12 @@ exactly as `on-request` does.
 
 | Source | Result |
 |---|---|
-| `approval_policy` in `config.toml` or `-c approval_policy=...` | That policy's mode |
+| `-c approval_policy=...` | That policy's mode |
+| The folder project's `approval_policy` (`[projects."<path>"]`) | That policy's mode |
+| `approval_policy` in `config.toml` | That policy's mode |
 | Not set, the folder's project is marked untrusted | `untrusted` (`ask`) |
 | Not set, any other folder | `on-request` (`agent`) |
-| `--yolo` | `never` (`approve-all`) |
+| `--yolo` | `never` (`approve-all`); beats every row above |
 
 ### `nori host`
 

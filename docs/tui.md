@@ -65,9 +65,11 @@ unrolls when the ball lands. The welcome keeps its size when the trust form
 replaces the setup form; the screen is laid out again only when the terminal
 is resized. One Enter accepts it:
 
-- **Trust** the folder, prefilled with Work without asking in a Git
-  repository and Ask first elsewhere (`y`/`n` pick one). Saved as the
-  project's `trust_level`.
+- **Permissions** for the folder, asked exactly as the setup form asks
+  them: Ask, Agent, or Approve all, prefilled with Agent. Ask saves the
+  project's `trust_level = "untrusted"`; Agent saves `"trusted"`; Approve all
+  saves `"trusted"` and the project's `approval_policy = "never"`. The header
+  notes whether the folder is in Git.
 - **Tool output**, asked only while Nori would show full tool output. It shows
   Full; `c`/`f` or `←`/`→` pick Compact or Full, which is saved as the
   project's `tool_output`. Left untouched, nothing is saved and the folder
