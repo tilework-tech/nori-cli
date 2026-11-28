@@ -858,11 +858,13 @@ impl BottomPane {
 
     /// Return true when the pane is in the regular composer state without any
     /// overlays or popups and not running a task. This is the safe context to
-    /// use Esc-Esc for backtracking from the main view.
+    /// use Esc-Esc for backtracking from the main view. An active notice
+    /// takes Esc first.
     pub(crate) fn is_normal_backtrack_mode(&self) -> bool {
         !self.is_task_running
             && !self.has_active_overlay_or_popup()
             && !self.queued_user_messages.is_focused()
+            && self.notices.active().is_none()
     }
 
     pub(crate) fn show_view(&mut self, view: Box<dyn BottomPaneView>) {

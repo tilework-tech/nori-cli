@@ -156,3 +156,16 @@ fn a_waiting_notice_moves_to_the_next_session_widget() {
     assert!(chat.bottom_pane.active_notice().is_none());
     assert_eq!(next.bottom_pane.active_notice(), Some(&invitation()));
 }
+
+#[test]
+fn an_active_notice_takes_esc_before_rewind_does() {
+    let (mut chat, _rx, _ops) = make_chatwidget_manual();
+    assert!(chat.is_normal_backtrack_mode());
+
+    chat.offer_notice(invitation());
+    assert!(!chat.is_normal_backtrack_mode());
+
+    press(&mut chat, KeyCode::Esc);
+    assert!(chat.bottom_pane.active_notice().is_none());
+    assert!(chat.is_normal_backtrack_mode());
+}
