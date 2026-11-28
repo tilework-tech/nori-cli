@@ -38,7 +38,10 @@ impl NoticeSpecimen {
     }
 
     #[must_use]
-    #[allow(clippy::expect_used, reason = "stderr fixtures are constant visible text")]
+    #[allow(
+        clippy::expect_used,
+        reason = "stderr fixtures are constant visible text"
+    )]
     pub fn notice(self) -> Notice {
         match self {
             Self::CliUpdate => {
