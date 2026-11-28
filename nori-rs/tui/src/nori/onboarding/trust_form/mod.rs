@@ -1,12 +1,13 @@
-//! The folder trust prompt, drawn under the onigiri welcome: whether Nori
-//! may work in this folder without asking, and (when Nori would otherwise
-//! show full tool output) whether to use compact tool output here. One Enter
-//! accepts the prefilled answers and saves them for the project. Tool
-//! output shows Full until changed and is saved only once the user picks a
-//! value, so an untouched answer keeps following the global setting.
+//! The folder prompt, drawn under the onigiri welcome: the permission mode
+//! for this folder, asked exactly as the setup form asks it (Ask, Agent,
+//! Approve all, prefilled with Agent), and (when Nori would otherwise show
+//! full tool output) whether to use compact tool output here. One Enter
+//! accepts the prefilled answers and saves them for the project.
 //!
-//! Trust is prefilled from version control: "Work without asking" in a git
-//! repository, "Ask first" elsewhere.
+//! Ask marks the project untrusted; Agent marks it trusted; Approve all marks
+//! it trusted and saves `approval_policy = "never"` for it. Tool output shows
+//! Full until changed and is saved only once the user picks a value, so an
+//! untouched answer keeps following the global setting.
 
 #[cfg(test)]
 mod tests;
@@ -16,6 +17,7 @@ use std::path::PathBuf;
 use crossterm::event::KeyCode;
 use crossterm::event::KeyEvent;
 use crossterm::event::KeyEventKind;
+use nori_config::AskForApproval;
 use nori_config::NoriConfigEdits;
 use nori_config::ToolOutput;
 use nori_config::TrustLevel;
@@ -32,6 +34,8 @@ use super::KeyboardHandler;
 use super::StepState;
 use super::StepStateProvider;
 use super::TrustDirectorySelection;
+use super::setup_form::LABEL_W;
+use super::setup_form::Permission;
 use super::welcome_step::Density;
 use super::welcome_step::Welcome;
 use super::welcome_step::WelcomeForm;
@@ -65,8 +69,7 @@ impl NoriTrustStep {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Row {
-    Trust,
-    DontTrust,
+    Permission,
     ToolOutput,
 }
 
@@ -77,7 +80,7 @@ pub(crate) struct TrustForm {
     /// `target` as shown, relative to the home directory when inside it.
     label: String,
     is_git_repo: bool,
-    trust: TrustDirectorySelection,
+    permission: Permission,
     ask_tool_output: bool,
     /// The tool output the user picked; `None` until they pick one.
     tool_output: Option<ToolOutput>,
@@ -96,20 +99,15 @@ impl TrustForm {
         let label = crate::exec_command::relativize_to_home(&target)
             .map(|p| format!("~/{}", p.display()))
             .unwrap_or_else(|| target.display().to_string());
-        let trust = if is_git_repo {
-            TrustDirectorySelection::Trust
-        } else {
-            TrustDirectorySelection::DontTrust
-        };
         Self {
             nori_home,
             target,
             label,
             is_git_repo,
-            trust,
+            permission: Permission::Agent,
             ask_tool_output,
             tool_output: None,
-            cursor: row_for(trust),
+            cursor: Row::Permission,
             done: None,
         }
     }
@@ -120,7 +118,7 @@ impl TrustForm {
     }
 
     fn rows(&self) -> Vec<Row> {
-        let mut rows = vec![Row::Trust, Row::DontTrust];
+        let mut rows = vec![Row::Permission];
         if self.ask_tool_output {
             rows.push(Row::ToolOutput);
         }
@@ -133,10 +131,9 @@ impl TrustForm {
         self.cursor = rows[(at + by).clamp(0, rows.len() as i32 - 1) as usize];
     }
 
-    fn change(&mut self) {
+    fn change(&mut self, by: i32) {
         match self.cursor {
-            Row::Trust => self.trust = TrustDirectorySelection::Trust,
-            Row::DontTrust => self.trust = TrustDirectorySelection::DontTrust,
+            Row::Permission => self.permission = self.permission.cycled(by),
             Row::ToolOutput => {
                 self.tool_output = Some(match self.shown_tool_output() {
                     ToolOutput::Full => ToolOutput::Compact,
@@ -150,28 +147,25 @@ impl TrustForm {
         self.tool_output.unwrap_or(ToolOutput::Full)
     }
 
-    fn pick_trust(&mut self, trust: TrustDirectorySelection) {
-        self.trust = trust;
-        self.cursor = row_for(trust);
-    }
-
     fn submit(&mut self) {
-        if matches!(self.cursor, Row::Trust | Row::DontTrust) {
-            self.change();
-        }
-        let level = match self.trust {
-            TrustDirectorySelection::Trust => TrustLevel::Trusted,
-            TrustDirectorySelection::DontTrust => TrustLevel::Untrusted,
+        let (level, selection) = match self.permission {
+            Permission::Ask => (TrustLevel::Untrusted, TrustDirectorySelection::DontTrust),
+            Permission::Agent | Permission::ApproveAll => {
+                (TrustLevel::Trusted, TrustDirectorySelection::Trust)
+            }
         };
         let mut edits =
             NoriConfigEdits::new(&self.nori_home).set_project_trust_level(&self.target, level);
+        if self.permission == Permission::ApproveAll {
+            edits = edits.set_project_approval_policy(&self.target, AskForApproval::Never);
+        }
         if let Some(tool_output) = self.tool_output {
             edits = edits.set_project_tool_output(&self.target, tool_output);
         }
         if let Err(e) = edits.apply_blocking() {
-            tracing::error!("Failed to save folder trust: {e:?}");
+            tracing::error!("Failed to save folder permissions: {e:?}");
         }
-        self.done = Some(self.trust);
+        self.done = Some(selection);
     }
 
     fn pointer(&self, row: Row) -> Span<'static> {
@@ -185,55 +179,34 @@ impl TrustForm {
     fn lines(&self, density: Density) -> Vec<Line<'static>> {
         let gap = density != Density::Tight;
         let note = if self.is_git_repo {
-            "version controlled, so changes can be undone"
+            "in git, so changes can be undone"
         } else {
-            "not version controlled, so asking first is safer"
+            "not in git, so changes can't be undone"
         };
+        let choice = |text: &str| format!("‹ {text} ›");
         let mut lines = vec![Line::from(vec![
             "  ".into(),
-            format!("Trust {}?", self.label).bold(),
+            format!("Working in {}", self.label).bold(),
             format!("   {note}").dim(),
         ])];
-        let options = [
-            (
-                Row::Trust,
-                TrustDirectorySelection::Trust,
-                "Work without asking",
-                "edits and commands run without approval",
-            ),
-            (
-                Row::DontTrust,
-                TrustDirectorySelection::DontTrust,
-                "Ask first",
-                "approve each edit and command",
-            ),
-        ];
-        for (row, trust, label, note) in options {
-            let radio = if self.trust == trust {
-                "●".green()
-            } else {
-                "○".dim()
-            };
-            lines.push(Line::from(vec![
-                "  ".into(),
-                self.pointer(row),
-                radio,
-                format!(" {label:19}   ").into(),
-                note.dim(),
-            ]));
+        if gap {
+            lines.push(Line::from(""));
         }
+        lines.push(Line::from(vec![
+            self.pointer(Row::Permission),
+            format!("  {:LABEL_W$}", "Permissions").bold(),
+            choice(self.permission.label()).green(),
+            format!("   {}", self.permission.note()).dim(),
+        ]));
         if self.ask_tool_output {
-            if gap {
-                lines.push(Line::from(""));
-            }
             let (label, note) = match self.shown_tool_output() {
                 ToolOutput::Full => ("Full", "every command with all of its output"),
                 ToolOutput::Compact => ("Compact", "one line per tool call; Ctrl+O shows all"),
             };
             lines.push(Line::from(vec![
                 self.pointer(Row::ToolOutput),
-                format!("  {:15}", "Tool output").bold(),
-                format!("‹ {label} ›").green(),
+                format!("  {:LABEL_W$}", "Tool output").bold(),
+                choice(label).green(),
                 format!("   {note}").dim(),
             ]));
         }
@@ -255,13 +228,6 @@ impl TrustForm {
     }
 }
 
-fn row_for(trust: TrustDirectorySelection) -> Row {
-    match trust {
-        TrustDirectorySelection::Trust => Row::Trust,
-        TrustDirectorySelection::DontTrust => Row::DontTrust,
-    }
-}
-
 impl KeyboardHandler for TrustForm {
     fn handle_key_event(&mut self, key: KeyEvent) {
         if key.kind == KeyEventKind::Release || self.done.is_some() {
@@ -270,13 +236,8 @@ impl KeyboardHandler for TrustForm {
         match key.code {
             KeyCode::Up | KeyCode::BackTab => self.step(-1),
             KeyCode::Down | KeyCode::Tab => self.step(1),
-            KeyCode::Left | KeyCode::Right | KeyCode::Char(' ') => self.change(),
-            KeyCode::Char('y') | KeyCode::Char('1') => {
-                self.pick_trust(TrustDirectorySelection::Trust);
-            }
-            KeyCode::Char('n') | KeyCode::Char('2') => {
-                self.pick_trust(TrustDirectorySelection::DontTrust);
-            }
+            KeyCode::Left => self.change(-1),
+            KeyCode::Right | KeyCode::Char(' ') => self.change(1),
             KeyCode::Char('c') if self.ask_tool_output => {
                 self.tool_output = Some(ToolOutput::Compact);
             }
@@ -303,10 +264,10 @@ impl WelcomeForm for TrustForm {
     fn height(&self, density: Density) -> u16 {
         let tool = u16::from(self.ask_tool_output);
         let gaps = match density {
-            Density::Full | Density::Compact => 1 + tool,
+            Density::Full | Density::Compact => 2,
             Density::Tight => 0,
         };
-        4 + tool + gaps
+        3 + tool + gaps
     }
 
     fn render_with(&self, density: Density, area: Rect, buf: &mut Buffer) {

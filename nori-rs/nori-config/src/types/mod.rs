@@ -2380,6 +2380,8 @@ pub struct NoriConfigOverrides {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct ProjectConfig {
     pub trust_level: Option<TrustLevel>,
+    /// Approval policy for this project; beats the top-level `approval_policy`.
+    pub approval_policy: Option<AskForApproval>,
     /// Inline tool output for this project; beats `[tui] tool_output`.
     pub tool_output: Option<ToolOutput>,
     /// Inline line cap for this project; beats `[tui] tool_output_max_lines`.

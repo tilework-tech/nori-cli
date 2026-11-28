@@ -13,7 +13,7 @@ use tui_pty_e2e::TIMEOUT_INPUT;
 use tui_pty_e2e::TuiSession;
 use tui_pty_e2e::has_composer_row;
 
-const TRUST_PROMPT: &str = "Work without asking";
+const TRUST_PROMPT: &str = "Working in";
 const COMPACT_QUESTION: &str = "Tool output";
 const REPLY: &str = "All three widget tests pass.";
 /// Only the full view shows output lines before the last one.
@@ -76,7 +76,7 @@ impl Workspace {
 }
 
 /// Waits for the trust form to finish unrolling (keys pressed while it
-/// unrolls only reveal it), then picks "Work without asking".
+/// unrolls only reveal it), keeping the prefilled Agent permissions.
 fn open_trust_form(session: &mut TuiSession) -> String {
     session
         .wait_for(
@@ -85,13 +85,11 @@ fn open_trust_form(session: &mut TuiSession) -> String {
         )
         .expect("trust form");
     session.settle(Duration::from_millis(300));
-    let screen = session.screen_contents();
-    session.send_key(Key::Char('y')).expect("trust directory");
-    screen
+    session.screen_contents()
 }
 
-/// Picks "Work without asking" on a trust form that also asks about tool
-/// output; the caller answers that and submits.
+/// Opens a trust form that also asks about tool output; the caller answers
+/// that and submits.
 fn trust(session: &mut TuiSession) {
     let screen = open_trust_form(session);
     assert!(screen.contains(COMPACT_QUESTION), "{screen}");
