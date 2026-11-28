@@ -21,11 +21,31 @@ jobs:
       # Speed up repeated builds across CI runs by caching compiled objects.
       USE_SCCACHE: "true"
       SCCACHE_CACHE_SIZE: 10G
+      TEST_PACKAGES: >-
+        --package tui-pty-e2e --package nori-harness --package nori-host-runtime
+        --package nori-acp-host --package nori-config --package nori-tui
+        --package nori-cli --package nori-auth-providers
 
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ github.event_name != 'pull_request' && fromJSON('[{"runner":"blacksmith-4vcpu-ubuntu-2404","target":"x86_64-unknown-linux-gnu","name":"Linux checks"},{"runner":"blacksmith-6vcpu-macos-15","target":"aarch64-apple-darwin","name":"macOS checks"}]') || fromJSON('[{"runner":"blacksmith-4vcpu-ubuntu-2404","target":"x86_64-unknown-linux-gnu","name":"Linux checks"}]') }}
+        include:
+          - name: Linux checks
+            task: test
+            runner: blacksmith-4vcpu-ubuntu-2404
+            target: x86_64-unknown-linux-gnu
+          - name: macOS checks
+            task: test
+            runner: blacksmith-6vcpu-macos-15
+            target: aarch64-apple-darwin
+          - name: Linux lint
+            task: lint
+            runner: blacksmith-4vcpu-ubuntu-2404
+            target: x86_64-unknown-linux-gnu
+          - name: macOS lint
+            task: lint
+            runner: blacksmith-6vcpu-macos-15
+            target: aarch64-apple-darwin
 
     steps:
       - uses: actions/checkout@v6
@@ -109,37 +129,51 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ github.workspace }}/.sccache/
-          key: sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ steps.lockhash.outputs.hash }}-${{ github.run_id }}
+          key: sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ matrix.task }}-${{ steps.lockhash.outputs.hash }}-${{ github.run_id }}
           restore-keys: |
-            sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ steps.lockhash.outputs.hash }}-
-            sccache-${{ matrix.runner }}-${{ matrix.target }}-
+            sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ matrix.task }}-${{ steps.lockhash.outputs.hash }}-
+            sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ matrix.task }}-
 
-      # CI checks
+      - name: Install cargo-nextest
+        if: matrix.task == 'test'
+        uses: taiki-e/install-action@44c6d64aa62cd779e873306675c7a58e86d6d532 # v2
+        with:
+          tool: cargo-nextest@0.9
+
+      # Lint
       - name: cargo fmt
+        if: matrix.task == 'lint' && runner.os == 'Linux'
         run: cargo +nightly fmt -- --check
-      # - name: cargo check
-      #   run: cargo check --profile ci-test --target ${{ matrix.target }}
-      # - name: cargo clippy
-      #   run: cargo clippy --target ${{ matrix.target }} --all-features -- -D warnings # needs all features to avoid unused import/var/etc errors
+      - name: cargo clippy
+        if: matrix.task == 'lint'
+        run: cargo clippy --target ${{ matrix.target }} --all-features -- -D warnings # needs all features to avoid unused import/var/etc errors
+
+      # Test
       - name: cargo build
+        if: matrix.task == 'test'
         run: |
           mkdir -p target/mock-acp-out # build mock-acp-agent to a known location for E2E tests
           cargo +nightly build -p mock-acp-agent --profile ci-test --target ${{ matrix.target }} --artifact-dir target/mock-acp-out -Z unstable-options
           cargo build -p nori-cli -p nori-tui --bin nori --bin nori-tui --profile ci-test --target ${{ matrix.target }}
-      - name: cargo test nori
+      - name: cargo nextest
+        if: matrix.task == 'test'
         env:
           MOCK_ACP_AGENT_BIN: ${{ github.workspace }}/nori-rs/target/mock-acp-out/mock_acp_agent
-        run: |
-          cargo test --profile ci-test --target ${{ matrix.target }} --package tui-pty-e2e
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-harness
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-host-runtime
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-acp-host
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-config
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-tui
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-cli
-          cargo test --profile ci-test --target ${{ matrix.target }} --package nori-auth-providers
-      - name: cargo clippy
-        run: cargo clippy --target ${{ matrix.target }} --all-features -- -D warnings
+        run: >-
+          cargo nextest run --profile ci --cargo-profile ci-test --target ${{ matrix.target }}
+          ${{ env.TEST_PACKAGES }}
+      # nextest does not run doctests.
+      - name: cargo test --doc
+        if: matrix.task == 'test' && !cancelled()
+        run: cargo test --doc --profile ci-test --target ${{ matrix.target }} ${{ env.TEST_PACKAGES }}
+      - name: Upload test timings
+        if: matrix.task == 'test' && !cancelled()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.target }}
+          path: nori-rs/target/nextest/ci/junit.xml
+          if-no-files-found: ignore
 
       # Save cargo home cache (only when key wasn't hit)
       - name: Save cargo home cache
@@ -160,7 +194,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ github.workspace }}/.sccache/
-          key: sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ steps.lockhash.outputs.hash }}-${{ github.run_id }}
+          key: sccache-${{ matrix.runner }}-${{ matrix.target }}-${{ matrix.task }}-${{ steps.lockhash.outputs.hash }}-${{ github.run_id }}
 
       - name: sccache stats
         if: always() && env.USE_SCCACHE == 'true'
