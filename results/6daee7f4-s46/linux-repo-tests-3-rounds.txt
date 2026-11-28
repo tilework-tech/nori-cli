@@ -1,0 +1,35 @@
++ grep -E '^test result|program_status|FAILED'
+test tests::program_status_reports_are_on_until_the_tui_opts_out ... ok
+test result: ok. 173 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
++ grep -E '^test result|FAILED'
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 1930 filtered out; finished in 0.10s
+round 1: test a_failed_turn_reports_an_error ... ok
+round 1: test a_cancelled_turn_reports_idle ... ok
+round 1: test opted_in_blocked_reports_carry_the_approval_title ... ok
+round 1: test a_turn_through_an_approval_reports_each_state_once_and_clears_on_exit ... ok
+round 1: test done_survives_typing_and_screen_switches_until_the_next_prompt ... ok
+round 1: test foreground_switches_report_the_shown_session_and_background_sessions_stay_silent ... ok
+round 1: test reports_stay_off_when_the_tui_opts_out ... ok
+round 1: test controller_and_watcher_report_the_selected_sessions_status_and_clear_on_detach ... ok
+round 2: test a_failed_turn_reports_an_error ... ok
+round 2: test a_cancelled_turn_reports_idle ... ok
+round 2: test opted_in_blocked_reports_carry_the_approval_title ... ok
+round 2: test a_turn_through_an_approval_reports_each_state_once_and_clears_on_exit ... ok
+round 2: test done_survives_typing_and_screen_switches_until_the_next_prompt ... ok
+round 2: test foreground_switches_report_the_shown_session_and_background_sessions_stay_silent ... ok
+round 2: test reports_stay_off_when_the_tui_opts_out ... ok
+round 2: test controller_and_watcher_report_the_selected_sessions_status_and_clear_on_detach ... ok
+round 3: test a_failed_turn_reports_an_error ... ok
+round 3: test a_cancelled_turn_reports_idle ... ok
+round 3: test a_turn_through_an_approval_reports_each_state_once_and_clears_on_exit ... ok
+round 3: test opted_in_blocked_reports_carry_the_approval_title ... ok
+round 3: test done_survives_typing_and_screen_switches_until_the_next_prompt ... ok
+round 3: test foreground_switches_report_the_shown_session_and_background_sessions_stay_silent ... ok
+round 3: test reports_stay_off_when_the_tui_opts_out ... ok
+round 3: test controller_and_watcher_report_the_selected_sessions_status_and_clear_on_detach ... ok

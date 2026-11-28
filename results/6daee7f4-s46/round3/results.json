@@ -1,0 +1,758 @@
+[
+  {
+    "scenario": "S46a",
+    "check": "b.idle_at_launch",
+    "passed": true,
+    "detail": "['idle']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.simple_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.blocked_while_prompt_open",
+    "passed": true,
+    "detail": "['working', 'blocked']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.blocked_generic_message",
+    "passed": true,
+    "detail": "state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.title_text_not_on_wire",
+    "passed": true,
+    "detail": "[None, None, None, None, 'Approval needed']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.answer_then_done",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.deduplicated",
+    "passed": true,
+    "detail": "['idle', 'working', 'done', 'working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.no_title_or_id_key",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.app_is_nori",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.typing_and_screen_switch_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.quit_clears_last",
+    "passed": true,
+    "detail": "['working', 'done', 'clear']"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.exit.back_at_shell",
+    "passed": true,
+    "detail": "m paint\n\n\n\u2022 claude-code permission: {\"outcome\": \"selected\", \"optionId\": \"allow\"}\n\n  \u203a Nori CLI  session ended\n\n  Session      db864346-45fd-4fe0-a5ac-18888dc5ba5d\n               Agent  Lantern Claude\n  Messages     2 prompts \u00b7 2 replies\n\nnori resume db864346-45fd-4fe0-a5ac-18888dc5ba5d\nshell$\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46a",
+    "check": "b.exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 10, 'cursor_show': 44, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_idle_after_replay",
+    "passed": true,
+    "detail": "['idle']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.both_blocked",
+    "passed": true,
+    "detail": "{'c': ['working', 'blocked'], 'w': ['working', 'blocked']}"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.generic_on_both",
+    "passed": true,
+    "detail": "[None, None, None, None, 'Approval needed', None, None, None, None, 'Approval needed']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_after_answer",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_after_answer",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.no_title_or_id_key",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori', 'state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_detach_clears",
+    "passed": true,
+    "detail": "['done', 'working', 'clear']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_exit.back_at_shell",
+    "passed": true,
+    "detail": "shell$ nori attach 77d3dd23\nshell$\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.watcher_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 9, 'cursor_show': 33, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_detach_clears",
+    "passed": true,
+    "detail": "['done', 'working', 'clear']"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_exit.back_at_shell",
+    "passed": true,
+    "detail": "shell$ nori attach\nshell$\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.controller_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 12, 'cursor_show': 123, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46b",
+    "check": "g.session_and_turn_survive_detach",
+    "passed": true,
+    "detail": "6"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_exit.back_at_shell",
+    "passed": true,
+    "detail": "ng went wrong? Report the issue at\nhttps://github.com/tilework-tech/nori-cli/issues\n\n  \u203a Nori CLI  session ended\n\n  Session      37dab5bb-350c-40b8-aa78-e325be3659be\n               Agent  Lantern Claude\n  Messages     2 prompts \u00b7 2 replies\n\nnori resume 37dab5bb-350c-40b8-aa78-e325be3659be\nshell$\n\n\n\n"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.plain_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 0, 'alt_off': 0, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 13, 'cursor_show': 56, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.controller_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46c",
+    "check": "off.watcher_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_exit.back_at_shell",
+    "passed": true,
+    "detail": "ng went wrong? Report the issue at\nhttps://github.com/tilework-tech/nori-cli/issues\n\n  \u203a Nori CLI  session ended\n\n  Session      7fc91abf-4d9a-4356-8ebe-0f944a4d5e75\n               Agent  Lantern Claude\n  Messages     2 prompts \u00b7 2 replies\n\nnori resume 7fc91abf-4d9a-4356-8ebe-0f944a4d5e75\nshell$\n\n\n\n"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.plain_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 0, 'alt_off': 0, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 13, 'cursor_show': 55, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.controller_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46c2",
+    "check": "off.watcher_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.idle_at_launch",
+    "passed": true,
+    "detail": "['idle']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.simple_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.blocked_while_prompt_open",
+    "passed": true,
+    "detail": "['working', 'blocked']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.blocked_generic_message",
+    "passed": true,
+    "detail": "state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.title_text_not_on_wire",
+    "passed": true,
+    "detail": "[None, None, None, None, 'Approval needed']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.answer_then_done",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.deduplicated",
+    "passed": true,
+    "detail": "['idle', 'working', 'done', 'working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.no_title_or_id_key",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.app_is_nori",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.typing_and_screen_switch_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.quit_clears_last",
+    "passed": true,
+    "detail": "['working', 'done', 'clear']"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.exit.back_at_shell",
+    "passed": true,
+    "detail": "m paint\n\n\n\u2022 claude-code permission: {\"outcome\": \"selected\", \"optionId\": \"allow\"}\n\n  \u203a Nori CLI  session ended\n\n  Session      bcbfbe9b-c82a-4d08-a919-cfc31e591280\n               Agent  Lantern Claude\n  Messages     2 prompts \u00b7 2 replies\n\nnori resume bcbfbe9b-c82a-4d08-a919-cfc31e591280\nshell$\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46d",
+    "check": "b.exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 10, 'cursor_show': 44, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_idle_after_replay",
+    "passed": true,
+    "detail": "['idle']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_turn",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.both_blocked",
+    "passed": true,
+    "detail": "{'c': ['working', 'blocked'], 'w': ['working', 'blocked']}"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.generic_on_both",
+    "passed": true,
+    "detail": "[None, None, None, None, 'Approval needed', None, None, None, None, 'Approval needed']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_after_answer",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_after_answer",
+    "passed": true,
+    "detail": "['working', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.no_title_or_id_key",
+    "passed": true,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori', 'state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_detach_clears",
+    "passed": true,
+    "detail": "['done', 'working', 'clear']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_exit.back_at_shell",
+    "passed": true,
+    "detail": "shell$ nori attach 9c496854\nshell$\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.watcher_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 9, 'cursor_show': 34, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_detach_clears",
+    "passed": true,
+    "detail": "['done', 'working', 'clear']"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_exit.back_at_shell",
+    "passed": true,
+    "detail": "shell$ nori attach\nshell$\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.controller_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 1, 'alt_off': 1, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 11, 'cursor_show': 120, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S46d2",
+    "check": "g.session_and_turn_survive_detach",
+    "passed": true,
+    "detail": "6"
+  },
+  {
+    "scenario": "S46e",
+    "check": "c.blocked_carries_title",
+    "passed": true,
+    "detail": "{'raw': 'state=blocked:app=nori:kind=permission:msg=UGFpbnQgdGhlIGJvYXRob3VzZQ==', 'msg': 'Paint the boathouse'}"
+  },
+  {
+    "scenario": "S46e",
+    "check": "c.quit_clears",
+    "passed": true,
+    "detail": "['working', 'done', 'clear']"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.first_working",
+    "passed": true,
+    "detail": "['idle', 'working']"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.new_session_reports_idle",
+    "passed": true,
+    "detail": "{'states': ['idle', 'working', 'idle'], 'waited': 0.0}"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.background_working_silent",
+    "passed": true,
+    "detail": "{'ticks': [13, 23], 'new': []}"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.switch_back_reports_working_at_once",
+    "passed": true,
+    "detail": "{'waited_s': 0.0, 'states': ['working']}"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.foreground_blocked",
+    "passed": true,
+    "detail": "['working', 'idle', 'working', 'blocked']"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.switch_away_from_blocked_reports_shown_session",
+    "passed": true,
+    "detail": "['idle', 'working', 'blocked', 'idle']"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.background_blocked_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.switch_to_blocked_reports_at_once",
+    "passed": true,
+    "detail": "{'waited_s': 0.0, 'states': ['blocked']}"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.deduplicated",
+    "passed": true,
+    "detail": "['idle', 'working', 'idle', 'working', 'idle', 'working', 'blocked', 'idle', 'blocked', 'working', 'done']"
+  },
+  {
+    "scenario": "S46f",
+    "check": "f.quit_clears",
+    "passed": true,
+    "detail": "['working', 'done', 'clear']"
+  },
+  {
+    "scenario": "S46g",
+    "check": "h.new_session_reports_idle",
+    "passed": true,
+    "detail": "{'states': ['idle', 'working', 'idle'], 'waited': 0.0}"
+  },
+  {
+    "scenario": "S46g",
+    "check": "h.background_working_silent",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46g",
+    "check": "h.switch_reports_working",
+    "passed": true,
+    "detail": "{'seconds': 0.122, 'states': ['working']}"
+  },
+  {
+    "scenario": "S46g",
+    "check": "h.deduplicated",
+    "passed": true,
+    "detail": "['idle', 'working', 'idle', 'working']"
+  },
+  {
+    "scenario": "S46g",
+    "check": "h.detach_clears",
+    "passed": true,
+    "detail": "['working', 'idle', 'clear']"
+  },
+  {
+    "scenario": "S46h",
+    "check": "d.failed_prompt_reports_error",
+    "passed": true,
+    "detail": "['idle', 'working', 'error']"
+  },
+  {
+    "scenario": "S46h",
+    "check": "d.cancel_reports_idle",
+    "passed": true,
+    "detail": "['working', 'idle']"
+  },
+  {
+    "scenario": "S46h",
+    "check": "d.recovers",
+    "passed": true,
+    "detail": "['working', 'done']"
+  },
+  {
+    "scenario": "S46h",
+    "check": "d.ctrl_c_exit_clears",
+    "passed": true,
+    "detail": "{'states': ['working', 'done', 'clear'], 'shell': True}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.plain_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.pane_silent_after_plain_redirect",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.plain_pipe_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.attach_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.host-new_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.host-ls_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 276, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.help_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.print_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.exec_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.exec_on_tty_silent",
+    "passed": true,
+    "detail": "{'reports': [], 'tail': 'shell$'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.pane_silent_before_tty_runs",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.stderr_redirect_reports_on_tty",
+    "passed": true,
+    "detail": "['idle', 'working', 'done', 'clear']"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.stderr_file_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.piped_stdin_reports",
+    "passed": true,
+    "detail": "['idle', 'working', 'done']"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.piped_stdin_quit_clears",
+    "passed": true,
+    "detail": "['working', 'done', 'clear']"
+  }
+]

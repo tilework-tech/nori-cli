@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Claude Code options: Mode=auto (/config to change)
+
+
+› hold the lamp
+
+
+  1 working · 1 ready
+
+• Turning it off and on again (10s • esc to interrupt)
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help · controlling · app · claude-code · working · Approvals: Agent · ctrl+d detach

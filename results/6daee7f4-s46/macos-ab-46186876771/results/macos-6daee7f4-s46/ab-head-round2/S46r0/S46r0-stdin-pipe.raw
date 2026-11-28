@@ -1,0 +1,2 @@
+echo 'first light' | nori --skip-trust-directory
+[?2004h[>7u[?1004h[6n

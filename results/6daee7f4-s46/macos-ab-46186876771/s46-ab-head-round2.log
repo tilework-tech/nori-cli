@@ -1,0 +1,53 @@
+== S46f default on: plain foreground switch, background silent
+PASS S46f/f.first_working ['idle', 'working']
+PASS S46f/f.new_session_reports_idle {'states': ['idle', 'working', 'idle'], 'waited': 0.0}
+PASS S46f/f.background_working_silent {'ticks': [13, 22], 'new': []}
+PASS S46f/f.switch_back_reports_working_at_once {'waited_s': 0.001, 'states': ['working']}
+PASS S46f/f.foreground_blocked ['working', 'idle', 'working', 'blocked']
+PASS S46f/f.switch_away_from_blocked_reports_shown_session ['idle', 'working', 'blocked', 'idle']
+PASS S46f/f.background_blocked_silent []
+PASS S46f/f.switch_to_blocked_reports_at_once {'waited_s': 0.0, 'states': ['blocked']}
+PASS S46f/f.deduplicated ['idle', 'working', 'idle', 'working', 'idle', 'working', 'blocked', 'idle', 'blocked', 'working', 'done']
+PASS S46f/f.quit_clears ['working', 'done', 'clear']
+== S46h default on: error, cancel, recover, Ctrl+C clears
+PASS S46h/d.failed_prompt_reports_error ['idle', 'working', 'error']
+PASS S46h/d.cancel_reports_idle ['working', 'idle']
+PASS S46h/d.recovers ['working', 'done']
+PASS S46h/d.ctrl_c_exit_clears {'states': ['working', 'done', 'clear'], 'shell': True}
+== S46r default on: redirected output writes no OSC 7501
+PASS S46r/r.plain_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r/r.pane_silent_after_plain_redirect []
+PASS S46r/r.plain_pipe_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+PASS S46r/r.attach_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r/r.host-new_no_osc {'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.host-ls_no_osc {'bytes': 292, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.help_no_osc {'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.print_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.exec_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.exec_on_tty_silent {'reports': [], 'tail': 'shell$'}
+PASS S46r/r.pane_silent_before_tty_runs []
+PASS S46r/r.stderr_redirect_reports_on_tty ['idle', 'working', 'done', 'clear']
+PASS S46r/r.stderr_file_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+FAIL S46r/scenario.completed TimeoutError: S46r-stdin-pipe: 'heard: first light' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh
+== S46r0 control: S46r with program_status = false (piped-stdin startup without the reporter)
+PASS S46r0/r.plain_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r0/r.pane_silent_after_plain_redirect []
+PASS S46r0/r.plain_pipe_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+PASS S46r0/r.attach_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r0/r.host-new_no_osc {'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r0/r.host-ls_no_osc {'bytes': 294, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r0/r.help_no_osc {'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r0/r.print_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r0/r.exec_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r0/r.exec_on_tty_silent {'reports': [], 'tail': 'shell$'}
+PASS S46r0/r.pane_silent_before_tty_runs []
+FAIL S46r0/r.stderr_redirect_reports_on_tty []
+PASS S46r0/r.stderr_file_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+FAIL S46r0/scenario.completed TimeoutError: S46r0-stdin-pipe: 'heard: first light' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chs
+{"nori": "nori", "passed": 39, "failed": 3, "checks": 42}

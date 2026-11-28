@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "./harness/run.py", line 4954, in main
+    fn(ctx)
+  File "./harness/run.py", line 4666, in s45g_attach_controller_watcher
+    ctx.check("g.controller_turn", ps_states(c)[0] == "idle" and ps_states(c)[-1] == "done"
+                                   ~~~~~~~~~~~~^^^
+IndexError: list index out of range

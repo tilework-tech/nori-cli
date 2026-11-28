@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app
+  Agent        Claude
+
+
+  Run 'npx nori-skillsets init' to set up Nori AI enhancements
+
+• Lantern Claude options: Mode=auto (/config to change)
+
+
+› hold the lamp
+
+
+  1 working · 1 ready
+
+• Counting backwards from infinity (4s • esc to interrupt)
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help

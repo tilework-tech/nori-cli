@@ -1,0 +1,51 @@
+Traceback (most recent call last):
+  File "./harness/run.py", line 4954, in main
+    fn(ctx)
+  File "./harness/run.py", line 4265, in <lambda>
+    "S25b": ("permission: controller answers, watcher cannot (attach)", lambda c: s25_permission_attribution(c, "attach")),
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./harness/run.py", line 1412, in s25_permission_attribution
+    w = start_attach(ctx, "watcher", sid=sid)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./harness/run.py", line 1308, in start_attach
+    t.wait_for("›", 20)
+  File "./harness/term.py", line 90, in wait_for
+    raise TimeoutError(f"{self.name}: {needle!r} not on screen\n{self.screen()}")
+TimeoutError: S25b-watcher: '›' not on screen
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Claude Code options: Mode=auto (/config to change)
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · watching · read-only · app · claude-code · ready · Approvals: Agent · alt+t take control · ctrl+d detach
+

@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Claude Code options: Mode=auto (/config to change)
+
+  1 working · 1 ready
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help · controlling · app · claude-code · ready · Approvals: Agent · ctrl+d detach

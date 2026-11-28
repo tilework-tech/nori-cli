@@ -1,0 +1,16 @@
+{"t": 1795896341.459882, "adapter": "claude-code", "pid": 83054, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S46h/roots/alpha/app", "argv": []}
+{"t": 1795896341.459965, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "initialize"}
+{"t": 1795896341.4611363, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S46h/roots/alpha/app"}
+{"t": 1795896341.465248, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S46h/roots/alpha/app"}
+{"t": 1795896341.4696555, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896352.6670516, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nfail the tide table"}
+{"t": 1795896353.167767, "adapter": "claude-code", "pid": 83054, "kind": "prompt_failed", "sessionId": "claude-code-0"}
+{"t": 1795896364.767326, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "hold the lamp"}
+{"t": 1795896364.7679532, "adapter": "claude-code", "pid": 83054, "kind": "tick", "sessionId": "claude-code-0", "n": 1}
+{"t": 1795896364.9680884, "adapter": "claude-code", "pid": 83054, "kind": "tick", "sessionId": "claude-code-0", "n": 2}
+{"t": 1795896365.168274, "adapter": "claude-code", "pid": 83054, "kind": "tick", "sessionId": "claude-code-0", "n": 3}
+{"t": 1795896365.2872381, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/cancel", "sessionId": "claude-code-0"}
+{"t": 1795896365.3683903, "adapter": "claude-code", "pid": 83054, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "cancelled", "ticks": 3}
+{"t": 1795896374.5831773, "adapter": "claude-code", "pid": 83054, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "after the squall"}
+{"t": 1795896374.5834186, "adapter": "claude-code", "pid": 83054, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795896379.7169845, "adapter": "claude-code", "pid": 83054, "kind": "stdin_eof"}

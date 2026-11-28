@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "S45a",
+    "check": "off.plain_silent",
+    "passed": false,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=idle:app=nori', 'state=clear']"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.plain_exit.back_at_shell",
+    "passed": true,
+    "detail": "ng went wrong? Report the issue at\nhttps://github.com/tilework-tech/nori-cli/issues\n\n  \u203a Nori CLI  session ended\n\n  Session      c38c4c7b-0314-4c65-9e42-3122fe32fb72\n               Agent  Lantern Claude\n  Messages     2 prompts \u00b7 2 replies\n\nnori resume c38c4c7b-0314-4c65-9e42-3122fe32fb72\nshell$\n\n\n\n"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.plain_exit.normal_screen",
+    "passed": true,
+    "detail": "0"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.plain_exit.cursor_visible",
+    "passed": true,
+    "detail": "1"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.plain_exit.tty_cooked",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.plain_exit.escapes_balanced",
+    "passed": true,
+    "detail": "{'alt_on': 0, 'alt_off': 0, 'paste_on': 3, 'paste_off': 3, 'cursor_hide': 14, 'cursor_show': 55, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.controller_silent",
+    "passed": false,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori', 'state=clear']"
+  },
+  {
+    "scenario": "S45a",
+    "check": "off.watcher_silent",
+    "passed": false,
+    "detail": "['state=idle:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk', 'state=working:app=nori', 'state=done:app=nori', 'state=clear']"
+  }
+]

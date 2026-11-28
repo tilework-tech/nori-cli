@@ -1,0 +1,44 @@
+{"t": 1795896192.4128423, "adapter": "claude-code", "pid": 80456, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S46d2/roots/alpha/app", "argv": []}
+{"t": 1795896192.4129355, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "initialize"}
+{"t": 1795896192.4139743, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S46d2/roots/alpha/app"}
+{"t": 1795896192.4147272, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S46d2/roots/alpha/app"}
+{"t": 1795896192.4190052, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896195.473534, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "first light"}
+{"t": 1795896195.4739323, "adapter": "claude-code", "pid": 80456, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795896196.7491472, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "perm paint"}
+{"t": 1795896197.4798715, "adapter": "claude-code", "pid": 80456, "kind": "response", "id": 9000, "body": {"outcome": {"outcome": "selected", "optionId": "allow"}}}
+{"t": 1795896198.7594337, "adapter": "claude-code", "pid": 80456, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "hold the lamp"}
+{"t": 1795896198.760194, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 1}
+{"t": 1795896198.9603314, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 2}
+{"t": 1795896199.1604784, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 3}
+{"t": 1795896199.360694, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 4}
+{"t": 1795896199.5608287, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 5}
+{"t": 1795896199.7609878, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 6}
+{"t": 1795896199.961146, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 7}
+{"t": 1795896200.161307, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 8}
+{"t": 1795896200.3614883, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 9}
+{"t": 1795896200.5616863, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 10}
+{"t": 1795896200.7618668, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 11}
+{"t": 1795896200.9620275, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 12}
+{"t": 1795896201.1621842, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 13}
+{"t": 1795896201.3623407, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 14}
+{"t": 1795896201.5625112, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 15}
+{"t": 1795896201.7626824, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 16}
+{"t": 1795896201.9628725, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 17}
+{"t": 1795896202.1631973, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 18}
+{"t": 1795896202.3633668, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 19}
+{"t": 1795896202.563529, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 20}
+{"t": 1795896202.7637222, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 21}
+{"t": 1795896202.9639301, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 22}
+{"t": 1795896203.1641338, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 23}
+{"t": 1795896203.3643026, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 24}
+{"t": 1795896203.564485, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 25}
+{"t": 1795896203.7646937, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 26}
+{"t": 1795896203.964886, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 27}
+{"t": 1795896204.1650884, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 28}
+{"t": 1795896204.3652961, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 29}
+{"t": 1795896204.5654705, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 30}
+{"t": 1795896204.7656598, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 31}
+{"t": 1795896204.965822, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 32}
+{"t": 1795896205.166017, "adapter": "claude-code", "pid": 80456, "kind": "tick", "sessionId": "claude-code-0", "n": 33}
+{"t": 1795896205.3328083, "adapter": "claude-code", "pid": 80456, "kind": "stdin_eof"}

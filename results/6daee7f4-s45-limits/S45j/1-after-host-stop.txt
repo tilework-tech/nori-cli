@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Claude Code options: Mode=auto (/config to change)
+
+
+› first light
+
+
+• claude-code heard: first light
+
+■ Lost the connection to the host (host connection closed). Reconnecting; your draft is kept.
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · @ files · RECONNECTING · app · claude-code · ready · Approvals: Agent · draft kept · ctrl+d detach

@@ -1,0 +1,47 @@
+Traceback (most recent call last):
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 4954, in main
+    fn(ctx)
+    ~~^^^^^
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 4919, in s46r_redirected_output
+    p.wait_for("heard: first light", 20)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/term.py", line 90, in wait_for
+    raise TimeoutError(f"{self.name}: {needle!r} not on screen\n{self.screen()}")
+TimeoutError: S46r-stdin-pipe: 'heard: first light' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+shell$ echo 'first light' | nori --skip-trust-directory
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

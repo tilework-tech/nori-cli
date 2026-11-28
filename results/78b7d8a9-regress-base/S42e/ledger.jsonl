@@ -1,0 +1,17 @@
+{"t": 1795896662.638861, "adapter": "claude-code", "pid": 90535, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S42e/roots/alpha/app", "argv": []}
+{"t": 1795896662.6389415, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "initialize"}
+{"t": 1795896662.6399343, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S42e/roots/alpha/app"}
+{"t": 1795896662.64167, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S42e/roots/alpha/app"}
+{"t": 1795896662.6454277, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896663.8301392, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nquay line"}
+{"t": 1795896663.8303816, "adapter": "claude-code", "pid": 90535, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795896668.0096278, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "relay 30 moss"}
+{"t": 1795896668.0098217, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 1}
+{"t": 1795896668.2599645, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 2}
+{"t": 1795896668.5101054, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 3}
+{"t": 1795896668.7602422, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 4}
+{"t": 1795896669.0103807, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 5}
+{"t": 1795896669.2605107, "adapter": "claude-code", "pid": 90535, "kind": "relay", "sessionId": "claude-code-0", "tag": "moss", "n": 6}
+{"t": 1795896669.3341997, "adapter": "claude-code", "pid": 90535, "kind": "request", "method": "session/cancel", "sessionId": "claude-code-0"}
+{"t": 1795896669.5106273, "adapter": "claude-code", "pid": 90535, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "cancelled", "rows": 6}
+{"t": 1795896670.05818, "adapter": "claude-code", "pid": 90535, "kind": "stdin_eof"}

@@ -1,0 +1,5 @@
+{"t": 1795897359.703991, "adapter": "claude-code", "pid": 39135, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app", "argv": []}
+{"t": 1795897359.70413, "adapter": "claude-code", "pid": 39135, "kind": "request", "method": "initialize"}
+{"t": 1795897359.705042, "adapter": "claude-code", "pid": 39135, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795897359.70623, "adapter": "claude-code", "pid": 39135, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795897359.713184, "adapter": "claude-code", "pid": 39135, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}

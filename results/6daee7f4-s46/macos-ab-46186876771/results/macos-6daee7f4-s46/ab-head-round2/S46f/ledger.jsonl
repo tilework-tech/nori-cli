@@ -1,0 +1,40 @@
+{"t": 1795898162.7300448, "adapter": "claude-code", "pid": 21698, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app", "argv": []}
+{"t": 1795898162.7302, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "initialize"}
+{"t": 1795898162.731117, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795898162.73224, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795898162.739058, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898164.017733, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nhold the lamp"}
+{"t": 1795898164.018222, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 1}
+{"t": 1795898164.230618, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 2}
+{"t": 1795898164.431954, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 3}
+{"t": 1795898164.6393979, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 4}
+{"t": 1795898164.851823, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 5}
+{"t": 1795898165.059617, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 6}
+{"t": 1795898165.265794, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 7}
+{"t": 1795898165.467749, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 8}
+{"t": 1795898165.6771781, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 9}
+{"t": 1795898165.882387, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 10}
+{"t": 1795898165.9341178, "adapter": "claude-code", "pid": 21890, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app", "argv": []}
+{"t": 1795898165.934259, "adapter": "claude-code", "pid": 21890, "kind": "request", "method": "initialize"}
+{"t": 1795898165.9352162, "adapter": "claude-code", "pid": 21890, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795898165.936346, "adapter": "claude-code", "pid": 21890, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795898165.944183, "adapter": "claude-code", "pid": 21890, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898166.0913768, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 11}
+{"t": 1795898166.301507, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 12}
+{"t": 1795898166.5120928, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 13}
+{"t": 1795898166.720174, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 14}
+{"t": 1795898166.9261062, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 15}
+{"t": 1795898167.140026, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 16}
+{"t": 1795898167.3424819, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 17}
+{"t": 1795898167.551542, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 18}
+{"t": 1795898167.759576, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 19}
+{"t": 1795898167.97469, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 20}
+{"t": 1795898168.184591, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 21}
+{"t": 1795898168.3924842, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 22}
+{"t": 1795898168.5984, "adapter": "claude-code", "pid": 21698, "kind": "tick", "sessionId": "claude-code-0", "n": 23}
+{"t": 1795898168.751876, "adapter": "claude-code", "pid": 21698, "kind": "request", "method": "session/cancel", "sessionId": "claude-code-0"}
+{"t": 1795898168.799744, "adapter": "claude-code", "pid": 21698, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "cancelled", "ticks": 23}
+{"t": 1795898171.7449868, "adapter": "claude-code", "pid": 21890, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nperm paint"}
+{"t": 1795898175.790389, "adapter": "claude-code", "pid": 21890, "kind": "response", "id": 9000, "body": {"outcome": {"outcome": "selected", "optionId": "allow"}}}
+{"t": 1795898177.100981, "adapter": "claude-code", "pid": 21890, "kind": "stdin_eof"}
+{"t": 1795898177.103748, "adapter": "claude-code", "pid": 21698, "kind": "stdin_eof"}

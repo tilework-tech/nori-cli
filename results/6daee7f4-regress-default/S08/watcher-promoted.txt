@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Claude Code options: Mode=auto (/config to change)
+
+
+› first light
+
+
+• claude-code heard: first light
+
+■ Watching: another terminal controls this host. Press Alt+T to take control; your draft is kept.
+
+• This terminal now controls the host.
+
+                                                                                                         [ acceptEdits ]
+〉draft from the watcher
+
+  Enter send · Ctrl+J newline · controlling · app · claude-code · ready · Approvals: Agent · ctrl+d detach

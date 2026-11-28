@@ -1,0 +1,41 @@
+{"t": 1795898094.915311, "adapter": "claude-code", "pid": 20603, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app", "argv": []}
+{"t": 1795898094.9154408, "adapter": "claude-code", "pid": 20603, "kind": "request", "method": "initialize"}
+{"t": 1795898094.916279, "adapter": "claude-code", "pid": 20603, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898094.9167418, "adapter": "claude-code", "pid": 20603, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898094.924631, "adapter": "claude-code", "pid": 20603, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898094.974711, "adapter": "claude-code", "pid": 20624, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app", "argv": []}
+{"t": 1795898094.974814, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "initialize"}
+{"t": 1795898094.975452, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898094.9759948, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898094.982602, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898094.995285, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "first light"}
+{"t": 1795898094.9954891, "adapter": "claude-code", "pid": 20624, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795898094.996346, "adapter": "claude-code", "pid": 20624, "kind": "request", "method": "session/close", "sessionId": "claude-code-0"}
+{"t": 1795898094.996578, "adapter": "claude-code", "pid": 20624, "kind": "stdin_eof"}
+{"t": 1795898095.0560691, "adapter": "claude-code", "pid": 20648, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app", "argv": []}
+{"t": 1795898095.056169, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "initialize"}
+{"t": 1795898095.0568252, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.057397, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.0641909, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898095.076604, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "first light"}
+{"t": 1795898095.0768058, "adapter": "claude-code", "pid": 20648, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795898095.077513, "adapter": "claude-code", "pid": 20648, "kind": "request", "method": "session/close", "sessionId": "claude-code-0"}
+{"t": 1795898095.077739, "adapter": "claude-code", "pid": 20648, "kind": "stdin_eof"}
+{"t": 1795898095.329939, "adapter": "claude-code", "pid": 20673, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app", "argv": []}
+{"t": 1795898095.330074, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "initialize"}
+{"t": 1795898095.331192, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.331732, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.339062, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898095.3530722, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "first light"}
+{"t": 1795898095.3532841, "adapter": "claude-code", "pid": 20673, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795898095.354007, "adapter": "claude-code", "pid": 20673, "kind": "request", "method": "session/close", "sessionId": "claude-code-0"}
+{"t": 1795898095.35424, "adapter": "claude-code", "pid": 20673, "kind": "stdin_eof"}
+{"t": 1795898095.6664379, "adapter": "claude-code", "pid": 20749, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app", "argv": []}
+{"t": 1795898095.6665568, "adapter": "claude-code", "pid": 20749, "kind": "request", "method": "initialize"}
+{"t": 1795898095.667379, "adapter": "claude-code", "pid": 20749, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.6689742, "adapter": "claude-code", "pid": 20749, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46r/roots/alpha/app"}
+{"t": 1795898095.675292, "adapter": "claude-code", "pid": 20749, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795898096.9468858, "adapter": "claude-code", "pid": 20749, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nfirst light"}
+{"t": 1795898096.947766, "adapter": "claude-code", "pid": 20749, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795898098.274004, "adapter": "claude-code", "pid": 20749, "kind": "stdin_eof"}
+{"t": 1795898120.56873, "adapter": "claude-code", "pid": 20603, "kind": "stdin_eof"}

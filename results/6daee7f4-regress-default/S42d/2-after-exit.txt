@@ -1,0 +1,36 @@
+  Agent        Claude
+
+• Lantern Claude options: Mode=auto (/config to change)
+
+
+› quay line
+
+
+• claude-code heard: quay line
+
+
+› relay 30 moss
+
+
+• - moss row 01
+  - moss row 02
+  - moss row 03
+  - moss row 04
+  - moss row 05
+  - moss row 06
+  - moss row 07
+  - moss row 08
+  - moss row 09
+  - moss row 10
+
+  › Nori CLI  session ended
+
+  Session      01fdf16f-9d08-4d05-86dd-78a8e9607ec7
+               Agent  Lantern Claude
+  Messages     2 prompts · 1 reply
+
+nori resume 01fdf16f-9d08-4d05-86dd-78a8e9607ec7
+shell$
+
+
+

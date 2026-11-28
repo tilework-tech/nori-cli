@@ -1,0 +1,104 @@
+{"t": 1795896230.8519108, "adapter": "claude-code", "pid": 81270, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app", "argv": []}
+{"t": 1795896230.851996, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "initialize"}
+{"t": 1795896230.85312, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795896230.8550665, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795896230.8590493, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896242.0641155, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nhold the lamp"}
+{"t": 1795896242.0643222, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 1}
+{"t": 1795896242.2644882, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 2}
+{"t": 1795896242.4646401, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 3}
+{"t": 1795896242.6647842, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 4}
+{"t": 1795896242.864916, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 5}
+{"t": 1795896243.0650573, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 6}
+{"t": 1795896243.2652252, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 7}
+{"t": 1795896243.4653676, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 8}
+{"t": 1795896243.6655242, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 9}
+{"t": 1795896243.8665738, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 10}
+{"t": 1795896243.8802679, "adapter": "claude-code", "pid": 81451, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app", "argv": []}
+{"t": 1795896243.8803382, "adapter": "claude-code", "pid": 81451, "kind": "request", "method": "initialize"}
+{"t": 1795896243.8811102, "adapter": "claude-code", "pid": 81451, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795896243.882633, "adapter": "claude-code", "pid": 81451, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app"}
+{"t": 1795896243.8862367, "adapter": "claude-code", "pid": 81451, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896244.0667577, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 11}
+{"t": 1795896244.2669373, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 12}
+{"t": 1795896244.4670897, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 13}
+{"t": 1795896244.6672304, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 14}
+{"t": 1795896244.8675363, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 15}
+{"t": 1795896245.0676854, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 16}
+{"t": 1795896245.2678382, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 17}
+{"t": 1795896245.4680183, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 18}
+{"t": 1795896245.668171, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 19}
+{"t": 1795896245.868328, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 20}
+{"t": 1795896246.0684733, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 21}
+{"t": 1795896246.2686734, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 22}
+{"t": 1795896246.4688163, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 23}
+{"t": 1795896246.6689806, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 24}
+{"t": 1795896246.869151, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 25}
+{"t": 1795896247.0693834, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 26}
+{"t": 1795896247.269555, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 27}
+{"t": 1795896247.4697564, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 28}
+{"t": 1795896247.6699376, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 29}
+{"t": 1795896247.8701103, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 30}
+{"t": 1795896248.0702674, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 31}
+{"t": 1795896248.270418, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 32}
+{"t": 1795896248.470558, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 33}
+{"t": 1795896248.6707137, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 34}
+{"t": 1795896248.8708744, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 35}
+{"t": 1795896249.071038, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 36}
+{"t": 1795896249.2712064, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 37}
+{"t": 1795896249.4713728, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 38}
+{"t": 1795896249.67154, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 39}
+{"t": 1795896249.8717213, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 40}
+{"t": 1795896250.071885, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 41}
+{"t": 1795896250.2720344, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 42}
+{"t": 1795896250.4721923, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 43}
+{"t": 1795896250.6724875, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 44}
+{"t": 1795896250.8727088, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 45}
+{"t": 1795896251.0729108, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 46}
+{"t": 1795896251.2730966, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 47}
+{"t": 1795896251.4732976, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 48}
+{"t": 1795896251.6735225, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 49}
+{"t": 1795896251.8737183, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 50}
+{"t": 1795896252.0739152, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 51}
+{"t": 1795896252.2740881, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 52}
+{"t": 1795896252.4742656, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 53}
+{"t": 1795896252.674453, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 54}
+{"t": 1795896252.8746603, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 55}
+{"t": 1795896253.0748532, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 56}
+{"t": 1795896253.2750478, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 57}
+{"t": 1795896253.475215, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 58}
+{"t": 1795896253.6754227, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 59}
+{"t": 1795896253.8756564, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 60}
+{"t": 1795896254.075852, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 61}
+{"t": 1795896254.276037, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 62}
+{"t": 1795896254.476227, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 63}
+{"t": 1795896254.6764114, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 64}
+{"t": 1795896254.8766162, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 65}
+{"t": 1795896255.076795, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 66}
+{"t": 1795896255.2769542, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 67}
+{"t": 1795896255.4771388, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 68}
+{"t": 1795896255.677291, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 69}
+{"t": 1795896255.8774502, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 70}
+{"t": 1795896256.0776014, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 71}
+{"t": 1795896256.2777722, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 72}
+{"t": 1795896256.4779382, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 73}
+{"t": 1795896256.6781342, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 74}
+{"t": 1795896256.8782923, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 75}
+{"t": 1795896257.0784404, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 76}
+{"t": 1795896257.2786348, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 77}
+{"t": 1795896257.478786, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 78}
+{"t": 1795896257.6789427, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 79}
+{"t": 1795896257.879099, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 80}
+{"t": 1795896258.0792592, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 81}
+{"t": 1795896258.279414, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 82}
+{"t": 1795896258.47957, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 83}
+{"t": 1795896258.6797192, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 84}
+{"t": 1795896258.879873, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 85}
+{"t": 1795896259.0800157, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 86}
+{"t": 1795896259.2801745, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 87}
+{"t": 1795896259.48033, "adapter": "claude-code", "pid": 81270, "kind": "tick", "sessionId": "claude-code-0", "n": 88}
+{"t": 1795896259.648404, "adapter": "claude-code", "pid": 81270, "kind": "request", "method": "session/cancel", "sessionId": "claude-code-0"}
+{"t": 1795896259.6804144, "adapter": "claude-code", "pid": 81270, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "cancelled", "ticks": 88}
+{"t": 1795896270.572737, "adapter": "claude-code", "pid": 81451, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nperm paint"}
+{"t": 1795896284.579167, "adapter": "claude-code", "pid": 81451, "kind": "response", "id": 9000, "body": {"outcome": {"outcome": "selected", "optionId": "allow"}}}
+{"t": 1795896290.8747084, "adapter": "claude-code", "pid": 81451, "kind": "stdin_eof"}

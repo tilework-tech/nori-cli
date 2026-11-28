@@ -1,0 +1,177 @@
+== S46a default on: missing key, plain nori full turn, generic approval, /quit clears
+PASS S46a/b.idle_at_launch ['idle']
+PASS S46a/b.simple_turn ['idle', 'working', 'done']
+PASS S46a/b.blocked_while_prompt_open ['working', 'blocked']
+PASS S46a/b.blocked_generic_message state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk
+PASS S46a/b.title_text_not_on_wire [None, None, None, None, 'Approval needed']
+PASS S46a/b.answer_then_done ['working', 'blocked', 'working', 'done']
+PASS S46a/b.deduplicated ['idle', 'working', 'done', 'working', 'blocked', 'working', 'done']
+PASS S46a/b.no_title_or_id_key ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46a/b.app_is_nori ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46a/b.typing_and_screen_switch_silent []
+PASS S46a/b.quit_clears_last ['working', 'done', 'clear']
+PASS S46a/b.exit.back_at_shell › perm paint
+
+
+• claude-code permission: {"outcome": "selected", "optionId": "allow"}
+
+  › Nori CLI  session ended
+
+  Session      9525e3c7-0099-481d-965c-c5deb
+PASS S46a/b.exit.normal_screen 0
+PASS S46a/b.exit.cursor_visible 1
+PASS S46a/b.exit.tty_cooked 
+PASS S46a/b.exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 11, 'cursor_show': 44, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+== S46b default on: missing key, attach controller + watcher, detach clears
+PASS S46b/g.watcher_idle_after_replay ['idle']
+PASS S46b/g.controller_turn ['idle', 'working', 'done']
+PASS S46b/g.watcher_turn ['idle', 'working', 'done']
+PASS S46b/g.both_blocked {'c': ['working', 'blocked'], 'w': ['working', 'blocked']}
+PASS S46b/g.generic_on_both [None, None, None, None, 'Approval needed', None, None, None, None, 'Approval needed']
+PASS S46b/g.controller_after_answer ['working', 'blocked', 'working', 'done']
+PASS S46b/g.watcher_after_answer ['working', 'blocked', 'working', 'done']
+PASS S46b/g.no_title_or_id_key ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46b/g.watcher_detach_clears ['done', 'working', 'clear']
+PASS S46b/g.watcher_exit.back_at_shell 
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.appl
+PASS S46b/g.watcher_exit.normal_screen 0
+PASS S46b/g.watcher_exit.cursor_visible 1
+PASS S46b/g.watcher_exit.tty_cooked 
+PASS S46b/g.watcher_exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 9, 'cursor_show': 34, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46b/g.controller_detach_clears ['done', 'working', 'clear']
+PASS S46b/g.controller_exit.back_at_shell 
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.appl
+PASS S46b/g.controller_exit.normal_screen 0
+PASS S46b/g.controller_exit.cursor_visible 1
+PASS S46b/g.controller_exit.tty_cooked 
+PASS S46b/g.controller_exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 11, 'cursor_show': 113, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46b/g.session_and_turn_survive_detach 6
+== S46c explicit program_status = false: plain + attach controller/watcher silent
+PASS S46c/off.plain_silent []
+PASS S46c/off.plain_exit.back_at_shell hing went wrong? Report the issue at
+https://github.com/tilework-tech/nori-cli/issues
+
+  › Nori CLI  session ended
+
+  Session      3340dae8-fe0e-42b7-906b-9a571
+PASS S46c/off.plain_exit.normal_screen 0
+PASS S46c/off.plain_exit.cursor_visible 1
+PASS S46c/off.plain_exit.tty_cooked 
+PASS S46c/off.plain_exit.escapes_balanced {'alt_on': 0, 'alt_off': 0, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 14, 'cursor_show': 55, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46c/off.controller_silent []
+PASS S46c/off.watcher_silent []
+== S46c2 program_status = false with approval titles on: still silent
+PASS S46c2/off.plain_silent []
+PASS S46c2/off.plain_exit.back_at_shell hing went wrong? Report the issue at
+https://github.com/tilework-tech/nori-cli/issues
+
+  › Nori CLI  session ended
+
+  Session      7015ad7d-6fa9-47b3-87b4-31f13
+PASS S46c2/off.plain_exit.normal_screen 0
+PASS S46c2/off.plain_exit.cursor_visible 1
+PASS S46c2/off.plain_exit.tty_cooked 
+PASS S46c2/off.plain_exit.escapes_balanced {'alt_on': 0, 'alt_off': 0, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 14, 'cursor_show': 56, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46c2/off.controller_silent []
+PASS S46c2/off.watcher_silent []
+== S46d explicit program_status = true: plain nori full turn
+PASS S46d/b.idle_at_launch ['idle']
+PASS S46d/b.simple_turn ['idle', 'working', 'done']
+PASS S46d/b.blocked_while_prompt_open ['working', 'blocked']
+PASS S46d/b.blocked_generic_message state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZGVk
+PASS S46d/b.title_text_not_on_wire [None, None, None, None, 'Approval needed']
+PASS S46d/b.answer_then_done ['working', 'blocked', 'working', 'done']
+PASS S46d/b.deduplicated ['idle', 'working', 'done', 'working', 'blocked', 'working', 'done']
+PASS S46d/b.no_title_or_id_key ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46d/b.app_is_nori ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46d/b.typing_and_screen_switch_silent []
+PASS S46d/b.quit_clears_last ['working', 'done', 'clear']
+PASS S46d/b.exit.back_at_shell › perm paint
+
+
+• claude-code permission: {"outcome": "selected", "optionId": "allow"}
+
+  › Nori CLI  session ended
+
+  Session      5a4b93c4-1160-4bfb-bda5-76f56
+PASS S46d/b.exit.normal_screen 0
+PASS S46d/b.exit.cursor_visible 1
+PASS S46d/b.exit.tty_cooked 
+PASS S46d/b.exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 11, 'cursor_show': 46, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+== S46d2 explicit program_status = true: attach controller + watcher
+PASS S46d2/g.watcher_idle_after_replay ['idle']
+PASS S46d2/g.controller_turn ['idle', 'working', 'done']
+PASS S46d2/g.watcher_turn ['idle', 'working', 'done']
+PASS S46d2/g.both_blocked {'c': ['working', 'blocked'], 'w': ['working', 'blocked']}
+PASS S46d2/g.generic_on_both [None, None, None, None, 'Approval needed', None, None, None, None, 'Approval needed']
+PASS S46d2/g.controller_after_answer ['working', 'blocked', 'working', 'done']
+PASS S46d2/g.watcher_after_answer ['working', 'blocked', 'working', 'done']
+PASS S46d2/g.no_title_or_id_key ['state=idle:app=nori', 'state=working:app=nori', 'state=done:app=nori', 'state=working:app=nori', 'state=blocked:app=nori:kind=permission:msg=QXBwcm92YWwgbmVlZ
+PASS S46d2/g.watcher_detach_clears ['done', 'working', 'clear']
+PASS S46d2/g.watcher_exit.back_at_shell 
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.appl
+PASS S46d2/g.watcher_exit.normal_screen 0
+PASS S46d2/g.watcher_exit.cursor_visible 1
+PASS S46d2/g.watcher_exit.tty_cooked 
+PASS S46d2/g.watcher_exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 10, 'cursor_show': 33, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46d2/g.controller_detach_clears ['done', 'working', 'clear']
+PASS S46d2/g.controller_exit.back_at_shell 
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.appl
+PASS S46d2/g.controller_exit.normal_screen 0
+PASS S46d2/g.controller_exit.cursor_visible 1
+PASS S46d2/g.controller_exit.tty_cooked 
+PASS S46d2/g.controller_exit.escapes_balanced {'alt_on': 1, 'alt_off': 1, 'paste_on': 1, 'paste_off': 1, 'cursor_hide': 11, 'cursor_show': 117, 'kbd_push': 1, 'kbd_pop': 1, 'focus_on': 1, 'focus_off': 1}
+PASS S46d2/g.session_and_turn_survive_detach 5
+== S46e titles key alone: reports on, blocked carries the title
+PASS S46e/c.blocked_carries_title {'raw': 'state=blocked:app=nori:kind=permission:msg=UGFpbnQgdGhlIGJvYXRob3VzZQ==', 'msg': 'Paint the boathouse'}
+PASS S46e/c.quit_clears ['working', 'done', 'clear']
+== S46f default on: plain foreground switch, background silent
+PASS S46f/f.first_working ['idle', 'working']
+PASS S46f/f.new_session_reports_idle {'states': ['idle', 'working', 'idle'], 'waited': 0.0}
+PASS S46f/f.background_working_silent {'ticks': [12, 22], 'new': []}
+PASS S46f/f.switch_back_reports_working_at_once {'waited_s': 0.0, 'states': ['working']}
+PASS S46f/f.foreground_blocked ['working', 'idle', 'working', 'blocked']
+PASS S46f/f.switch_away_from_blocked_reports_shown_session ['idle', 'working', 'blocked', 'idle']
+PASS S46f/f.background_blocked_silent []
+PASS S46f/f.switch_to_blocked_reports_at_once {'waited_s': 0.0, 'states': ['blocked']}
+PASS S46f/f.deduplicated ['idle', 'working', 'idle', 'working', 'idle', 'working', 'blocked', 'idle', 'blocked', 'working', 'done']
+PASS S46f/f.quit_clears ['working', 'done', 'clear']
+== S46g default on: attach session-list switch, background silent
+PASS S46g/h.new_session_reports_idle {'states': ['idle', 'working', 'idle'], 'waited': 0.306}
+PASS S46g/h.background_working_silent []
+PASS S46g/h.switch_reports_working {'seconds': 0.135, 'states': ['working']}
+PASS S46g/h.deduplicated ['idle', 'working', 'idle', 'working']
+PASS S46g/h.detach_clears ['working', 'idle', 'clear']
+== S46h default on: error, cancel, recover, Ctrl+C clears
+FAIL S46h/scenario.completed TimeoutError: S46h-fg: '›' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more d
+== S46r default on: redirected output writes no OSC 7501
+PASS S46r/r.plain_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r/r.pane_silent_after_plain_redirect []
+PASS S46r/r.plain_pipe_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+PASS S46r/r.attach_redirect_no_osc {'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\n'}
+PASS S46r/r.host-new_no_osc {'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.host-ls_no_osc {'bytes': 292, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.help_no_osc {'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.print_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.exec_no_osc {'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}
+PASS S46r/r.exec_on_tty_silent {'reports': [], 'tail': 'shell$'}
+PASS S46r/r.pane_silent_before_tty_runs []
+PASS S46r/r.stderr_redirect_reports_on_tty ['idle', 'working', 'done', 'clear']
+PASS S46r/r.stderr_file_no_osc {'bytes': 0, 'osc7501': 0, 'esc': 0}
+FAIL S46r/scenario.completed TimeoutError: S46r-stdin-pipe: 'heard: first light' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh
+{"nori": "nori", "passed": 120, "failed": 2, "checks": 122}

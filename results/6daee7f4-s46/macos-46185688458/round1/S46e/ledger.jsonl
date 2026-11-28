@@ -1,0 +1,8 @@
+{"t": 1795897354.369323, "adapter": "claude-code", "pid": 38848, "kind": "spawn", "cwd": "/private/tmp/nori-host-tui-acceptance/S46e/roots/alpha/app", "argv": []}
+{"t": 1795897354.369652, "adapter": "claude-code", "pid": 38848, "kind": "request", "method": "initialize"}
+{"t": 1795897354.370518, "adapter": "claude-code", "pid": 38848, "kind": "request", "method": "session/list", "cwd": "/private/tmp/nori-host-tui-acceptance/S46e/roots/alpha/app"}
+{"t": 1795897354.371779, "adapter": "claude-code", "pid": 38848, "kind": "request", "method": "session/new", "cwd": "/private/tmp/nori-host-tui-acceptance/S46e/roots/alpha/app"}
+{"t": 1795897354.380617, "adapter": "claude-code", "pid": 38848, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795897355.634642, "adapter": "claude-code", "pid": 38848, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nperm paint"}
+{"t": 1795897356.389508, "adapter": "claude-code", "pid": 38848, "kind": "response", "id": 9000, "body": {"outcome": {"outcome": "selected", "optionId": "allow"}}}
+{"t": 1795897357.70606, "adapter": "claude-code", "pid": 38848, "kind": "stdin_eof"}

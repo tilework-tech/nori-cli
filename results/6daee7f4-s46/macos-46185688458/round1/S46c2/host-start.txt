@@ -1,0 +1,2 @@
+Host started (pid 37109)  ws://127.0.0.1:51057/acp
+Token: /private/tmp/nori-host-tui-acceptance/S46c2/homes/host/host/token (owner-only)

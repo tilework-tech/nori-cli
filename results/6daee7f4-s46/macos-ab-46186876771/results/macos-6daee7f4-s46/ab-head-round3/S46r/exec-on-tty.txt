@@ -1,0 +1,36 @@
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+shell$ nori --skip-trust-directory > /tmp/nori-host-tui-acceptance/S46r/redirect/plain.out 2> /tmp/nori-host-tui-accepta
+nce/S46r/redirect/plain.err; echo EXIT=$?
+EXIT=1
+shell$ nori --skip-trust-directory | cat > /tmp/nori-host-tui-acceptance/S46r/redirect/plain.pipe; echo PIPED=$?
+Error: stdout is not a terminal
+PIPED=0
+shell$ nori attach > /tmp/nori-host-tui-acceptance/S46r/redirect/attach.out 2> /tmp/nori-host-tui-acceptance/S46r/redire
+ct/attach.err; echo AEXIT=$?
+AEXIT=1
+shell$ nori exec 'first light'; echo XEXIT=$?
+claude-code heard: first light
+XEXIT=0
+shell$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

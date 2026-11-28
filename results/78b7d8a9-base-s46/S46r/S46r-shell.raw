@@ -1,0 +1,11 @@
+nori --skip-trust-directory > /tmp/nori-host-tui-acceptance/S46r/redirect/plain.out 2> /tmp/nori-host-tui-acceptance/S46r/redirect/plain.err; echo EXIT=$?
+[?2004lEXIT=1
+[?2004hshell$ nori --skip-trust-directory | cat > /tmp/nori-host-tui-acceptance/S46r/redirect/plain.pipe; echo PIPED=$?
+[?2004lError: stdout is not a terminal
+PIPED=0
+[?2004hshell$ nori attach > /tmp/nori-host-tui-acceptance/S46r/redirect/attach.out 2> /tmp/nori-host-tui-acceptance/S46r/redirect/attach.err; echo AEXIT=$?
+[?2004lAEXIT=1
+[?2004hshell$ nori exec 'first light'; echo XEXIT=$?
+[?2004lclaude-code heard: first light
+XEXIT=0
+[?2004hshell$ 

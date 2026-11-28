@@ -1,0 +1,36 @@
+shell$ nori --skip-trust-directory
+  〉nori CLI v0.0.0
+
+  System       /tmp/nori-host-tui-acceptance/S46h/roots/alpha/app
+  Agent        Claude
+
+• Lantern Claude options: Mode=auto (/config to change)
+
+
+› fail the tide table
+
+
+■ ACP prompt failed: the synthetic tide table is unreadable for claude-code
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

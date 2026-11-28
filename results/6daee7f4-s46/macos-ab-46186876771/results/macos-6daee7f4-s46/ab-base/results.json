@@ -1,0 +1,170 @@
+[
+  {
+    "scenario": "S46r",
+    "check": "r.plain_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.pane_silent_after_plain_redirect",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.plain_pipe_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.attach_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.host-new_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.host-ls_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 292, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.help_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.print_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.exec_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.exec_on_tty_silent",
+    "passed": true,
+    "detail": "{'reports': [], 'tail': 'shell$'}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.pane_silent_before_tty_runs",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.stderr_redirect_reports_on_tty",
+    "passed": false,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r",
+    "check": "r.stderr_file_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r",
+    "check": "scenario.completed",
+    "passed": false,
+    "detail": "TimeoutError: S46r-stdin-pipe: 'heard: first light' not on screen\n\nThe default interactive shell is now zsh.\nTo update your account to use zsh, please run `chsh -s /bin/zsh`.\nFor more details, please visit https://support.apple.com/kb/HT208050.\nshell$ echo 'first light' | nori --skip-trust-directory\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.plain_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.pane_silent_after_plain_redirect",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.plain_pipe_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.attach_redirect_no_osc",
+    "passed": true,
+    "detail": "{'out': {'bytes': 0, 'osc7501': 0, 'esc': 0}, 'err': {'bytes': 32, 'osc7501': 0, 'esc': 0}, 'exit': ['1'], 'stderr': 'Error: stdout is not a terminal\\n'}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.host-new_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 37, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.host-ls_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 294, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.help_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 3099, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.print_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.exec_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 31, 'osc7501': 0, 'esc': 0, 'exit': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.exec_on_tty_silent",
+    "passed": true,
+    "detail": "{'reports': [], 'tail': 'shell$'}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.pane_silent_before_tty_runs",
+    "passed": true,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.stderr_redirect_reports_on_tty",
+    "passed": false,
+    "detail": "[]"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "r.stderr_file_no_osc",
+    "passed": true,
+    "detail": "{'bytes': 0, 'osc7501': 0, 'esc': 0}"
+  },
+  {
+    "scenario": "S46r0",
+    "check": "scenario.completed",
+    "passed": false,
+    "detail": "TimeoutError: S46r0-stdin-pipe: 'heard: first light' not on screen\n\nThe default interactive shell is now zsh.\nTo update your account to use zsh, please run `chsh -s /bin/zsh`.\nFor more details, please visit https://support.apple.com/kb/HT208050.\nshell$ echo 'first light' | nori --skip-trust-directory\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  }
+]

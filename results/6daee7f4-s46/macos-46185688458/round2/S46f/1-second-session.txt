@@ -1,0 +1,36 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /private/tmp/nori-host-tui-acceptance/S46f/roots/alpha/app · Approvals: Agent
+  Agent        Claude · acceptEdits
+
+
+  Run 'npx nori-skillsets init' to set up Nori AI enhancements
+
+  1 working · 1 ready
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help

@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "S45i",
+    "check": "i.suspended_at_shell",
+    "passed": true,
+    "detail": "                                                          [ acceptEdits ]\n\u3009\n\n  / commands \u00b7 ! shell \u00b7 @ files \u00b7 ? help\n[1]+  Stopped                 nori --skip-trust-directory\nshell$\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+  },
+  {
+    "scenario": "S45i",
+    "check": "i.limit_no_clear_on_suspend",
+    "passed": true,
+    "detail": "{'after_suspend': [], 'last': ['working']}"
+  },
+  {
+    "scenario": "S45i",
+    "check": "i.reports_after_fg",
+    "passed": true,
+    "detail": "['idle']"
+  },
+  {
+    "scenario": "S45i",
+    "check": "i.quit_clears",
+    "passed": true,
+    "detail": "['working', 'idle', 'clear']"
+  },
+  {
+    "scenario": "S45j",
+    "check": "j.limit_last_report_stays",
+    "passed": true,
+    "detail": "{'after_stop': [], 'host_stop': 'Host stopped.\\n', 'screen': '  / commands \u00b7 @ files \u00b7 RECONNECTING \u00b7 app \u00b7 claude-code \u00b7 ready \u00b7 Approvals: Agent \u00b7 draft kept \u00b7 ctrl+d detach'}"
+  },
+  {
+    "scenario": "S45j",
+    "check": "j.client_exit_clears",
+    "passed": true,
+    "detail": "{'states': ['working', 'done', 'clear'], 'shell': True}"
+  },
+  {
+    "scenario": "S45k",
+    "check": "k.agent_turn_working",
+    "passed": true,
+    "detail": "['idle', 'working', 'done', 'working']"
+  },
+  {
+    "scenario": "S45k",
+    "check": "k.agent_turn_settles",
+    "passed": true,
+    "detail": "['idle', 'working', 'done', 'working', 'idle']"
+  }
+]

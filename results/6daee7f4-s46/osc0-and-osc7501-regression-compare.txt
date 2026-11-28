@@ -1,0 +1,2 @@
+DIFF S25a/S25a-fg.raw [b'app', b'', b'\xe2\xa0\x99 Lantern Cla\xe2\x80\xa6 \xc2\xb7 app \xc2\xb7 perm the boathouse', b'\xe2\xa0\xb9 Lantern Cla\xe2\x80\xa6 \xc2\xb7 app \xc2\xb7 perm the boathouse'] [b'app', b'', b'\xe2\xa0\x99 Lantern Cla\xe2\x80\xa6 \xc2\xb7 app \xc2\xb7 perm the boathouse', b'\xe2\xa0\xb9 Lantern Cla\xe2\x80\xa6 \xc2\xb7 app \xc2\xb7 perm the boathouse']
+terminals=22 osc0_same=21 osc0_diff=1 base_osc7501=0 head_osc7501=107

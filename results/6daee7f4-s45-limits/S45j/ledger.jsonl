@@ -1,0 +1,8 @@
+{"t": 1795897386.974845, "adapter": "claude-code", "pid": 113390, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S45j/roots/alpha/app", "argv": []}
+{"t": 1795897386.9749308, "adapter": "claude-code", "pid": 113390, "kind": "request", "method": "initialize"}
+{"t": 1795897386.9759877, "adapter": "claude-code", "pid": 113390, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S45j/roots/alpha/app"}
+{"t": 1795897386.9768841, "adapter": "claude-code", "pid": 113390, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S45j/roots/alpha/app"}
+{"t": 1795897386.9807217, "adapter": "claude-code", "pid": 113390, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795897389.7404807, "adapter": "claude-code", "pid": 113390, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "first light"}
+{"t": 1795897389.7410586, "adapter": "claude-code", "pid": 113390, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795897389.8757758, "adapter": "claude-code", "pid": 113390, "kind": "stdin_eof"}

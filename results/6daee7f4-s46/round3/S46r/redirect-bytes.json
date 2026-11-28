@@ -1,0 +1,57 @@
+{
+ "attach.err": {
+  "bytes": 32,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "attach.out": {
+  "bytes": 0,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "exec.out": {
+  "bytes": 31,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "help.out": {
+  "bytes": 3099,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "host-ls.out": {
+  "bytes": 276,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "host-new.out": {
+  "bytes": 37,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "plain.err": {
+  "bytes": 32,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "plain.out": {
+  "bytes": 0,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "plain.pipe": {
+  "bytes": 0,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "print.out": {
+  "bytes": 31,
+  "osc7501": 0,
+  "esc": 0
+ },
+ "tui.err": {
+  "bytes": 0,
+  "osc7501": 0,
+  "esc": 0
+ }
+}

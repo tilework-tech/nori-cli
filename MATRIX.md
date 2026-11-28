@@ -407,3 +407,19 @@ S45a–k in `harness/run.py` read every OSC 7501 report from each pane's raw `pi
 | S45e/S45e0 agent dies mid-prompt, then `/quit` | `error` reported; **exit hangs at "Exiting…" at base `80992049` too** (pre-existing) |
 | Regression subset (20 scenarios) base / PR off / PR on | 168/171 each, same 3 pre-existing failures |
 | macOS 45576386761 PR PTY tests ×5 / A/B 45577851323 | 0 of 40 failed / inherited `host_attach` pair 8/8 fail at base and head |
+
+## #811 program status on by default, `6daee7f4` (on `main` `78b7d8a9`), 2026-11-28
+
+S46a–r rerun the S45 bodies under a missing key, explicit `true`, explicit `false`, and the titles key alone, and S46r adds redirected output. Verdict: `results/6daee7f4-s46/VERDICT.md`, approve.
+
+| Scenario | `6daee7f4` (Linux, 3 rounds) | base `78b7d8a9` |
+|---|---|---|
+| S46a / S46b missing key: plain / attach controller + watcher | 3/3, reports with generic approval, clears | silent (old default) |
+| S46c / S46c2 explicit `false` (with titles on) | 3/3, zero bytes | zero bytes |
+| S46d / S46d2 explicit `true` | 3/3 | 3/3 |
+| S46e titles key alone | 3/3, real title | silent |
+| S46f / S46g foreground switch, plain / attach | 3/3 (attach 0.13 s) | silent |
+| S46h error, cancel, Ctrl+C | 3/3 | silent |
+| S46r redirected stdout and non-TUI commands | 3/3, zero OSC 7501 | zero |
+| Regression subset (20 scenarios) | 137/148 | 137/148, identical outcomes |
+| macOS 46185688458 PR PTY ×5 / S46 harness; A/B 46186876771 | 0 of 40 failed / passes after the glyph fix; piped stdin stalls at base too | — |

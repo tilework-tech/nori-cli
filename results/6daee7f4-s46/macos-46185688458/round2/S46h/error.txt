@@ -1,0 +1,52 @@
+Traceback (most recent call last):
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 4954, in main
+    fn(ctx)
+    ~~^^^^^
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 4528, in s45d_error_and_cancel
+    t = start_fg(ctx)
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 1300, in start_fg
+    wait_composer(t)
+    ~~~~~~~~~~~~~^^^
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/run.py", line 151, in wait_composer
+    return t.wait_for("›", timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/runner/_work/nori-cli/nori-cli/acceptance/harness/term.py", line 90, in wait_for
+    raise TimeoutError(f"{self.name}: {needle!r} not on screen\n{self.screen()}")
+TimeoutError: S46h-fg: '›' not on screen
+
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+shell$ nori --skip-trust-directory
+  〉nori CLI v0.0.0
+
+  System       /private/tmp/nori-host-tui-acceptance/S46h/roots/alpha/app
+  Agent        Claude
+
+
+  Run 'npx nori-skillsets init' to set up Nori AI enhancements
+
+• Lantern Claude options: Mode=auto (/config to change)
+
+                                                                                                         [ acceptEdits ]
+〉
+
+  / commands · ! shell · @ files · ? help
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

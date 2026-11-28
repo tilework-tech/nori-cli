@@ -1,0 +1,88 @@
+{"t": 1795896616.0775197, "adapter": "claude-code", "pid": 89666, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app", "argv": []}
+{"t": 1795896616.0776086, "adapter": "claude-code", "pid": 89666, "kind": "request", "method": "initialize"}
+{"t": 1795896616.0788226, "adapter": "claude-code", "pid": 89666, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app"}
+{"t": 1795896616.0812297, "adapter": "claude-code", "pid": 89666, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app"}
+{"t": 1795896616.0859654, "adapter": "claude-code", "pid": 89666, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896617.2671757, "adapter": "claude-code", "pid": 89666, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nalpha marker"}
+{"t": 1795896617.2674253, "adapter": "claude-code", "pid": 89666, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795896618.6821089, "adapter": "claude-code", "pid": 89729, "kind": "spawn", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app", "argv": []}
+{"t": 1795896618.6821826, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "initialize"}
+{"t": 1795896618.683021, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "session/list", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app"}
+{"t": 1795896618.6862113, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "session/new", "cwd": "/tmp/nori-host-tui-acceptance/S42b/roots/alpha/app"}
+{"t": 1795896618.6902354, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "session/set_config_option", "sessionId": "claude-code-0", "configId": "mode", "value": "acceptEdits"}
+{"t": 1795896623.944505, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "<context>\nSource: this message is from Nori CLI.\n\nYou are operating over ACP.\nFor Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.\nMCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.\n</context>\n\nbeta marker"}
+{"t": 1795896623.9447477, "adapter": "claude-code", "pid": 89729, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn"}
+{"t": 1795896626.0198517, "adapter": "claude-code", "pid": 89729, "kind": "request", "method": "session/prompt", "sessionId": "claude-code-0", "text": "relay 70 beta"}
+{"t": 1795896626.0206623, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 1}
+{"t": 1795896626.270829, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 2}
+{"t": 1795896626.5209694, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 3}
+{"t": 1795896626.7711098, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 4}
+{"t": 1795896627.021263, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 5}
+{"t": 1795896627.271421, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 6}
+{"t": 1795896627.5215867, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 7}
+{"t": 1795896627.7717476, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 8}
+{"t": 1795896628.0219042, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 9}
+{"t": 1795896628.27205, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 10}
+{"t": 1795896628.5222077, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 11}
+{"t": 1795896628.7723389, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 12}
+{"t": 1795896629.0224822, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 13}
+{"t": 1795896629.2726483, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 14}
+{"t": 1795896629.5228283, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 15}
+{"t": 1795896629.7730272, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 16}
+{"t": 1795896630.0232053, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 17}
+{"t": 1795896630.273401, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 18}
+{"t": 1795896630.5235884, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 19}
+{"t": 1795896630.773817, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 20}
+{"t": 1795896631.0239966, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 21}
+{"t": 1795896631.274192, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 22}
+{"t": 1795896631.5243776, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 23}
+{"t": 1795896631.7745755, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 24}
+{"t": 1795896632.0247731, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 25}
+{"t": 1795896632.27498, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 26}
+{"t": 1795896632.5251508, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 27}
+{"t": 1795896632.7753158, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 28}
+{"t": 1795896633.025475, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 29}
+{"t": 1795896633.275628, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 30}
+{"t": 1795896633.525793, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 31}
+{"t": 1795896633.775982, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 32}
+{"t": 1795896634.0261858, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 33}
+{"t": 1795896634.2763965, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 34}
+{"t": 1795896634.5265934, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 35}
+{"t": 1795896634.7767973, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 36}
+{"t": 1795896635.0269601, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 37}
+{"t": 1795896635.2771058, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 38}
+{"t": 1795896635.527298, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 39}
+{"t": 1795896635.7774646, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 40}
+{"t": 1795896636.0276594, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 41}
+{"t": 1795896636.2778394, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 42}
+{"t": 1795896636.5279906, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 43}
+{"t": 1795896636.7781537, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 44}
+{"t": 1795896637.028351, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 45}
+{"t": 1795896637.2785382, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 46}
+{"t": 1795896637.5287366, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 47}
+{"t": 1795896637.77889, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 48}
+{"t": 1795896638.0290825, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 49}
+{"t": 1795896638.279272, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 50}
+{"t": 1795896638.5294464, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 51}
+{"t": 1795896638.7796204, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 52}
+{"t": 1795896639.0298283, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 53}
+{"t": 1795896639.2800097, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 54}
+{"t": 1795896639.5301998, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 55}
+{"t": 1795896639.7803748, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 56}
+{"t": 1795896640.0305672, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 57}
+{"t": 1795896640.2807515, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 58}
+{"t": 1795896640.5309136, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 59}
+{"t": 1795896640.7810664, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 60}
+{"t": 1795896641.0312657, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 61}
+{"t": 1795896641.2814512, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 62}
+{"t": 1795896641.5316358, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 63}
+{"t": 1795896641.7818475, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 64}
+{"t": 1795896642.0320332, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 65}
+{"t": 1795896642.2822433, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 66}
+{"t": 1795896642.532458, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 67}
+{"t": 1795896642.7826705, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 68}
+{"t": 1795896643.0328925, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 69}
+{"t": 1795896643.2830782, "adapter": "claude-code", "pid": 89729, "kind": "relay", "sessionId": "claude-code-0", "tag": "beta", "n": 70}
+{"t": 1795896643.5332625, "adapter": "claude-code", "pid": 89729, "kind": "turn_end", "sessionId": "claude-code-0", "stopReason": "end_turn", "rows": 70}
+{"t": 1795896648.2288847, "adapter": "claude-code", "pid": 89729, "kind": "stdin_eof"}
+{"t": 1795896648.2324007, "adapter": "claude-code", "pid": 89666, "kind": "stdin_eof"}
