@@ -11,3 +11,10 @@ slow-timeout = { period = "1m", terminate-after = 4 }
 [[profile.default.overrides]]
 filter = 'test(approval_matrix_covers_all_modes)'
 slow-timeout = { period = "30s", terminate-after = 2 }
+
+[profile.ci]
+# Report every failure instead of stopping at the first one.
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"

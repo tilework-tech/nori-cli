@@ -256,8 +256,11 @@ Snapshots live in `nori-rs/tui-pty-e2e/tests/snapshots/`. Review changes with
 
 CI (`.github/workflows/rust-ci.yml`) builds `mock-acp-agent` to
 `target/mock-acp-out/`, sets `MOCK_ACP_AGENT_BIN`, and runs the suite with
-`--profile ci-test` on Linux for pull requests, and on Linux and macOS for
-pushes to `main`.
+`cargo nextest run --profile ci --cargo-profile ci-test` on Linux and macOS
+for pull requests and pushes to `main`. The `ci` nextest profile in
+`nori-rs/.config/nextest.toml` reports every failure and writes JUnit timings,
+uploaded as the `junit-<target>` artifact. Doctests run separately with
+`cargo test --doc`. Formatting and clippy run in separate lint jobs.
 
 ## Where `main` differs
 
