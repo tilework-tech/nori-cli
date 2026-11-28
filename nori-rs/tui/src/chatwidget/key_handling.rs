@@ -35,6 +35,9 @@ impl ChatWidget {
         if self.handle_queue_list_key(key_event) {
             return;
         }
+        if self.handle_notice_key(key_event) {
+            return;
+        }
         if key_event.code == KeyCode::Esc
             && key_event.kind != KeyEventKind::Press
             && !self.cloud_mode
@@ -195,6 +198,7 @@ impl ChatWidget {
             }
             InputResult::None => return,
         };
+        self.settle_notices_for_prompt();
         let message = UserMessage {
             text,
             image_paths: self.bottom_pane.take_recent_submission_images(),

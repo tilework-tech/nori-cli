@@ -69,6 +69,9 @@ impl App {
         let previous = self.chat_widget.session_generation();
         let next = widget.session_generation();
         let mut old = std::mem::replace(&mut self.chat_widget, widget);
+        for notice in old.take_notices() {
+            self.chat_widget.offer_notice(notice);
+        }
         match self.retiring_transcript.take() {
             Some(transcript) => {
                 old.set_foreground(false);
@@ -100,6 +103,9 @@ impl App {
             return;
         };
         let mut previous = std::mem::replace(&mut self.chat_widget, *parked.widget);
+        for notice in previous.take_notices() {
+            self.chat_widget.offer_notice(notice);
+        }
         let previous_transcript = self.transcript_cells.replace(parked.transcript);
         previous.set_foreground(false);
         previous.close_session_list();

@@ -44,6 +44,7 @@ $NORI_HOME/
 | `saved-keys.json` | | Older development builds | Not read. While it exists, every credential command fails and asks you to delete it. |
 | `auth.json` | | Not written by `nori` | Read by the inherited login manager when present. |
 | `history.jsonl` | `0600` | Each prompt sent | Append-only; Nori never trims it. Not written when `history_persistence = "none"`. |
+| `notices.json` | umask | Every interactive TUI launch | Launch count and whether the star invitation was dismissed. Written atomically. Never sent anywhere. |
 | `nori-version.json` | umask | Update check | Rewritten after each check (at most every 20 hours). |
 | `.nori-install.json` | umask | Every TUI launch | Permanent. Written atomically. |
 | `transcripts/` | umask | Session recording | See [Transcripts](#transcripts). |

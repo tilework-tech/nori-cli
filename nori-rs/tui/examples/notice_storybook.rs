@@ -227,7 +227,7 @@ fn gallery_notice(specimen: NoticeSpecimen, state: GalleryState) -> Notice {
         GalleryState::Active => specimen.notice(),
         GalleryState::AfterPrompt => slot.on_submit().remove(0),
         GalleryState::AfterTab => match slot.handle_key(press(KeyCode::Tab), IDLE_EMPTY_PROMPT) {
-            NoticeKey::Settled { notice, .. } => notice,
+            NoticeKey::Settled { notice, .. } => *notice,
             NoticeKey::PassThrough => specimen.notice(),
         },
     }
@@ -287,7 +287,7 @@ impl Session {
         };
         match self.slot.handle_key(key, prompt) {
             NoticeKey::Settled { invoked, notice } => {
-                self.history.push(Entry::Notice(notice));
+                self.history.push(Entry::Notice(*notice));
                 if let Some(action) = invoked {
                     self.history.push(Entry::Mock(format!(
                         "mock action {action} invoked; nothing ran"

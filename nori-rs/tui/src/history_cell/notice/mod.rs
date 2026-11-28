@@ -26,13 +26,16 @@ use crossterm::event::KeyModifiers;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::text::Span;
+use ratatui::widgets::Widget;
 
 use unicode_width::UnicodeWidthStr;
 
 use super::HistoryCell;
+use crate::render::renderable::Renderable;
 use crate::wrapping::RtOptions;
 use crate::wrapping::word_wrap_lines;
 
+#[cfg(any(test, feature = "storybook"))]
 pub mod fixtures;
 
 /// Stderr rows shown before the rest is summarized.
@@ -74,6 +77,7 @@ enum NoticeState {
 /// One notice, active below the transcript or settled into it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
+    id: Option<&'static str>,
     source: String,
     kind: String,
     body: Vec<String>,
@@ -88,6 +92,7 @@ impl Notice {
     #[must_use]
     pub fn new(source: &str, kind: &str, message: &str) -> Self {
         Self {
+            id: None,
             source: source.to_string(),
             kind: kind.to_string(),
             body: message.lines().map(str::to_string).collect(),
@@ -102,6 +107,10 @@ impl Notice {
     /// Adapter stderr, cleaned of terminal control and shown as inert text.
     /// Returns `None` when nothing visible is left.
     #[must_use]
+    #[cfg_attr(
+        not(any(test, feature = "storybook")),
+        allow(dead_code, reason = "adapter stderr is not wired into sessions yet")
+    )]
     pub fn from_stderr(adapter: &str, output: &str) -> Option<Self> {
         let text = inert_text(output);
         let mut rows: Vec<&str> = text.lines().map(str::trim_end).collect();
@@ -134,6 +143,19 @@ impl Notice {
         })
     }
 
+    /// Name the notice so whoever offered it can tell when the user dismissed
+    /// it.
+    #[must_use]
+    pub fn with_id(mut self, id: &'static str) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    #[must_use]
+    pub fn id(&self) -> Option<&'static str> {
+        self.id
+    }
+
     /// Offer an action. Stderr notices ignore it.
     #[must_use]
     pub fn with_action(mut self, action: NoticeAction) -> Self {
@@ -152,6 +174,7 @@ impl Notice {
     }
 
     #[must_use]
+    #[cfg(any(test, feature = "storybook"))]
     pub fn source(&self) -> &str {
         &self.source
     }
@@ -249,7 +272,7 @@ pub enum NoticeKey {
     /// must run, if any; `notice` goes into history.
     Settled {
         invoked: Option<&'static str>,
-        notice: Notice,
+        notice: Box<Notice>,
     },
 }
 
@@ -293,10 +316,15 @@ impl NoticeSlot {
         match self.waiting.pop_front() {
             Some(notice) => NoticeKey::Settled {
                 invoked,
-                notice: notice.settle(state),
+                notice: Box::new(notice.settle(state)),
             },
             None => NoticeKey::PassThrough,
         }
+    }
+
+    /// Remove every waiting notice unchanged, to show it somewhere else.
+    pub fn take_waiting(&mut self) -> Vec<Notice> {
+        self.waiting.drain(..).collect()
     }
 
     /// The user sent a prompt: every notice settles, in order, ahead of it.
@@ -332,6 +360,21 @@ fn hint_rows(hints: &[(&'static str, &str)], width: usize) -> Vec<Line<'static>>
         used += hint_width;
     }
     rows
+}
+
+/// The active notice and a blank row under it, between the transcript and the
+/// composer.
+impl Renderable for NoticeSlot {
+    fn render(&self, area: ratatui::layout::Rect, buf: &mut ratatui::buffer::Buffer) {
+        if let Some(notice) = self.active() {
+            ratatui::widgets::Paragraph::new(notice.lines(area.width)).render(area, buf);
+        }
+    }
+
+    fn desired_height(&self, width: u16) -> u16 {
+        self.active()
+            .map_or(0, |notice| notice.desired_height(width).saturating_add(1))
+    }
 }
 
 /// Drop terminal escape sequences, control and format characters (which

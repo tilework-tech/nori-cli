@@ -78,6 +78,7 @@ mod history_host;
 mod key_handling;
 mod login;
 mod new_session_folder;
+mod notices;
 mod pickers;
 mod prompts_host;
 mod queue_host;

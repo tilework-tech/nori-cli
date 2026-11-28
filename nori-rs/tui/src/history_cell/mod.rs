@@ -22,7 +22,6 @@ use std::path::Path;
 use std::path::PathBuf;
 use unicode_width::UnicodeWidthStr;
 
-#[cfg(any(test, feature = "storybook"))]
 pub(crate) mod notice;
 mod thought;
 pub(crate) use thought::ThoughtCell;

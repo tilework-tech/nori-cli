@@ -56,7 +56,7 @@ fn every_state(specimen: NoticeSpecimen) -> Vec<(&'static str, Notice)> {
     let mut states = vec![("active", specimen.notice())];
     let mut slot = slot_with(&[specimen]);
     if let NoticeKey::Settled { notice, .. } = slot.handle_key(key(KeyCode::Tab), EMPTY) {
-        states.push(("after Tab", notice));
+        states.push(("after Tab", *notice));
     }
     let mut slot = slot_with(&[specimen]);
     states.extend(slot.on_submit().into_iter().map(|n| ("after a prompt", n)));
@@ -341,8 +341,28 @@ fn esc_dismisses_like_a_sent_prompt_and_shows_the_next_notice() {
         dismissed,
         NoticeKey::Settled {
             invoked: None,
-            notice: sent.on_submit().remove(0),
+            notice: Box::new(sent.on_submit().remove(0)),
         }
     );
     assert_eq!(slot.active(), Some(&NoticeSpecimen::Tip.notice()));
+}
+
+#[test]
+fn waiting_notices_can_move_to_another_slot_unchanged() {
+    let mut slot = slot_with(&[NoticeSpecimen::CliUpdate, NoticeSpecimen::Tip]);
+    let mut next = NoticeSlot::default();
+
+    for notice in slot.take_waiting() {
+        next.offer(notice);
+    }
+
+    assert_eq!(slot.active(), None);
+    assert_eq!(next.active(), Some(&NoticeSpecimen::CliUpdate.notice()));
+    assert_eq!(
+        next.on_submit()
+            .iter()
+            .map(Notice::source)
+            .collect::<Vec<_>>(),
+        vec!["nori CLI", "nori"]
+    );
 }

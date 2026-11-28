@@ -19,6 +19,7 @@ mod session_info_codex;
 mod session_info_state;
 pub(crate) mod skillset_picker;
 pub(crate) mod skillset_picker_v2;
+pub(crate) mod star_invitation;
 pub(crate) mod token_count;
 pub(crate) mod viewonly_session_picker;
 

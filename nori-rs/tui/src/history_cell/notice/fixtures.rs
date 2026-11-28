@@ -74,17 +74,7 @@ impl NoticeSpecimen {
                 "Using the cached model list from 2 hours ago.\nRefreshing in the background.",
             )
             .expect("fixture has visible text"),
-            Self::Invitation => Notice::new(
-                "nori",
-                "invitation",
-                "If nori is useful to you, star tilework-tech/nori-cli on GitHub. The repo is also a starting point for building your own ACP agent or client.",
-            )
-            .with_action(NoticeAction::new(
-                "repo.open",
-                "open the repo",
-                "Opened github.com/tilework-tech/nori-cli in your browser.",
-            ))
-            .with_later("github.com/tilework-tech/nori-cli"),
+            Self::Invitation => crate::nori::star_invitation::star_invitation(false),
             Self::Tip => Notice::new(
                 "nori",
                 "tip",

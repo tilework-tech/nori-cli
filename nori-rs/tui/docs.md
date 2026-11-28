@@ -277,12 +277,11 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   `/sessions` and the attach list mark the session on screen with
   `(on screen)`. On/off settings show only `(on)` or `(off)`.
 
-## Notice cell (prototype)
+## Notices
 
-`history_cell/notice/` is a design prototype, compiled only for tests and the
-`storybook` feature. The app does not show it yet. It is meant to become the
-one cell for CLI and ACP adapter updates, adapter stderr, and later a repo
-invitation and feature tips.
+`history_cell/notice/` is the one cell for information that is not part of
+the conversation: CLI and ACP adapter updates, adapter stderr, the star
+invitation, and later feature tips. Only the star invitation is shown today.
 
 - `Notice` is an inset quote-rail cell: a dim `▎` rail two columns in, a bold
   source with a dim kind, a short wrapped message, and, while active, one
@@ -292,16 +291,31 @@ invitation and feature tips.
   tabs expanded, and a bare carriage return starts a new row. Output over five
   lines keeps four plus a `+N more lines` row; a line over 200 characters is
   cut with `+N more characters`. It never carries an action, and output with
-  no visible text makes no notice.
-- `NoticeSlot` queues notices; the first is active. `handle_key` runs before
-  the composer. Only on an empty, idle prompt (`PromptState`: no running
-  turn, popup, vim or shell mode, or paste burst) and an unmodified key press
-  does Tab invoke the active notice's action (if it has one) and Esc dismiss
-  it; every other key passes through to the composer. `on_submit` settles the
-  active notice and any queued behind it into history ahead of the sent
-  prompt.
-- Fixtures (`NoticeSpecimen` in `notice/fixtures.rs`) are synthetic. The
-  `notice_storybook` example has `--scene gallery|startup`; the scripts in
+  no visible text makes no notice. It is not wired to adapters yet.
+- `NoticeSlot` queues notices; the first is active. `BottomPane` owns one and
+  renders the active notice above the status row (`bottom_pane/notices.rs`).
+  `ChatWidget::handle_key_event` asks it first, after the queue list. Only on
+  an empty, idle prompt (`PromptState`: no running turn, popup, view, paste
+  burst, or vim insert-mode Esc) and an unmodified key press does Tab invoke
+  the active notice's action and Esc dismiss it; every other key passes
+  through. A sent prompt settles every waiting notice into history first.
+- Notices belong to the terminal, not the session: `App::install_active_widget`
+  and `show_session` move waiting notices to the widget that comes on screen.
+- Actions are ids handled in `chatwidget/notices.rs`. Opening the repo sends
+  `AppEvent::OpenUrlInBrowser`, which the app runs with `webbrowser`;
+  drafting the star prompt only fills the composer.
+- `nori/star_invitation/` counts interactive launches in
+  `NORI_HOME/notices.json` and offers the invitation on every fifth launch
+  until the user presses Esc or Tab on it (`AppEvent::NoticeDismissed`, which
+  the app records). An unreadable file is left alone and nothing is offered.
+  At startup the app checks `gh auth token` off the UI thread and then sends
+  `AppEvent::OfferNotice`: with `gh` signed in, Tab drafts `STAR_PROMPT` into
+  the composer for the user to send; otherwise Tab opens the repo.
+- A notice with an id (`Notice::with_id`) reports Esc and Tab through
+  `AppEvent::NoticeDismissed`; settling by sending a prompt does not.
+- Fixtures (`NoticeSpecimen` in `notice/fixtures.rs`) are synthetic and
+  compiled only for tests and the `storybook` feature. The `notice_storybook`
+  example has `--scene gallery|startup`; the scripts in
   `examples/notice_storybook/` run with `bash` and capture with asciinema and
   agg, because Ghostty Web renders `▎` and `〉` blank.
 

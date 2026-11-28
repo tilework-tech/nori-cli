@@ -19,6 +19,7 @@ use ratatui::text::Span;
 use std::time::Duration;
 
 mod approval_overlay;
+mod notices;
 pub(crate) use approval_overlay::ApprovalOverlay;
 pub(crate) use approval_overlay::ApprovalRequest;
 mod bottom_pane_view;
@@ -98,6 +99,8 @@ pub(crate) struct BottomPane {
     /// Whether ACP wire JSONL recording is enabled for future child subprocesses.
     acp_wire_recording_enabled: bool,
     clock: crate::answer_guard::Clock,
+    /// Notices waiting above the composer; the first is shown.
+    notices: crate::history_cell::notice::NoticeSlot,
 }
 
 pub(crate) struct BottomPaneParams {
@@ -167,6 +170,7 @@ impl BottomPane {
             agent_slug,
             acp_wire_recording_enabled: false,
             clock,
+            notices: Default::default(),
         };
 
         // Set description overrides for the slash command popup so that
@@ -854,11 +858,13 @@ impl BottomPane {
 
     /// Return true when the pane is in the regular composer state without any
     /// overlays or popups and not running a task. This is the safe context to
-    /// use Esc-Esc for backtracking from the main view.
+    /// use Esc-Esc for backtracking from the main view. An active notice
+    /// takes Esc first.
     pub(crate) fn is_normal_backtrack_mode(&self) -> bool {
         !self.is_task_running
             && !self.has_active_overlay_or_popup()
             && !self.queued_user_messages.is_focused()
+            && self.notices.active().is_none()
     }
 
     pub(crate) fn show_view(&mut self, view: Box<dyn BottomPaneView>) {
@@ -1027,6 +1033,7 @@ impl BottomPane {
             RenderableItem::Borrowed(view)
         } else {
             let mut flex = FlexRenderable::new();
+            flex.push(0, RenderableItem::Borrowed(&self.notices));
             if let Some(status) = &self.status {
                 flex.push(0, RenderableItem::Borrowed(status));
             }
