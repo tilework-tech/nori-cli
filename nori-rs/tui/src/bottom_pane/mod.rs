@@ -19,6 +19,7 @@ use ratatui::text::Span;
 use std::time::Duration;
 
 mod approval_overlay;
+mod notices;
 pub(crate) use approval_overlay::ApprovalOverlay;
 pub(crate) use approval_overlay::ApprovalRequest;
 mod bottom_pane_view;
@@ -98,6 +99,8 @@ pub(crate) struct BottomPane {
     /// Whether ACP wire JSONL recording is enabled for future child subprocesses.
     acp_wire_recording_enabled: bool,
     clock: crate::answer_guard::Clock,
+    /// Notices waiting above the composer; the first is shown.
+    notices: crate::history_cell::notice::NoticeSlot,
 }
 
 pub(crate) struct BottomPaneParams {
@@ -167,6 +170,7 @@ impl BottomPane {
             agent_slug,
             acp_wire_recording_enabled: false,
             clock,
+            notices: Default::default(),
         };
 
         // Set description overrides for the slash command popup so that
@@ -1027,6 +1031,7 @@ impl BottomPane {
             RenderableItem::Borrowed(view)
         } else {
             let mut flex = FlexRenderable::new();
+            flex.push(0, RenderableItem::Borrowed(&self.notices));
             if let Some(status) = &self.status {
                 flex.push(0, RenderableItem::Borrowed(status));
             }

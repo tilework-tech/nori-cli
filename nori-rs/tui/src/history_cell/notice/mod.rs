@@ -26,13 +26,16 @@ use crossterm::event::KeyModifiers;
 use ratatui::style::Stylize;
 use ratatui::text::Line;
 use ratatui::text::Span;
+use ratatui::widgets::Widget;
 
 use unicode_width::UnicodeWidthStr;
 
 use super::HistoryCell;
+use crate::render::renderable::Renderable;
 use crate::wrapping::RtOptions;
 use crate::wrapping::word_wrap_lines;
 
+#[cfg(any(test, feature = "storybook"))]
 pub mod fixtures;
 
 /// Stderr rows shown before the rest is summarized.
@@ -102,6 +105,10 @@ impl Notice {
     /// Adapter stderr, cleaned of terminal control and shown as inert text.
     /// Returns `None` when nothing visible is left.
     #[must_use]
+    #[cfg_attr(
+        not(any(test, feature = "storybook")),
+        allow(dead_code, reason = "adapter stderr is not wired into sessions yet")
+    )]
     pub fn from_stderr(adapter: &str, output: &str) -> Option<Self> {
         let text = inert_text(output);
         let mut rows: Vec<&str> = text.lines().map(str::trim_end).collect();
@@ -152,6 +159,7 @@ impl Notice {
     }
 
     #[must_use]
+    #[cfg(any(test, feature = "storybook"))]
     pub fn source(&self) -> &str {
         &self.source
     }
@@ -299,6 +307,11 @@ impl NoticeSlot {
         }
     }
 
+    /// Remove every waiting notice unchanged, to show it somewhere else.
+    pub fn take_waiting(&mut self) -> Vec<Notice> {
+        self.waiting.drain(..).collect()
+    }
+
     /// The user sent a prompt: every notice settles, in order, ahead of it.
     pub fn on_submit(&mut self) -> Vec<Notice> {
         self.waiting
@@ -332,6 +345,21 @@ fn hint_rows(hints: &[(&'static str, &str)], width: usize) -> Vec<Line<'static>>
         used += hint_width;
     }
     rows
+}
+
+/// The active notice and a blank row under it, between the transcript and the
+/// composer.
+impl Renderable for NoticeSlot {
+    fn render(&self, area: ratatui::layout::Rect, buf: &mut ratatui::buffer::Buffer) {
+        if let Some(notice) = self.active() {
+            ratatui::widgets::Paragraph::new(notice.lines(area.width)).render(area, buf);
+        }
+    }
+
+    fn desired_height(&self, width: u16) -> u16 {
+        self.active()
+            .map_or(0, |notice| notice.desired_height(width).saturating_add(1))
+    }
 }
 
 /// Drop terminal escape sequences, control and format characters (which

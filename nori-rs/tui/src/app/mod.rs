@@ -500,6 +500,14 @@ impl App {
             .await?;
         }
 
+        match crate::nori::star_invitation::record_launch(&app.config.nori_home) {
+            Ok(true) => app
+                .chat_widget
+                .offer_notice(crate::nori::star_invitation::star_invitation()),
+            Ok(false) => {}
+            Err(error) => tracing::warn!("could not update notices.json: {error:#}"),
+        }
+
         app.drive(tui, app_event_rx, host).await
     }
 

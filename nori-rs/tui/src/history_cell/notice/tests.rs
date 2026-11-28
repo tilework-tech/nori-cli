@@ -346,3 +346,23 @@ fn esc_dismisses_like_a_sent_prompt_and_shows_the_next_notice() {
     );
     assert_eq!(slot.active(), Some(&NoticeSpecimen::Tip.notice()));
 }
+
+#[test]
+fn waiting_notices_can_move_to_another_slot_unchanged() {
+    let mut slot = slot_with(&[NoticeSpecimen::CliUpdate, NoticeSpecimen::Tip]);
+    let mut next = NoticeSlot::default();
+
+    for notice in slot.take_waiting() {
+        next.offer(notice);
+    }
+
+    assert_eq!(slot.active(), None);
+    assert_eq!(next.active(), Some(&NoticeSpecimen::CliUpdate.notice()));
+    assert_eq!(
+        next.on_submit()
+            .iter()
+            .map(Notice::source)
+            .collect::<Vec<_>>(),
+        vec!["nori CLI", "nori"]
+    );
+}

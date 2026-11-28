@@ -602,6 +602,13 @@ impl App {
             AppEvent::InsertHistoryCell(cell) => {
                 self.insert_active_history_cell(tui, cell);
             }
+            AppEvent::OpenUrlInBrowser(url) => {
+                if let Err(error) = webbrowser::open(&url) {
+                    self.chat_widget.add_error_message(format!(
+                        "Couldn't open a browser ({error}). Visit {url}"
+                    ));
+                }
+            }
             AppEvent::ConsolidateAgentMessage { source, cwd } => {
                 self.consolidate_active_agent_message(tui, source, cwd);
             }

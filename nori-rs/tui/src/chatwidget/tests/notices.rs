@@ -1,0 +1,158 @@
+use super::*;
+use crate::history_cell::notice::Notice;
+use crate::history_cell::notice::NoticeAction;
+use pretty_assertions::assert_eq;
+
+fn invitation() -> Notice {
+    Notice::new("nori", "invitation", "Star the repo.")
+        .with_action(NoticeAction::new(
+            crate::nori::star_invitation::OPEN_REPO_ACTION,
+            "open the repo",
+            "Opening the repo.",
+        ))
+        .with_later("github.com/example/repo")
+}
+
+fn history_text(rx: &mut tokio::sync::mpsc::UnboundedReceiver<AppEvent>) -> Vec<String> {
+    drain_insert_history(rx)
+        .iter()
+        .map(|lines| lines_to_single_string(lines))
+        .collect()
+}
+
+fn press(chat: &mut ChatWidget, code: KeyCode) {
+    chat.handle_key_event(KeyEvent::new(code, KeyModifiers::NONE));
+}
+
+#[test]
+fn an_offered_notice_shows_above_the_composer_without_entering_history() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+
+    chat.offer_notice(invitation());
+
+    let height = chat.bottom_pane.desired_height(80);
+    let area = ratatui::layout::Rect::new(0, 0, 80, height);
+    let mut buf = ratatui::buffer::Buffer::empty(area);
+    chat.bottom_pane.render(area, &mut buf);
+    let screen: String = (0..height)
+        .map(|y| {
+            (0..80)
+                .map(|x| buf[(x, y)].symbol().to_string())
+                .collect::<String>()
+                + "\n"
+        })
+        .collect();
+    assert!(screen.contains("▎ Star the repo."), "{screen}");
+    assert!(
+        screen.find("Star the repo.") < screen.find("〉"),
+        "{screen}"
+    );
+    assert_eq!(history_text(&mut rx), Vec::<String>::new());
+}
+
+#[test]
+fn typing_and_sending_settles_the_notice_and_sends_the_draft_once() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+
+    type_text(&mut chat, "hello there");
+    press(&mut chat, KeyCode::Enter);
+    press(&mut chat, KeyCode::Enter);
+
+    let mut history = Vec::new();
+    let mut session_requests = 0;
+    while let Ok(event) = rx.try_recv() {
+        match event {
+            AppEvent::InsertHistoryCell(cell) => {
+                history.push(lines_to_single_string(&cell.display_lines(80)));
+            }
+            AppEvent::NewSession => session_requests += 1,
+            _ => {}
+        }
+    }
+    assert_eq!(history.len(), 1, "{history:#?}");
+    assert!(history[0].contains("Star the repo."));
+    assert!(history[0].contains("github.com/example/repo"));
+    assert_eq!(session_requests, 1);
+    assert_eq!(
+        chat.initial_user_message.as_ref().map(|m| m.text.as_str()),
+        Some("hello there")
+    );
+    assert!(chat.bottom_pane.active_notice().is_none());
+}
+
+#[test]
+fn tab_on_an_empty_prompt_opens_the_repo_through_the_app() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+
+    press(&mut chat, KeyCode::Tab);
+
+    let mut opened = Vec::new();
+    let mut history = Vec::new();
+    while let Ok(event) = rx.try_recv() {
+        match event {
+            AppEvent::OpenUrlInBrowser(url) => opened.push(url),
+            AppEvent::InsertHistoryCell(cell) => {
+                history.push(lines_to_single_string(&cell.display_lines(80)));
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(
+        opened,
+        vec![crate::nori::star_invitation::REPO_URL.to_string()]
+    );
+    assert!(
+        history
+            .iter()
+            .any(|cell| cell.contains("✓ Opening the repo.")),
+        "{history:#?}"
+    );
+    assert!(chat.bottom_pane.active_notice().is_none());
+}
+
+#[test]
+fn esc_during_a_running_turn_keeps_the_notice() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+    chat.bottom_pane.set_task_running(true);
+
+    press(&mut chat, KeyCode::Esc);
+
+    assert!(chat.bottom_pane.active_notice().is_some());
+    assert!(
+        history_text(&mut rx)
+            .iter()
+            .all(|cell| !cell.contains("Star the repo."))
+    );
+}
+
+#[test]
+fn esc_on_an_idle_empty_prompt_dismisses_into_history() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+
+    press(&mut chat, KeyCode::Esc);
+
+    assert!(chat.bottom_pane.active_notice().is_none());
+    assert!(
+        history_text(&mut rx)
+            .iter()
+            .any(|cell| cell.contains("Star the repo.") && cell.contains("github.com/example/repo"))
+    );
+}
+
+#[test]
+fn a_waiting_notice_moves_to_the_next_session_widget() {
+    let (mut chat, _rx, _ops) = make_chatwidget_manual();
+    let (mut next, _next_rx, _next_ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+
+    for notice in chat.take_notices() {
+        next.offer_notice(notice);
+    }
+
+    assert!(chat.bottom_pane.active_notice().is_none());
+    assert_eq!(next.bottom_pane.active_notice(), Some(&invitation()));
+}

@@ -381,6 +381,21 @@ Nori does not probe for support.
 - A Ctrl+Z suspend keeps the last report until the TUI resumes. An attached
   terminal whose host stops keeps its last report until it exits.
 
+## Notices
+
+A notice is an inset note above the prompt, marked by a dim `▎` rail. Today
+the only one is an invitation to star the public repository. It appears once,
+on the fifth interactive launch. While a notice is shown:
+
+- Typing and sending work as usual. Sending a prompt moves the notice into the
+  transcript above it.
+- On an empty prompt with no running turn or open menu, Tab runs the notice's
+  action and Esc dismisses it. In vim insert mode, Esc still leaves insert mode.
+- The notice stays on screen when you switch sessions.
+
+The launch count is kept in `notices.json` (see [storage.md](storage.md)) and
+never leaves the machine.
+
 ## Leave the TUI
 
 `/quit`, `/exit`, the bare words `exit` or `quit`, Ctrl+D on an empty prompt,
@@ -492,7 +507,7 @@ already bound swaps the two.
 | Enter | Send. During a turn you started, steer. |
 | Tab | During a turn you started, queue the draft. Otherwise complete. |
 | Shift+Enter, Alt+Enter, Ctrl+J | New line. |
-| Esc | During a turn, cancel it. On an empty prompt, start a rewind (press twice). |
+| Esc | During a turn, cancel it. On an empty prompt, dismiss a [notice](#notices) if one is shown, otherwise start a rewind (press twice). |
 | Ctrl+C | Close the open view; else clear the prompt; else cancel the turn; else quit. |
 | Ctrl+D | On an empty prompt, quit. Otherwise delete forward. |
 | Ctrl+V | Paste an image from the clipboard. |

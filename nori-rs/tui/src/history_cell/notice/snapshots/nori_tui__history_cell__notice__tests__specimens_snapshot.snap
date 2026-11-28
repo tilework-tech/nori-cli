@@ -51,7 +51,7 @@ expression: out
   ▎ nori · invitation
   ▎ If nori is useful to you, star tilework-tech/nori-cli on GitHub. The repo is
   ▎ also a starting point for building your own ACP agent or client.
-  ▎ ✓ Opened github.com/tilework-tech/nori-cli in your browser.
+  ▎ ✓ Opening github.com/tilework-tech/nori-cli in your browser.
 ── repo invitation · width 80 · after a prompt
   ▎ nori · invitation
   ▎ If nori is useful to you, star tilework-tech/nori-cli on GitHub. The repo is
@@ -138,7 +138,7 @@ expression: out
   ▎ The repo is also a starting point
   ▎ for building your own ACP agent
   ▎ or client.
-  ▎ ✓ Opened github.com/tilework-tech/
+  ▎ ✓ Opening github.com/tilework-tech/
   ▎ nori-cli in your browser.
 ── repo invitation · width 40 · after a prompt
   ▎ nori · invitation
@@ -266,7 +266,8 @@ expression: out
   ▎ starting point for
   ▎ building your own
   ▎ ACP agent or client.
-  ▎ ✓ Opened github.com/
+  ▎ ✓ Opening
+  ▎ github.com/
   ▎ tilework-tech/
   ▎ nori-cli in your
   ▎ browser.

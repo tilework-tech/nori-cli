@@ -172,6 +172,7 @@ mod host_feed;
 mod host_keys;
 mod host_role;
 mod new_session_folder;
+mod notices;
 mod part10;
 mod part8;
 mod program_status;

@@ -303,6 +303,9 @@ pub(crate) enum AppEvent {
 
     InsertHistoryCell(Box<dyn HistoryCell>),
 
+    /// Open a web page in the user's browser.
+    OpenUrlInBrowser(String),
+
     /// Open the list of sessions.
     OpenSessionList,
 

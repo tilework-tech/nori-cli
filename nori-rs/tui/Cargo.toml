@@ -108,6 +108,7 @@ uuid = { workspace = true, features = ["v4"] }
 which = { workspace = true }
 
 codex-windows-sandbox = { workspace = true }
+webbrowser = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }

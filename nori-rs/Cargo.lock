@@ -4068,6 +4068,7 @@ dependencies = [
  "url",
  "uuid",
  "vt100 0.16.2",
+ "webbrowser",
  "which",
 ]
 
