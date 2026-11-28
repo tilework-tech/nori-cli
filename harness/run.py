@@ -169,7 +169,10 @@ def running(pid):
     try:
         return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
     except (FileNotFoundError, ProcessLookupError):
-        return False
+        if Path("/proc/self").exists():
+            return False
+    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(state) and not state.startswith("Z")
 
 
 def wait_ticks(ctx, n, timeout=20):
@@ -4728,12 +4731,14 @@ def s45h_attach_foreground_switch(ctx):
     obs.close()
     # Select the other (working) session via the session list.
     switched = None
-    for downs in range(len(sessions)):
+    # The list's order and initial selection have changed across releases; try each direction.
+    moves = [[]] + [[key] * n for n in range(1, len(sessions)) for key in ("Up", "Down")]
+    for move in moves:
         c.keys("C-u")
         c.keys("M-s")
         time.sleep(1.2)
-        for _ in range(downs):
-            c.keys("Down")
+        for key in move:
+            c.keys(key)
             time.sleep(0.2)
         started = time.time()
         c.keys("Enter")
@@ -4839,6 +4844,103 @@ SCENARIOS.update({
 for _sid in ("S45b", "S45d", "S45e", "S45f", "S45g", "S45h", "S45i", "S45j", "S45k"):
     FIXTURE_ARGS[_sid] = {"top_extra": PS_ON}
 FIXTURE_ARGS["S45c"] = {"top_extra": PS_TITLES}
+
+
+
+# ---------------------------------------------------------------------------
+# S46: program status on by default (#811). The S45 bodies rerun under the
+# missing key, explicit true and explicit false, plus redirected output.
+# ---------------------------------------------------------------------------
+
+PS_OFF = "[tui]\nprogram_status = false"
+PS_OFF_TITLES = "[tui]\nprogram_status = false\nprogram_status_approval_titles = true"
+PS_TITLES_ONLY = "[tui]\nprogram_status_approval_titles = true"
+
+
+def ps_bytes(path):
+    data = Path(path).read_bytes() if Path(path).exists() else b""
+    return {"bytes": len(data), "osc7501": data.count(b"\x1b]7501"), "esc": data.count(b"\x1b")}
+
+
+def s46r_redirected_output(ctx):
+    """Missing key (default on). Redirected stdout: plain nori and nori attach refuse to start and the file
+    holds no OSC 7501; non-TUI commands piped to a file hold none either. Stderr redirected alone: the
+    reports still reach the terminal on stdout and the stderr file has none. Piped stdin with a terminal
+    stdout still reports."""
+    out = ctx.run_dir / "redirect"
+    out.mkdir(exist_ok=True)
+    t = ctx.term("shell")
+    t.run(f"{NORI} --skip-trust-directory > {out}/plain.out 2> {out}/plain.err; echo EXIT=$?")
+    t.wait_for("EXIT=", 20)
+    plain = {"out": ps_bytes(out / "plain.out"), "err": ps_bytes(out / "plain.err"),
+             "exit": re.findall(r"EXIT=(\d+)", t.screen())[-1:],
+             "stderr": (out / "plain.err").read_text(errors="replace")[-200:]}
+    ctx.check("r.plain_redirect_no_osc", plain["out"]["osc7501"] == 0 and plain["err"]["osc7501"] == 0, plain)
+    ctx.check("r.pane_silent_after_plain_redirect", b"\x1b]7501" not in t.raw(), ps_reports(t))
+    t.run(f"{NORI} --skip-trust-directory | cat > {out}/plain.pipe; echo PIPED=$?")
+    t.wait_for("PIPED=", 20)
+    pipe = ps_bytes(out / "plain.pipe")
+    ctx.check("r.plain_pipe_no_osc", pipe["osc7501"] == 0, pipe)
+    ctx.start_host()
+    t.run(f"{NORI} attach > {out}/attach.out 2> {out}/attach.err; echo AEXIT=$?")
+    t.wait_for("AEXIT=", 25)
+    att = {"out": ps_bytes(out / "attach.out"), "err": ps_bytes(out / "attach.err"),
+           "exit": re.findall(r"AEXIT=(\d+)", t.screen())[-1:],
+           "stderr": (out / "attach.err").read_text(errors="replace")[-200:]}
+    ctx.check("r.attach_redirect_no_osc", att["out"]["osc7501"] == 0 and att["err"]["osc7501"] == 0, att)
+    import shlex
+    for name, args in (("host-new", ["host", "new"]), ("host-ls", ["host", "ls"]), ("help", ["--help"]),
+                       ("print", ["-p", "first light"]), ("exec", ["exec", "first light"])):
+        r = subprocess.run(f"{shlex.join([str(BIN / 'nori'), *args])} > {out}/{name}.out 2>&1", shell=True,
+                           env=ctx.env("host"), cwd=ctx.fx["roots"]["alpha"], timeout=60)
+        ctx.check(f"r.{name}_no_osc", ps_bytes(out / f"{name}.out")["osc7501"] == 0,
+                  {**ps_bytes(out / f"{name}.out"), "exit": r.returncode})
+    t.run(f"{NORI} exec 'first light'; echo XEXIT=$?")
+    t.wait_for("XEXIT=", 60)
+    t.capture("exec-on-tty")
+    ctx.check("r.exec_on_tty_silent", "heard: first light" in t.history() and b"\x1b]7501" not in t.raw(),
+              {"reports": ps_reports(t), "tail": last_nonblank(t.screen())})
+    ctx.check("r.pane_silent_before_tty_runs", b"\x1b]7501" not in t.raw(), ps_reports(t))
+    # stderr redirected, stdout still the terminal: reports go to the terminal only.
+    s = ctx.term("stderr-only")
+    s.run(f"{NORI} --skip-trust-directory 2> {out}/tui.err")
+    wait_composer(s)
+    ps_wait(s, "idle", 0, 10)
+    submit(s, "first light")
+    s.wait_for("heard: first light", 15)
+    ps_wait(s, "done", 0, 5)
+    quit_fg(s)
+    ctx.check("r.stderr_redirect_reports_on_tty", ps_states(s)[:1] == ["idle"] and "done" in ps_states(s)
+              and ps_states(s)[-1:] == ["clear"], ps_states(s))
+    ctx.check("r.stderr_file_no_osc", ps_bytes(out / "tui.err")["osc7501"] == 0, ps_bytes(out / "tui.err"))
+    # piped stdin seeds a prompt; stdout is the terminal, so reports flow.
+    p = ctx.term("stdin-pipe")
+    p.run(f"echo 'first light' | {NORI} --skip-trust-directory")
+    p.wait_for("heard: first light", 20)
+    ps_wait(p, "done", 0, 5)
+    ctx.check("r.piped_stdin_reports", "working" in ps_states(p) and "done" in ps_states(p), ps_states(p))
+    quit_fg(p)
+    ctx.check("r.piped_stdin_quit_clears", ps_states(p)[-1:] == ["clear"], ps_states(p)[-3:])
+    (ctx.dir / "redirect-bytes.json").write_text(json.dumps(
+        {f.name: ps_bytes(f) for f in sorted(out.iterdir())}, indent=1))
+
+
+SCENARIOS.update({
+    "S46a": ("default on: missing key, plain nori full turn, generic approval, /quit clears", s45b_plain_opt_in),
+    "S46b": ("default on: missing key, attach controller + watcher, detach clears", s45g_attach_controller_watcher),
+    "S46c": ("explicit program_status = false: plain + attach controller/watcher silent", s45a_default_off),
+    "S46c2": ("program_status = false with approval titles on: still silent", s45a_default_off),
+    "S46d": ("explicit program_status = true: plain nori full turn", s45b_plain_opt_in),
+    "S46d2": ("explicit program_status = true: attach controller + watcher", s45g_attach_controller_watcher),
+    "S46e": ("titles key alone: reports on, blocked carries the title", s45c_titles_opt_in),
+    "S46f": ("default on: plain foreground switch, background silent", s45f_plain_foreground_switch),
+    "S46g": ("default on: attach session-list switch, background silent", s45h_attach_foreground_switch),
+    "S46h": ("default on: error, cancel, recover, Ctrl+C clears", s45d_error_and_cancel),
+    "S46r": ("default on: redirected output writes no OSC 7501", s46r_redirected_output),
+})
+FIXTURE_ARGS.update({"S46c": {"top_extra": PS_OFF}, "S46c2": {"top_extra": PS_OFF_TITLES},
+                     "S46d": {"top_extra": PS_ON}, "S46d2": {"top_extra": PS_ON},
+                     "S46e": {"top_extra": PS_TITLES_ONLY}})
 
 
 def main():
