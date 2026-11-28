@@ -1,11 +1,11 @@
 ---
 source: tui/src/nori/onboarding/trust_form/tests.rs
-assertion_line: 241
+assertion_line: 247
 expression: "render(&git, Density::Full)"
 ---
   Working in /workspace/project   in git, so changes can be undone
-›   Permissions    ‹ Agent ›   the agent decides what to ask you about
 
+›   Permissions    ‹ Agent ›   the agent decides what to ask you about
     Tool output    ‹ Full ›   every command with all of its output
 
   Enter start   ↑↓ move   ←→ change   q quit

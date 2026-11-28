@@ -184,23 +184,21 @@ impl TrustForm {
             "not in git, so changes can't be undone"
         };
         let choice = |text: &str| format!("‹ {text} ›");
-        let mut lines = vec![
-            Line::from(vec![
-                "  ".into(),
-                format!("Working in {}", self.label).bold(),
-                format!("   {note}").dim(),
-            ]),
-            Line::from(vec![
-                self.pointer(Row::Permission),
-                format!("  {:LABEL_W$}", "Permissions").bold(),
-                choice(self.permission.label()).green(),
-                format!("   {}", self.permission.note()).dim(),
-            ]),
-        ];
+        let mut lines = vec![Line::from(vec![
+            "  ".into(),
+            format!("Working in {}", self.label).bold(),
+            format!("   {note}").dim(),
+        ])];
+        if gap {
+            lines.push(Line::from(""));
+        }
+        lines.push(Line::from(vec![
+            self.pointer(Row::Permission),
+            format!("  {:LABEL_W$}", "Permissions").bold(),
+            choice(self.permission.label()).green(),
+            format!("   {}", self.permission.note()).dim(),
+        ]));
         if self.ask_tool_output {
-            if gap {
-                lines.push(Line::from(""));
-            }
             let (label, note) = match self.shown_tool_output() {
                 ToolOutput::Full => ("Full", "every command with all of its output"),
                 ToolOutput::Compact => ("Compact", "one line per tool call; Ctrl+O shows all"),
@@ -266,7 +264,7 @@ impl WelcomeForm for TrustForm {
     fn height(&self, density: Density) -> u16 {
         let tool = u16::from(self.ask_tool_output);
         let gaps = match density {
-            Density::Full | Density::Compact => 1 + tool,
+            Density::Full | Density::Compact => 2,
             Density::Tight => 0,
         };
         3 + tool + gaps
