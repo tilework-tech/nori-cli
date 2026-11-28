@@ -7,7 +7,7 @@ use super::ChatWidget;
 use crate::app_event::AppEvent;
 use crate::history_cell::notice::Notice;
 use crate::history_cell::notice::NoticeKey;
-use crate::nori::star_invitation;
+use crate::nori::launch_notices::star as star_invitation;
 
 impl ChatWidget {
     pub(crate) fn offer_notice(&mut self, notice: Notice) {

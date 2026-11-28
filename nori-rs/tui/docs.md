@@ -281,7 +281,7 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
 
 `history_cell/notice/` is the one cell for information that is not part of
 the conversation: CLI and ACP adapter updates, adapter stderr, the star
-invitation, and later feature tips. Only the star invitation is shown today.
+invitation, and feature tips. The star invitation and the tips are shown today.
 
 - `Notice` is an inset quote-rail cell: a dim `▎` rail two columns in, a bold
   source with a dim kind, a short wrapped message, and, while active, one
@@ -304,18 +304,22 @@ invitation, and later feature tips. Only the star invitation is shown today.
 - Actions are ids handled in `chatwidget/notices.rs`. Opening the repo sends
   `AppEvent::OpenUrlInBrowser`, which the app runs with `webbrowser`;
   drafting the star prompt only fills the composer.
-- `nori/star_invitation/` counts interactive launches in
-  `NORI_HOME/notices.json` and offers the invitation on every fifth launch
-  until the user presses Esc or Tab on it (`AppEvent::NoticeDismissed`, which
-  the app records). An unreadable file is left alone and nothing is offered.
-  At startup the app checks `gh auth token` off the UI thread and then sends
-  `AppEvent::OfferNotice`: with `gh` signed in, Tab drafts `STAR_PROMPT` into
-  the composer for the user to send; otherwise Tab opens the repo.
+- `nori/launch_notices/` counts interactive launches in
+  `NORI_HOME/notices.json` and decides what each launch offers: the star
+  invitation (`star.rs`) on every fifth launch until the user presses Esc or
+  Tab on it (`AppEvent::NoticeDismissed`, which the app records), and the
+  next unseen feature tip (`tips.rs`) on every even launch that is not a
+  multiple of ten. An unreadable file is left alone and nothing is offered.
+  The tip is offered at once; for the invitation the app checks
+  `gh auth token` off the UI thread and then sends `AppEvent::OfferNotice`.
+  With `gh` signed in, Tab drafts `STAR_PROMPT` into the composer for the user
+  to send; otherwise Tab opens the repo. The `notice_storybook` `tips` scene
+  lists every tip.
 - A notice with an id (`Notice::with_id`) reports Esc and Tab through
   `AppEvent::NoticeDismissed`; settling by sending a prompt does not.
 - Fixtures (`NoticeSpecimen` in `notice/fixtures.rs`) are synthetic and
   compiled only for tests and the `storybook` feature. The `notice_storybook`
-  example has `--scene gallery|startup`; the scripts in
+  example has `--scene gallery|tips|startup`; the scripts in
   `examples/notice_storybook/` run with `bash` and capture with asciinema and
   agg, because Ghostty Web renders `▎` and `〉` blank.
 

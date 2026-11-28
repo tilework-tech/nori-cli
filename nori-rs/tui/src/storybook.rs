@@ -267,3 +267,12 @@ pub use crate::history_cell::notice::fixtures::NoticeSpecimen;
 pub fn user_prompt_lines(text: &str, width: u16) -> Vec<Line<'static>> {
     crate::history_cell::new_user_prompt(text.to_string()).display_lines(width)
 }
+
+/// Every feature tip, in the order launches show them.
+#[must_use]
+pub fn feature_tip_notices() -> Vec<Notice> {
+    crate::nori::launch_notices::tips::TIPS
+        .iter()
+        .map(crate::nori::launch_notices::tips::notice)
+        .collect()
+}

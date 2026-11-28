@@ -5,9 +5,9 @@ use pretty_assertions::assert_eq;
 
 fn invitation() -> Notice {
     Notice::new("nori", "invitation", "Star the repo.")
-        .with_id(crate::nori::star_invitation::STAR_NOTICE_ID)
+        .with_id(crate::nori::launch_notices::star::STAR_NOTICE_ID)
         .with_action(NoticeAction::new(
-            crate::nori::star_invitation::OPEN_REPO_ACTION,
+            crate::nori::launch_notices::star::OPEN_REPO_ACTION,
             "open the repo",
             "Opening the repo.",
         ))
@@ -102,7 +102,7 @@ fn tab_on_an_empty_prompt_opens_the_repo_through_the_app() {
     }
     assert_eq!(
         opened,
-        vec![crate::nori::star_invitation::REPO_URL.to_string()]
+        vec![crate::nori::launch_notices::star::REPO_URL.to_string()]
     );
     assert!(
         history
@@ -183,7 +183,7 @@ fn notice_events(rx: &mut tokio::sync::mpsc::UnboundedReceiver<AppEvent>) -> Vec
 
 #[test]
 fn esc_or_tab_on_the_star_invitation_reports_a_dismissal_but_sending_does_not() {
-    let star = crate::nori::star_invitation::STAR_NOTICE_ID.to_string();
+    let star = crate::nori::launch_notices::star::STAR_NOTICE_ID.to_string();
     for key in [KeyCode::Esc, KeyCode::Tab] {
         let (mut chat, mut rx, _ops) = make_chatwidget_manual();
         chat.offer_notice(invitation());
@@ -201,13 +201,13 @@ fn esc_or_tab_on_the_star_invitation_reports_a_dismissal_but_sending_does_not() 
 #[test]
 fn the_agent_variant_drafts_the_star_prompt_without_sending_it() {
     let (mut chat, mut rx, _ops) = make_chatwidget_manual();
-    chat.offer_notice(crate::nori::star_invitation::star_invitation(true));
+    chat.offer_notice(crate::nori::launch_notices::star::star_invitation(true));
 
     press(&mut chat, KeyCode::Tab);
 
     assert_eq!(
         chat.composer_text(),
-        crate::nori::star_invitation::STAR_PROMPT
+        crate::nori::launch_notices::star::STAR_PROMPT
     );
     let mut sent = 0;
     while let Ok(event) = rx.try_recv() {

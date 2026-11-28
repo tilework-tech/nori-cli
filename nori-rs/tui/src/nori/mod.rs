@@ -8,6 +8,7 @@ pub(crate) mod agent_mode_history;
 pub(crate) mod agent_picker;
 pub(crate) mod exit_card;
 pub(crate) mod fork_picker;
+pub(crate) mod launch_notices;
 pub(crate) mod onboarding;
 pub(crate) mod resume_session_picker;
 pub(crate) mod session_config_history;
@@ -19,7 +20,6 @@ mod session_info_codex;
 mod session_info_state;
 pub(crate) mod skillset_picker;
 pub(crate) mod skillset_picker_v2;
-pub(crate) mod star_invitation;
 pub(crate) mod token_count;
 pub(crate) mod viewonly_session_picker;
 
