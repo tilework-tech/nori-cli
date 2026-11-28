@@ -74,12 +74,8 @@ impl NoticeSpecimen {
                 "Using the cached model list from 2 hours ago.\nRefreshing in the background.",
             )
             .expect("fixture has visible text"),
-            Self::Invitation => crate::nori::star_invitation::star_invitation(false),
-            Self::Tip => Notice::new(
-                "nori",
-                "tip",
-                "Press Left on an empty prompt to see your agent sessions. Ctrl+T opens the full transcript, and /settings changes the rest.",
-            ),
+            Self::Invitation => crate::nori::launch_notices::star::star_invitation(false),
+            Self::Tip => crate::nori::launch_notices::tips::notice(&crate::nori::launch_notices::tips::TIPS[0]),
         }
     }
 }

@@ -3,6 +3,7 @@
 //! Two scenes render the production notice cell over synthetic fixtures:
 //!
 //! - `gallery` lists every specimen at one width, in one state.
+//! - `tips` lists every feature tip in launch order.
 //! - `startup` mocks the first seconds of a session: the real composer has
 //!   focus from the first frame, a notice arrives a moment later, and Enter
 //!   sends the draft and settles the notice into history. Tab and Esc act on
@@ -13,7 +14,7 @@
 //! would do.
 //!
 //! Flags set the starting state so captures are repeatable:
-//! `--scene gallery|startup`, `--width N`, `--state active|after-prompt|after-tab`,
+//! `--scene gallery|tips|startup`, `--width N`, `--state active|after-prompt|after-tab`,
 //! `--notice cli|adapter|sign-in|info|invitation|tip`, `--also <notice>`,
 //! `--arrive-ms N`.
 
@@ -37,6 +38,7 @@ use nori_tui::storybook::NoticeKey;
 use nori_tui::storybook::NoticeSlot;
 use nori_tui::storybook::NoticeSpecimen;
 use nori_tui::storybook::PromptState;
+use nori_tui::storybook::feature_tip_notices;
 use nori_tui::storybook::user_prompt_lines;
 use nori_tui_components::KeyHint;
 use nori_tui_components::KeyHints;
@@ -57,6 +59,7 @@ const WIDTHS: [u16; 9] = [120, 100, 80, 64, 56, 48, 40, 32, 24];
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Scene {
     Gallery,
+    Tips,
     Startup,
 }
 
@@ -120,6 +123,7 @@ fn parse_args() -> Result<Args> {
             "--scene" => {
                 args.scene = match value().as_str() {
                     "gallery" => Scene::Gallery,
+                    "tips" => Scene::Tips,
                     "startup" => Scene::Startup,
                     other => bail!("unknown --scene {other}"),
                 }
@@ -152,7 +156,7 @@ fn main() -> Result<()> {
     let args = parse_args()?;
     let mut terminal = StorybookTerminal::enter()?;
     match args.scene {
-        Scene::Gallery => gallery(&mut terminal, args),
+        Scene::Gallery | Scene::Tips => gallery(&mut terminal, args),
         Scene::Startup => startup(&mut terminal, &args),
     }
 }
@@ -172,10 +176,25 @@ fn gallery(terminal: &mut StorybookTerminal, mut args: Args) -> Result<()> {
                 ),
                 ruler(width, theme.muted),
             ];
-            for specimen in NoticeSpecimen::ALL {
-                lines.push(Line::default());
-                lines.push(Line::styled(specimen.label(), theme.muted));
-                lines.extend(gallery_notice(specimen, args.state).lines(width));
+            if args.scene == Scene::Tips {
+                for (index, tip) in feature_tip_notices().into_iter().enumerate() {
+                    lines.push(Line::default());
+                    lines.push(Line::styled(
+                        format!(
+                            "tip {} of {}",
+                            index + 1,
+                            nori_tui::storybook::feature_tip_notices().len()
+                        ),
+                        theme.muted,
+                    ));
+                    lines.extend(tip.lines(width));
+                }
+            } else {
+                for specimen in NoticeSpecimen::ALL {
+                    lines.push(Line::default());
+                    lines.push(Line::styled(specimen.label(), theme.muted));
+                    lines.extend(gallery_notice(specimen, args.state).lines(width));
+                }
             }
             let body = Rect::new(1, 1, width, area.height.saturating_sub(3));
             Paragraph::new(lines)

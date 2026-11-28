@@ -500,18 +500,23 @@ impl App {
             .await?;
         }
 
-        match crate::nori::star_invitation::record_launch(&app.config.nori_home) {
-            Ok(true) => {
-                // Checking `gh` spawns a process, so it stays off the first frame.
-                let tx = app.app_event_tx.clone();
-                tokio::task::spawn_blocking(move || {
-                    let agent_can_star = crate::nori::star_invitation::github_cli_signed_in();
-                    tx.send(AppEvent::OfferNotice(
-                        crate::nori::star_invitation::star_invitation(agent_can_star),
-                    ));
-                });
+        match crate::nori::launch_notices::record_launch(&app.config.nori_home) {
+            Ok(offers) => {
+                if let Some(tip) = offers.tip {
+                    app.chat_widget.offer_notice(tip);
+                }
+                if offers.star_invitation {
+                    // Checking `gh` spawns a process, so it stays off the first frame.
+                    let tx = app.app_event_tx.clone();
+                    tokio::task::spawn_blocking(move || {
+                        let agent_can_star =
+                            crate::nori::launch_notices::star::github_cli_signed_in();
+                        tx.send(AppEvent::OfferNotice(
+                            crate::nori::launch_notices::star::star_invitation(agent_can_star),
+                        ));
+                    });
+                }
             }
-            Ok(false) => {}
             Err(error) => tracing::warn!("could not update notices.json: {error:#}"),
         }
 

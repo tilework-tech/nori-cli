@@ -383,14 +383,18 @@ Nori does not probe for support.
 
 ## Notices
 
-A notice is an inset note above the prompt, marked by a dim `▎` rail. Today
-the only one is an invitation to star the public repository. It appears on
-the fifth interactive launch and every fifth launch after that, until you
-press Esc or Tab on it. Sending a prompt past it does not dismiss it for good.
-When the GitHub CLI (`gh`) is signed in, Tab puts a prompt in the composer
-that asks your agent to star the repository; read it and press Enter to send
-it. Otherwise Tab opens the repository in your browser. While a notice is
-shown:
+A notice is an inset note above the prompt, marked by a dim `▎` rail. Nori
+offers two kinds, counted by interactive launch:
+
+- A short feature tip on every even launch that is not a multiple of ten
+  (2, 4, 6, 8, 12, 14, …), each tip once, in a fixed order.
+- An invitation to star the public repository on every fifth launch, until
+  you press Esc or Tab on it. Sending a prompt past it does not dismiss it for
+  good. When the GitHub CLI (`gh`) is signed in, Tab puts a prompt in the
+  composer that asks your agent to star the repository; read it and press
+  Enter to send it. Otherwise Tab opens the repository in your browser.
+
+While a notice is shown:
 
 - Typing and sending work as usual. Sending a prompt moves the notice into the
   transcript above it.
@@ -398,7 +402,7 @@ shown:
   action and Esc dismisses it. In vim insert mode, Esc still leaves insert mode.
 - The notice stays on screen when you switch sessions.
 
-The launch count is kept in `notices.json` (see [storage.md](storage.md)) and
+The launch count, the dismissal, and the tips already shown are kept in `notices.json` (see [storage.md](storage.md)) and
 never leaves the machine.
 
 ## Leave the TUI

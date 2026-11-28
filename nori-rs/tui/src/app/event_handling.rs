@@ -603,9 +603,9 @@ impl App {
                 self.insert_active_history_cell(tui, cell);
             }
             AppEvent::OfferNotice(notice) => self.chat_widget.offer_notice(notice),
-            AppEvent::NoticeDismissed(crate::nori::star_invitation::STAR_NOTICE_ID) => {
+            AppEvent::NoticeDismissed(crate::nori::launch_notices::star::STAR_NOTICE_ID) => {
                 if let Err(error) =
-                    crate::nori::star_invitation::record_dismissal(&self.config.nori_home)
+                    crate::nori::launch_notices::record_dismissal(&self.config.nori_home)
                 {
                     tracing::warn!("could not update notices.json: {error:#}");
                 }

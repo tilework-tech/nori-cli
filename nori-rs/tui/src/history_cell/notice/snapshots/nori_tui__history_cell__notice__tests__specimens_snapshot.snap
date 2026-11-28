@@ -59,13 +59,13 @@ expression: out
   ▎ github.com/tilework-tech/nori-cli
 ── feature tip · width 80 · active
   ▎ nori · tip
-  ▎ Press Left on an empty prompt to see your agent sessions. Ctrl+T opens the
-  ▎ full transcript, and /settings changes the rest.
+  ▎ Press Left on an empty prompt to see your agent sessions and move between
+  ▎ them.
   ▎ Esc dismiss
 ── feature tip · width 80 · after a prompt
   ▎ nori · tip
-  ▎ Press Left on an empty prompt to see your agent sessions. Ctrl+T opens the
-  ▎ full transcript, and /settings changes the rest.
+  ▎ Press Left on an empty prompt to see your agent sessions and move between
+  ▎ them.
 ── CLI update · width 40 · active
   ▎ nori CLI · update
   ▎ Version 0.31.0 is ready. You have
@@ -151,16 +151,14 @@ expression: out
 ── feature tip · width 40 · active
   ▎ nori · tip
   ▎ Press Left on an empty prompt to see
-  ▎ your agent sessions. Ctrl+T opens
-  ▎ the full transcript, and /settings
-  ▎ changes the rest.
+  ▎ your agent sessions and move between
+  ▎ them.
   ▎ Esc dismiss
 ── feature tip · width 40 · after a prompt
   ▎ nori · tip
   ▎ Press Left on an empty prompt to see
-  ▎ your agent sessions. Ctrl+T opens
-  ▎ the full transcript, and /settings
-  ▎ changes the rest.
+  ▎ your agent sessions and move between
+  ▎ them.
 ── CLI update · width 24 · active
   ▎ nori CLI · update
   ▎ Version 0.31.0 is
@@ -288,18 +286,14 @@ expression: out
   ▎ nori · tip
   ▎ Press Left on an
   ▎ empty prompt to see
-  ▎ your agent sessions.
-  ▎ Ctrl+T opens the
-  ▎ full transcript,
-  ▎ and /settings
-  ▎ changes the rest.
+  ▎ your agent sessions
+  ▎ and move between
+  ▎ them.
   ▎ Esc dismiss
 ── feature tip · width 24 · after a prompt
   ▎ nori · tip
   ▎ Press Left on an
   ▎ empty prompt to see
-  ▎ your agent sessions.
-  ▎ Ctrl+T opens the
-  ▎ full transcript,
-  ▎ and /settings
-  ▎ changes the rest.
+  ▎ your agent sessions
+  ▎ and move between
+  ▎ them.
