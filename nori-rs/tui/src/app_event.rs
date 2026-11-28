@@ -306,6 +306,12 @@ pub(crate) enum AppEvent {
     /// Open a web page in the user's browser.
     OpenUrlInBrowser(String),
 
+    /// Show a notice above the composer.
+    OfferNotice(crate::history_cell::notice::Notice),
+
+    /// The user pressed Esc or Tab on the notice with this id.
+    NoticeDismissed(&'static str),
+
     /// Open the list of sessions.
     OpenSessionList,
 

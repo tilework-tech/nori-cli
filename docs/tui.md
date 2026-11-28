@@ -384,8 +384,13 @@ Nori does not probe for support.
 ## Notices
 
 A notice is an inset note above the prompt, marked by a dim `▎` rail. Today
-the only one is an invitation to star the public repository. It appears once,
-on the fifth interactive launch. While a notice is shown:
+the only one is an invitation to star the public repository. It appears on
+the fifth interactive launch and every fifth launch after that, until you
+press Esc or Tab on it. Sending a prompt past it does not dismiss it for good.
+When the GitHub CLI (`gh`) is signed in, Tab puts a prompt in the composer
+that asks your agent to star the repository; read it and press Enter to send
+it. Otherwise Tab opens the repository in your browser. While a notice is
+shown:
 
 - Typing and sending work as usual. Sending a prompt moves the notice into the
   transcript above it.

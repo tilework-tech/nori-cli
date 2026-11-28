@@ -5,6 +5,7 @@ use pretty_assertions::assert_eq;
 
 fn invitation() -> Notice {
     Notice::new("nori", "invitation", "Star the repo.")
+        .with_id(crate::nori::star_invitation::STAR_NOTICE_ID)
         .with_action(NoticeAction::new(
             crate::nori::star_invitation::OPEN_REPO_ACTION,
             "open the repo",
@@ -168,4 +169,51 @@ fn an_active_notice_takes_esc_before_rewind_does() {
     press(&mut chat, KeyCode::Esc);
     assert!(chat.bottom_pane.active_notice().is_none());
     assert!(chat.is_normal_backtrack_mode());
+}
+
+fn notice_events(rx: &mut tokio::sync::mpsc::UnboundedReceiver<AppEvent>) -> Vec<String> {
+    let mut seen = Vec::new();
+    while let Ok(event) = rx.try_recv() {
+        if let AppEvent::NoticeDismissed(id) = event {
+            seen.push(id.to_string());
+        }
+    }
+    seen
+}
+
+#[test]
+fn esc_or_tab_on_the_star_invitation_reports_a_dismissal_but_sending_does_not() {
+    let star = crate::nori::star_invitation::STAR_NOTICE_ID.to_string();
+    for key in [KeyCode::Esc, KeyCode::Tab] {
+        let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+        chat.offer_notice(invitation());
+        press(&mut chat, key);
+        assert_eq!(notice_events(&mut rx), vec![star.clone()], "{key:?}");
+    }
+
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(invitation());
+    type_text(&mut chat, "hello");
+    press(&mut chat, KeyCode::Enter);
+    assert_eq!(notice_events(&mut rx), Vec::<String>::new());
+}
+
+#[test]
+fn the_agent_variant_drafts_the_star_prompt_without_sending_it() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(crate::nori::star_invitation::star_invitation(true));
+
+    press(&mut chat, KeyCode::Tab);
+
+    assert_eq!(
+        chat.composer_text(),
+        crate::nori::star_invitation::STAR_PROMPT
+    );
+    let mut sent = 0;
+    while let Ok(event) = rx.try_recv() {
+        if matches!(event, AppEvent::NewSession | AppEvent::OpenUrlInBrowser(_)) {
+            sent += 1;
+        }
+    }
+    assert_eq!(sent, 0);
 }

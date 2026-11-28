@@ -74,7 +74,7 @@ impl NoticeSpecimen {
                 "Using the cached model list from 2 hours ago.\nRefreshing in the background.",
             )
             .expect("fixture has visible text"),
-            Self::Invitation => crate::nori::star_invitation::star_invitation(),
+            Self::Invitation => crate::nori::star_invitation::star_invitation(false),
             Self::Tip => Notice::new(
                 "nori",
                 "tip",

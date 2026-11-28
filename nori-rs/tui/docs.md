@@ -302,10 +302,17 @@ invitation, and later feature tips. Only the star invitation is shown today.
 - Notices belong to the terminal, not the session: `App::install_active_widget`
   and `show_session` move waiting notices to the widget that comes on screen.
 - Actions are ids handled in `chatwidget/notices.rs`. Opening the repo sends
-  `AppEvent::OpenUrlInBrowser`, which the app runs with `webbrowser`.
+  `AppEvent::OpenUrlInBrowser`, which the app runs with `webbrowser`;
+  drafting the star prompt only fills the composer.
 - `nori/star_invitation/` counts interactive launches in
-  `NORI_HOME/notices.json` and offers the invitation once, on the fifth. An
-  unreadable file is left alone and nothing is offered.
+  `NORI_HOME/notices.json` and offers the invitation on every fifth launch
+  until the user presses Esc or Tab on it (`AppEvent::NoticeDismissed`, which
+  the app records). An unreadable file is left alone and nothing is offered.
+  At startup the app checks `gh auth token` off the UI thread and then sends
+  `AppEvent::OfferNotice`: with `gh` signed in, Tab drafts `STAR_PROMPT` into
+  the composer for the user to send; otherwise Tab opens the repo.
+- A notice with an id (`Notice::with_id`) reports Esc and Tab through
+  `AppEvent::NoticeDismissed`; settling by sending a prompt does not.
 - Fixtures (`NoticeSpecimen` in `notice/fixtures.rs`) are synthetic and
   compiled only for tests and the `storybook` feature. The `notice_storybook`
   example has `--scene gallery|startup`; the scripts in

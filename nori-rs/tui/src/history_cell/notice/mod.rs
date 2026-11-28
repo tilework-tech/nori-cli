@@ -77,6 +77,7 @@ enum NoticeState {
 /// One notice, active below the transcript or settled into it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
+    id: Option<&'static str>,
     source: String,
     kind: String,
     body: Vec<String>,
@@ -91,6 +92,7 @@ impl Notice {
     #[must_use]
     pub fn new(source: &str, kind: &str, message: &str) -> Self {
         Self {
+            id: None,
             source: source.to_string(),
             kind: kind.to_string(),
             body: message.lines().map(str::to_string).collect(),
@@ -139,6 +141,19 @@ impl Notice {
             inert: true,
             ..Self::new(adapter, "stderr", "")
         })
+    }
+
+    /// Name the notice so whoever offered it can tell when the user dismissed
+    /// it.
+    #[must_use]
+    pub fn with_id(mut self, id: &'static str) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    #[must_use]
+    pub fn id(&self) -> Option<&'static str> {
+        self.id
     }
 
     /// Offer an action. Stderr notices ignore it.
@@ -257,7 +272,7 @@ pub enum NoticeKey {
     /// must run, if any; `notice` goes into history.
     Settled {
         invoked: Option<&'static str>,
-        notice: Notice,
+        notice: Box<Notice>,
     },
 }
 
@@ -301,7 +316,7 @@ impl NoticeSlot {
         match self.waiting.pop_front() {
             Some(notice) => NoticeKey::Settled {
                 invoked,
-                notice: notice.settle(state),
+                notice: Box::new(notice.settle(state)),
             },
             None => NoticeKey::PassThrough,
         }

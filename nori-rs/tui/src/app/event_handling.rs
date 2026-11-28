@@ -602,6 +602,15 @@ impl App {
             AppEvent::InsertHistoryCell(cell) => {
                 self.insert_active_history_cell(tui, cell);
             }
+            AppEvent::OfferNotice(notice) => self.chat_widget.offer_notice(notice),
+            AppEvent::NoticeDismissed(crate::nori::star_invitation::STAR_NOTICE_ID) => {
+                if let Err(error) =
+                    crate::nori::star_invitation::record_dismissal(&self.config.nori_home)
+                {
+                    tracing::warn!("could not update notices.json: {error:#}");
+                }
+            }
+            AppEvent::NoticeDismissed(_) => {}
             AppEvent::OpenUrlInBrowser(url) => {
                 if let Err(error) = webbrowser::open(&url) {
                     self.chat_widget.add_error_message(format!(
