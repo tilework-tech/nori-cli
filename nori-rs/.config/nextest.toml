@@ -15,6 +15,12 @@ slow-timeout = { period = "30s", terminate-after = 2 }
 [profile.ci]
 # Report every failure instead of stopping at the first one.
 fail-fast = false
+# PTY end-to-end tests spend most of their time waiting on the terminal, so
+# run more of them than there are CPUs.
+test-threads = 8
+# Shared CI runners are slower than a laptop under parallel load. Keep the
+# slow warning at 15s but allow 60s before terminating a test.
+slow-timeout = { period = "15s", terminate-after = 4 }
 
 [profile.ci.junit]
 path = "junit.xml"
