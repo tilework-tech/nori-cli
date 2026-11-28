@@ -138,11 +138,11 @@ jobs:
         if: matrix.task == 'test'
         uses: taiki-e/install-action@44c6d64aa62cd779e873306675c7a58e86d6d532 # v2
         with:
-          tool: cargo-nextest
+          tool: cargo-nextest@0.9
 
       # Lint
       - name: cargo fmt
-        if: matrix.task == 'lint'
+        if: matrix.task == 'lint' && runner.os == 'Linux'
         run: cargo +nightly fmt -- --check
       - name: cargo clippy
         if: matrix.task == 'lint'
