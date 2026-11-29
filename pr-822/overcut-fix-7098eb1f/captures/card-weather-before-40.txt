@@ -1,0 +1,93 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/…/work
+  Agent        OpenCode-shaped synthetic
+agent
+
+
+› run the synthetic research
+
+
+• Tool [completed]: Weather Report
+(Other)
+  └ Tool: Weather Report
+{"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Weather Report
+(Other)
+  └ Tool: Weather Report
+{"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Weather Alert
+(Other)
+  └ Tool: Weather Alert
+{"level":"Alert"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────
+
+• Synthetic research finished.
+
+  › Nori CLI  session ended
+
+  Session      6a29d329-f04a-41cb-aeea-
+               b3fd30ceb1db
+               Agent  OpenCode-
+                      shaped synthetic
+                      agent
+  Messages     1 prompt · 1 reply
+  Tools        2  Weather Report
+               1  Weather Alert
+
+nori resume 6a29d329-f04a-41cb-aeea-b3fd
+30ceb1db
+
