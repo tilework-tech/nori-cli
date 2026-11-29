@@ -237,6 +237,14 @@ Write each step as one action that waits for its own observable effect:
   snapshot in `tests/`.
 - Wait for text only the expected state shows. A needle the previous state
   already contains, or the first line of a notice that wraps, matches early.
+- In tests that relay the attached terminal's WebSocket (for example
+  `nori-rs/tui-pty-e2e/tests/attached_external_cancel.rs`), keys reach the
+  terminal over the PTY and host events over the socket, so the terminal can
+  read a key before an event the test already relayed. Before a key whose
+  meaning depends on host state (Ctrl+C, Esc, `/cancel`), wait for the screen
+  to show that state change, not for the host frame. The status bar's "ready"
+  shows the host session status and stays during an agent-started (external)
+  turn, so it does not mean a turn ended.
 
 The harness emulator applies each synchronized-output frame
 (`ESC[?2026h` … `ESC[?2026l`) at once, as a real terminal does, so a read never

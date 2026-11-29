@@ -1,6 +1,7 @@
 //! An attached controller cancels the external turn it saw, even with input in flight.
 #![cfg(unix)]
 
+use std::collections::VecDeque;
 use std::fs;
 use std::io::ErrorKind;
 use std::net::TcpListener;
@@ -100,6 +101,10 @@ struct Attach {
     session_id: String,
     hold_cancel: bool,
     held: Option<Value>,
+    /// When set, host frames reach the terminal this long after the test
+    /// reads them, from the first turn change on, as on a busy machine.
+    late_turn_changes: Option<Duration>,
+    late: VecDeque<(Instant, Message)>,
     /// The host endpoint and token, for a second terminal's connection.
     endpoint: tungstenite::handshake::client::Request,
     _host: Host,
@@ -187,6 +192,8 @@ impl Attach {
             session_id: String::new(),
             hold_cancel: false,
             held: None,
+            late_turn_changes: None,
+            late: VecDeque::new(),
             endpoint: endpoint_request,
             _host: host,
         };
@@ -234,6 +241,14 @@ impl Attach {
                 {
                     self.host_frames.push(frame);
                 }
+                self.forward_to_tui(message);
+            }
+            while self
+                .late
+                .front()
+                .is_some_and(|(due, _)| *due <= Instant::now())
+            {
+                let (_, message) = self.late.pop_front().unwrap();
                 self.from_tui.send(message).unwrap();
             }
             assert!(
@@ -242,6 +257,20 @@ impl Attach {
                 self.tui.screen_contents()
             );
             thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// Frames keep their order: once one is late, the rest queue behind it.
+    fn forward_to_tui(&mut self, message: Message) {
+        let delay = self.late_turn_changes.filter(|_| {
+            !self.late.is_empty()
+                || message
+                    .to_text()
+                    .is_ok_and(|text| text.contains("external_turn_changed"))
+        });
+        match delay {
+            Some(delay) => self.late.push_back((Instant::now() + delay, message)),
+            None => self.from_tui.send(message).unwrap(),
         }
     }
 
@@ -363,7 +392,19 @@ fn ctrl_c_cancels_once_and_preserves_the_attached_draft() {
 
 #[test]
 fn delayed_cancel_for_amber_does_not_interrupt_blue() {
+    delayed_cancel_for_amber(None);
+}
+
+/// The terminal applies host events after its keys when the machine is busy;
+/// the late cancel must still leave Blue for the terminal to interrupt.
+#[test]
+fn delayed_cancel_for_amber_holds_when_turn_changes_reach_the_terminal_late() {
+    delayed_cancel_for_amber(Some(Duration::from_millis(400)));
+}
+
+fn delayed_cancel_for_amber(late_turn_changes: Option<Duration>) {
     let mut client = Attach::open();
+    client.late_turn_changes = late_turn_changes;
     client.activity(true, 0);
     let amber = client.observed_turn();
     client.screen(TURN_RUNNING);
@@ -372,7 +413,12 @@ fn delayed_cancel_for_amber_does_not_interrupt_blue() {
     client.until("Amber's outgoing cancel", |c| c.held.is_some());
 
     client.activity(false, 0);
-    client.screen("ready");
+    // Keys and host events reach the terminal on separate channels. Wait for
+    // the terminal itself to show Amber ending and Blue starting, so the
+    // Ctrl+C below cannot arrive while it still has no turn to interrupt.
+    client.until("the terminal to show Amber ended", |c| {
+        !c.tui.screen_contents().contains(TURN_RUNNING)
+    });
     client.activity(true, 0);
     let blue = client.observed_turn();
     assert_ne!(amber, blue);

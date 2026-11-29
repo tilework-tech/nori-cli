@@ -4,6 +4,7 @@ mod browser_modify;
 mod context_usage;
 mod delegation;
 mod modes;
+mod prompt_log;
 mod runaway_search;
 
 #[cfg(test)]
@@ -320,17 +321,12 @@ impl MockAgent {
         // Record each delivered prompt's user text, one JSON string per line,
         // so tests can assert exactly which prompts reached the agent.
         if let Some(path) = std::env::var_os("MOCK_AGENT_PROMPT_LOG") {
-            use std::io::Write as _;
             let text = last_prompt_text_block(&arguments.prompt).unwrap_or_default();
-            let mut file = std::fs::OpenOptions::new()
+            std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(path)
-                .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
-            // One write per line: tests poll this file, and a line written in
-            // pieces can be read half done.
-            let line = format!("{}\n", serde_json::Value::String(text.to_string()));
-            file.write_all(line.as_bytes())
+                .and_then(|mut file| prompt_log::append(&mut file, text))
                 .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
         }
         if let Some(prompt) = last_prompt_text_block(&arguments.prompt) {
