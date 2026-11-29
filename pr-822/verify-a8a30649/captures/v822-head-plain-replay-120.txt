@@ -1,0 +1,79 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.QPolye/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      da90afd3-7fe8-4cda-8356-22c5c5c2530a
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+
+nori resume da90afd3-7fe8-4cda-8356-22c5c5c2530a
+
+

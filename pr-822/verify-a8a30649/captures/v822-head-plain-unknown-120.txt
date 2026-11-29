@@ -1,0 +1,110 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.r9rCyQ/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: frobnicate (Other)
+  └ Tool: frobnicate {"level":3}
+    synthetic output
+
+• Tool [completed]:  (Other)
+  └ Tool:  {"x":"y"}
+    synthetic output
+
+• Tool [completed]: only argument (Other)
+  └ Tool: only argument {"q":"only argument"}
+    synthetic output
+
+• Tool [completed]: Mystery Tool: abc (Other)
+  └ Tool: Mystery Tool: abc {}
+    synthetic output
+
+• Tool [completed]: Mystery Tool: def (Other)
+  └ Tool: Mystery Tool: def {}
+    synthetic output
+
+• Tool [completed]: Tool: synthetic-mcp/lookup (Other)
+  └ Tool: Tool: synthetic-mcp/lookup {"server":"synthetic-mcp","tool":"lookup","arguments":{"id":"42"}}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      8de9744e-3caa-463c-9cb9-103107e5df43
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        2  Other
+               1  Mystery Tool: abc
+               1  Mystery Tool: def
+               1  Tool: synthetic-mcp/lookup
+               1  frobnicate
+
+nori resume 8de9744e-3caa-463c-9cb9-103107e5df43
+
+

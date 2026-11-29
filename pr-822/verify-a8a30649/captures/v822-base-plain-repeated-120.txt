@@ -1,0 +1,119 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.vKW1Lv/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: renamed after completion (Other)
+  └ Tool: Parallel Web Search: renamed after completion {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: split update (Other)
+  └ Tool: Parallel Web Search: split update {"query":"split update"}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: early finish (Other)
+  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+
+• Tool [completed]: Parallel Web Search: early finish (Other)
+  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: failure path (Other)
+  └ Tool: Parallel Web Search: failure path {"query":"failure path"}
+    synthetic output
+
+• Tool [pending]: websearch (Other)
+  └ Tool: websearch {"query":"never finished"}
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  › Nori CLI  session ended
+
+  Session      af82399e-d167-497a-8d52-6fb79b4e5793
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        1  Parallel Web Search: early finish
+               1  Parallel Web Search: failure path
+               1  Parallel Web Search: repeat once
+               1  Parallel Web Search: split update
+
+nori resume af82399e-d167-497a-8d52-6fb79b4e5793
+
+

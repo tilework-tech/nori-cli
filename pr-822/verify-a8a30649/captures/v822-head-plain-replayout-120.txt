@@ -1,0 +1,93 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.Ya9JMD/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Parallel Web Search: replayed alpha (Other)
+  └ synthetic output
+
+• Tool [completed]: Parallel Web Search: replayed beta (Other)
+  └ synthetic output
+
+• Tool [completed]: Parallel Web Search: replayed gamma (Other)
+  └ synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      10f5ecdb-c38c-421e-8a1e-3cbae47568d4
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        1  Parallel Web Search: replayed alpha
+               1  Parallel Web Search: replayed beta
+               1  Parallel Web Search: replayed gamma
+
+nori resume 10f5ecdb-c38c-421e-8a1e-3cbae47568d4
+
+

@@ -1,0 +1,79 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.KCcYhg/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• V822 scenario finished.
+
+  › Nori CLI  session ended
+
+  Session      e2429fa3-d399-4d6d-89f1-db725cbcdf63
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+
+nori resume e2429fa3-d399-4d6d-89f1-db725cbcdf63
+
+

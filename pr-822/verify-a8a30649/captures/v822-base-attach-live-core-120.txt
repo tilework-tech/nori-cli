@@ -1,0 +1,70 @@
+• Tool [completed]: https://docs.example.test/v822/4 (fetch)
+  └ Tool: https://docs.example.test/v822/4 {"url":"https://docs.example.test/v822/4"}
+    synthetic output
+
+• Tool [completed]: https://docs.example.test/v822/5 (fetch)
+  └ Tool: https://docs.example.test/v822/5 {"url":"https://docs.example.test/v822/5"}
+    synthetic output
+
+• Ran printf v822
+  └ synthetic output
+
+• Tool [completed]: Synthetic task 0 (think)
+  └ Tool: Synthetic task 0 {"description":"Synthetic task 0","prompt":"synthetic","subagent_type":"scout"}
+    synthetic output
+
+• Tool [completed]: Synthetic task 1 (think)
+  └ Tool: Synthetic task 1 {"description":"Synthetic task 1","prompt":"synthetic","subagent_type":"drafter"}
+    synthetic output
+
+• Tool [completed]: Synthetic task 2 (think)
+  └ Tool: Synthetic task 2 {"description":"Synthetic task 2","prompt":"synthetic","subagent_type":"scout"}
+    synthetic output
+
+• Tool [completed]: Synthetic task 3 (think)
+  └ Tool: Synthetic task 3 {"description":"Synthetic task 3","prompt":"synthetic","subagent_type":"drafter"}
+    synthetic output
+
+• Tool [completed]: Synthetic task 4 (think)
+  └ Tool: Synthetic task 4 {"description":"Synthetic task 4","prompt":"synthetic","subagent_type":"scout"}
+    synthetic output
+
+• Tool [completed]: ticket_lookup (Other)
+  └ Tool: ticket_lookup {"filter":{"agent_type":"nested-false","state":"open"},"rows":[{"agentType":"nested-false-
+array"}]}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  Context
+  v822 · 1 user turn · /context
+
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Not reported / unknown tokens
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Waiting for context usage
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Current turn  1 · ended
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Turn tokens   unknown
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    ▨ Usage not reported
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Each cell = 0.5% of the window
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+
+  Current · usage not reported
+
+  Turn checkpoints
+  Turn   Start             End             Change      Reading
+  T1     unknown           unknown         unknown     not reported
+  Starts carry the latest prior observation.
+
+  Local instructions · estimated tokens                         Skills observed              Subagents observed
+  No local instruction files found for this agent.              None observed                scout
+                                                                                             drafter
+                                                                                             nested-false
+
+
+〉
+
+  / commands · ! shell · @ files · ? help · controlling · work · v822 · ready · Approvals: Agent · ctrl+d detach

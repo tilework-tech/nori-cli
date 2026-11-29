@@ -1,0 +1,10 @@
+cd "$(dirname "$0")"  # binaries: $HOME/tgt-822-{head,base}/debug/nori
+for r in head base; do B=$HOME/tgt-822-$r/debug/nori
+  for s in core repeated unknown prefixes variants replay wrapped; do bash run_case.sh.txt $B $r plain $s 120; done
+  for w in 80 40; do bash run_case.sh.txt $B $r plain core $w; done
+  for h in live replay; do for s in core wrapped; do bash run_attach.sh.txt $B $r $h $s 120; done; done
+  bash run_attach.sh.txt $B $r live core 40
+  for s in overcut replayout; do bash run_case.sh.txt $B $r plain $s 120; done
+  bash run_case.sh.txt $B $r plain core 20
+done
+echo MATRIX DONE

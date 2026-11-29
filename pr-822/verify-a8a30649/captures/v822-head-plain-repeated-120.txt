@@ -1,0 +1,116 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.Su1V28/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: repeat once (Other)
+  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: renamed after completion (Other)
+  └ Tool: Parallel Web Search: renamed after completion {"query":"repeat once","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: split update (Other)
+  └ Tool: Parallel Web Search: split update {"query":"split update"}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: early finish (Other)
+  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+
+• Tool [completed]: Parallel Web Search: early finish (Other)
+  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+    synthetic output
+
+• Tool [failed]: Parallel Web Search: failure path (Other)
+  └ Tool: Parallel Web Search: failure path {"query":"failure path"}
+    synthetic output
+
+• Tool [pending]: websearch (Other)
+  └ Tool: websearch {"query":"never finished"}
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      b4e30d76-c1d8-476b-98f1-14b58cf7a375
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        4  Parallel Web Search
+
+nori resume b4e30d76-c1d8-476b-98f1-14b58cf7a375
+
+

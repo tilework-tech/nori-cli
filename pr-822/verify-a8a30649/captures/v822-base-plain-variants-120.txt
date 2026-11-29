@@ -1,0 +1,127 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.xx09O3/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Parallel Web Search "quoted form" (Other)
+  └ Tool: Parallel Web Search "quoted form" {"query":"quoted form","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search “curly form” (Other)
+  └ Tool: Parallel Web Search “curly form” {"query":"curly form","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search (paren form) (Other)
+  └ Tool: Parallel Web Search (paren form) {"query":"paren form","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search bare form (Other)
+  └ Tool: Parallel Web Search bare form {"query":"bare form","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: Search web for search (Other)
+  └ Tool: Parallel Web Search: Search web for search {"query":"Search web for search","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: Case Differs (Other)
+  └ Tool: Parallel Web Search: Case Differs {"query":"case differs","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search: truncated query that goes on… (Other)
+  └ Tool: Parallel Web Search: truncated query that goes on… {"query":"truncated query that goes on and
+on","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search:   padded    (Other)
+  └ Tool: Parallel Web Search:   padded    {"query":"  padded  ","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search [bracket form] (Other)
+  └ Tool: Parallel Web Search [bracket form] {"query":"bracket form","numResults":5}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  › Nori CLI  session ended
+
+  Session      82e55628-cf3e-46df-9090-f6160f1c54a6
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        1  Parallel Web Search "quoted form"
+               1  Parallel Web Search (paren form)
+               1  Parallel Web Search [bracket form]
+               1  Parallel Web Search bare form
+               1  Parallel Web Search “curly form”
+               1  Parallel Web Search:   padded
+               1  Parallel Web Search: Case Differs
+               1  Parallel Web Search: Search web for search
+               1  Parallel Web Search: truncated query that goes on…
+
+nori resume 82e55628-cf3e-46df-9090-f6160f1c54a6
+
+

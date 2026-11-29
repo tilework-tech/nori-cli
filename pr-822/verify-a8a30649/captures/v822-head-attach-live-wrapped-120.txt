@@ -1,0 +1,70 @@
+  └ Tool: Tool: synthetic-mcp/delegate {"server":"synthetic-mcp","tool":"delegate","arguments":
+{"subagent_type":"wrapped-mcp"}}
+    synthetic output
+
+• Tool [completed]: batch_tasks (Other)
+  └ Tool: batch_tasks {"tasks":[{"subagent_type":"wrapped-batch"}]}
+    synthetic output
+
+• Tool [completed]: Synthetic json string (think)
+  └ Tool: Synthetic json string {"input":"{\"subagent_type\": \"wrapped-string\"}"}
+    synthetic output
+
+• Tool [completed]: Synthetic blank type (think)
+  └ Tool: Synthetic blank type {"subagent_type":"   ","prompt":"x"}
+    synthetic output
+
+• Tool [completed]: Synthetic top-level (think)
+  └ Tool: Synthetic top-level {"agent_type":" padded-top "}
+    synthetic output
+
+• Tool [completed]: Synthetic camel (think)
+  └ Tool: Synthetic camel {"agentType":"camel-top"}
+    synthetic output
+
+• Tool [completed]: issue_filter (Other)
+  └ Tool: issue_filter {"filter":{"agent_type":"nested-false"}}
+    synthetic output
+
+• Tool [completed]: Synthetic order (think)
+  └ Tool: Synthetic order {"subagent_type":"scout"}
+    synthetic output
+
+• Tool [completed]: Synthetic number (think)
+  └ Tool: Synthetic number {"subagent_type":7}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  Context
+  v822 · 1 user turn · /context
+
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Not reported / unknown tokens
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Waiting for context usage
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Current turn  1 · ended
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Turn tokens   unknown
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    ▨ Usage not reported
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Each cell = 0.5% of the window
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+
+  Current · usage not reported
+
+  Turn checkpoints
+  Turn   Start             End             Change      Reading
+  T1     unknown           unknown         unknown     not reported
+  Starts carry the latest prior observation.
+
+  Local instructions · estimated tokens                         Skills observed              Subagents observed
+  No local instruction files found for this agent.              None observed                padded-top
+                                                                                             camel-top
+                                                                                             scout
+
+
+〉
+
+  / commands · ! shell · @ files · ? help · controlling · work · v822 · ready · Approvals: Agent · ctrl+d detach
