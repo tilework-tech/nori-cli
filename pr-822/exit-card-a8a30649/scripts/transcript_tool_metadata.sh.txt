@@ -1,0 +1,16 @@
+ID=${1:?conversation id}
+F=$(find "${NORI_HOME:-$HOME/.nori/cli}/transcripts/by-project" -path "*/sessions/$ID.jsonl" 2>/dev/null | head -1); echo "file: ${F:-not found}"
+jq -c 'select(.type=="session_meta") | {agent, cli_version}' "$F"
+jq -sc '[.[] | select(.type=="session_event") | .. | objects | select(has("toolCallId") and has("sessionUpdate"))] as $u
+  | (reduce $u[] as $e ({}; .[$e.toolCallId] += [$e.rawInput // {} | .. | strings | select(length > 0)])) as $args
+  | (reduce $u[] as $e ({}; .[$e.toolCallId] //= ($e.kind // "other"))) as $kind
+  | $u | group_by(.toolCallId)[] | .[0].toolCallId as $id | ($args[$id] | unique | sort_by(-length)) as $a
+  | {call: $id, kind: $kind[$id], events: [.[] | {u: .sessionUpdate, status,
+      title: (if .title == null or $kind[$id] != "other" then null
+              else (reduce $a[] as $s (.title; split($s) | join("<arg>")))
+                | if (split(" ") | length) > 4 then "<\(split(" ") | length) words>" else . end end),
+      input_paths: (.rawInput | if type == "object" then [paths(scalars) | map(tostring) | join(".")] else null end),
+      subagent: (.rawInput | if type == "object" then (.subagent_type // .agent_type // .agentType) else null end),
+      output_keys: (.rawOutput | if type == "object" then keys else null end),
+      output_metadata_keys: (.rawOutput.metadata? | if type == "object" then keys else null end),
+      meta_keys: (._meta | if type == "object" then keys else null end)} | with_entries(select(.value != null))]}' "$F"
