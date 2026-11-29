@@ -986,12 +986,12 @@ fn proactive_turn_status_bounds_unowned_output_and_owned_prompt_broadcast_render
         .into_iter()
         .map(|lines| lines_to_single_string(&lines))
         .collect::<String>();
-    insta::assert_snapshot!(observer_history, @r"
-› what's the status here so far?
+    insta::assert_snapshot!(observer_history, @"
+    〉what's the status here so far?
 
 
-• No implementation work has started.
-");
+    • No implementation work has started.
+    ");
 
     let (mut initiator, mut initiator_rx, _op_rx) = make_chatwidget_manual();
     let initiator_generation = initiator.session_generation;
@@ -1033,7 +1033,7 @@ fn proactive_turn_status_bounds_unowned_output_and_owned_prompt_broadcast_render
         .map(|lines| lines_to_single_string(&lines))
         .collect::<String>();
     insta::assert_snapshot!(initiator_history, @r"
-› render this prompt once
+〉render this prompt once
 ");
 }
 
@@ -1222,18 +1222,18 @@ fn replayed_turns_render_as_separate_ordered_history() {
             1
         );
     }
-    insta::assert_snapshot!(message_cells.into_iter().cloned().collect::<String>(), @r"
-› First question
+    insta::assert_snapshot!(message_cells.into_iter().cloned().collect::<String>(), @"
+    〉First question
 
 
-• First answer
+    • First answer
 
 
-› Second question
+    〉Second question
 
 
-• Second answer
-");
+    • Second answer
+    ");
 }
 
 #[test]

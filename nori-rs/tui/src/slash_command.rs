@@ -85,7 +85,7 @@ impl SlashCommand {
             SlashCommand::Model => "choose what model and reasoning effort to use",
             SlashCommand::Config => "configure ACP agent settings (if exposed by the agent)",
             SlashCommand::Approvals => "set how this session asks for approval",
-            SlashCommand::Settings => "configure Nori CLI settings (theme, hotkeys, layout, …)",
+            SlashCommand::Settings => "configure nori CLI settings (theme, hotkeys, layout, …)",
             SlashCommand::Vim => "configure Vim mode and Enter key behavior",
             SlashCommand::Goal => "set or view the goal for a long-running task",
             SlashCommand::Mcp => "manage MCP server connections",
@@ -227,6 +227,18 @@ pub fn aliases_of(command: SlashCommand) -> impl Iterator<Item = &'static str> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn descriptions_use_the_lowercase_nori_cli_wordmark() {
+        for command in super::SlashCommand::iter() {
+            assert!(
+                !command.description().contains("Nori CLI"),
+                "/{} description: {}",
+                command.command(),
+                command.description()
+            );
+        }
+    }
+
     use super::*;
 
     #[test]

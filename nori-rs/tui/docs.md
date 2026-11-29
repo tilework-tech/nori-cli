@@ -197,8 +197,9 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   free rows settle it at once; an overlay only pauses it.
 - Only that startup card has the face. Cards written at `SessionStarted`
   (resume, agent switch, cloud) and `tui.animations = false` show the static
-  wordmark `〉nori CLI vX`; `/status` and the post-compaction header keep
-  `› Nori CLI vX`.
+  wordmark `〉nori CLI vX`, as do `/status` and the post-compaction header.
+  User messages in history echo the composer's `〉` (two cells, like the
+  `› ` it replaced); the green `›` stays the selection pointer in lists.
 - `ProgramStatusTracker` is a pure fold over one session's `SessionEvent`s.
   It settles a turn from the prompt's own response, matched by request ID.
   Every `ChatWidget`, parked ones included, folds its events, so a session

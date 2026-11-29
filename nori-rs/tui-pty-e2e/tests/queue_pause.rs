@@ -43,7 +43,6 @@ fn queued_rows(screen: &str) -> Vec<String> {
                 .map(|row| row.trim_end().to_string())
                 .or_else(|| {
                     line.strip_prefix("  › ")
-                        .filter(|row| !row.starts_with("Nori CLI"))
                         .map(|row| format!("> {}", row.trim_end()))
                 })
         })

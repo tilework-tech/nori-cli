@@ -522,13 +522,13 @@ wait_for_chat_prompt() {
   local session_name="$1"
   local timeout="${2:-90}"
 
-  if ! tmux_assert "›" "$timeout"; then
+  if ! tmux_assert "〉" "$timeout"; then
     log "Broker log tail:"
     tail -10 /tmp/nori-cloud-e2e-broker.log 2>/dev/null | head -10
     fail "TUI did not show prompt within ${timeout}s"
   fi
 
-  # The › character also appears in picker menus. Wait for the agent to
+  # The 〉 glyph also heads the welcome card. Wait for the agent to
   # fully connect by checking that no error appeared after a settle period.
   sleep 10
 
@@ -589,7 +589,7 @@ close_session() {
   # Wait for the process to fully terminate
   local elapsed=0
   while (( elapsed < 15 )); do
-    if ! tmux_capture | grep -qF "›"; then
+    if ! tmux_capture | grep -q "^〉"; then
       break
     fi
     sleep 1

@@ -629,7 +629,7 @@ fn test_stuck_tool_calls_dont_block_agent_message() {
 
     // The prompt indicator should return (turn is over)
     assert!(
-        contents.contains("›"),
+        tui_pty_e2e::has_composer_row(&contents),
         "Prompt indicator should be visible after turn completes. Screen contents:\n{contents}",
     );
 

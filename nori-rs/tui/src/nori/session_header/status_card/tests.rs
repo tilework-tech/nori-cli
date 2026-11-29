@@ -212,7 +212,7 @@ fn compact_block_uses_the_prompt_accent_and_plain_labels() {
         .with_display_mode(DisplayMode::Compact);
 
     let lines = cell.display_lines(80);
-    assert_eq!(lines[0].spans[0].content, "  › ");
+    assert_eq!(lines[0].spans[0].content, "  〉");
     assert_eq!(lines[0].spans[0].style.fg, Some(Color::Green));
 
     let system = lines
@@ -584,8 +584,12 @@ fn status_output_echoes_the_command_and_the_nori_heading() {
         "status output echoes the command, got:\n{rendered}"
     );
     assert!(
-        rendered.contains("› Nori CLI vtest"),
-        "status output carries the Nori heading, got:\n{rendered}"
+        rendered.contains("  〉nori CLI vtest"),
+        "status output carries the nori CLI wordmark, got:\n{rendered}"
+    );
+    assert!(
+        !rendered.contains('›') && !rendered.contains("Nori CLI"),
+        "status output must not use the old marker or uppercase wordmark, got:\n{rendered}"
     );
 }
 

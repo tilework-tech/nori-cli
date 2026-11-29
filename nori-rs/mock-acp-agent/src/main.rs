@@ -327,7 +327,10 @@ impl MockAgent {
                 .append(true)
                 .open(path)
                 .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
-            writeln!(file, "{}", serde_json::Value::String(text.to_string()))
+            // One write per line: tests poll this file, and a line written in
+            // pieces can be read half done.
+            let line = format!("{}\n", serde_json::Value::String(text.to_string()));
+            file.write_all(line.as_bytes())
                 .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
         }
         if let Some(prompt) = last_prompt_text_block(&arguments.prompt) {

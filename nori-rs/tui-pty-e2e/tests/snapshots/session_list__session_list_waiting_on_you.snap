@@ -2,7 +2,7 @@
 source: tui-pty-e2e/tests/session_list.rs
 expression: normalize_for_input_snapshot(session.screen_contents())
 ---
-› gamma question
+〉gamma question
 
 • alpha agent answer
 

@@ -124,9 +124,9 @@ impl Renderable for CustomModelInputView {
             .render(chunks[0], buf);
 
         let input_line = if self.input_buffer.is_empty() {
-            Line::from(vec!["› ".into(), "│".dim()])
+            Line::from(vec!["〉".into(), "│".dim()])
         } else {
-            Line::from(format!("› {}│", self.input_buffer))
+            Line::from(format!("〉{}│", self.input_buffer))
         };
         input_line.render(chunks[2], buf);
 

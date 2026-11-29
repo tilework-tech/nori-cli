@@ -8,7 +8,7 @@ expression: menu
   /model            not available on this host yet
   /config           not available on this host yet
   /approvals        watching · Alt+T to take control
-  /settings         configure Nori CLI settings (theme, hotkeys, layout, …)
+  /settings         configure nori CLI settings (theme, hotkeys, layout, …)
   /vim              configure Vim mode and Enter key behavior
   /goal             not available on this host yet
   /new              watching · Alt+T to take control

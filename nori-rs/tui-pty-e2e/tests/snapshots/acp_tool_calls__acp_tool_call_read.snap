@@ -5,7 +5,7 @@ expression: normalize_for_input_snapshot(session.settled_screen())
 • Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config
 to change)
 
-› Read test.txt
+〉Read test.txt
 
 • Test message 1Test message 2
 

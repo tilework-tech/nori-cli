@@ -373,7 +373,7 @@ async fn establish_connection(
                         )
                         .client_info(
                             acp::Implementation::new("nori", env!("CARGO_PKG_VERSION"))
-                                .title("Nori CLI"),
+                                .title("nori CLI"),
                         ),
                 );
                 let request_id = schema_request_id(request.id());

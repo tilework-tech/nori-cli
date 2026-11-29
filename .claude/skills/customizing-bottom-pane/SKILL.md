@@ -34,7 +34,7 @@ Out of the box the bottom pane is deliberately quiet:
 
 ```
                                                               [ Plan ]
-› Ask Nori to do anything
+〉Ask Nori to do anything
                                                 ⎇ branch · 44% / 272k
 ```
 

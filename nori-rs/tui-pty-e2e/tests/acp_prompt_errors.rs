@@ -87,7 +87,7 @@ fn test_acp_prompt_failure_shows_error_to_user() {
 /// Test that prompt errors don't leave the TUI in a broken state
 ///
 /// After a prompt error, the TUI should be responsive and ready for new input.
-/// The prompt indicator "›" should be visible after the error is processed.
+/// The composer's "〉" prompt row should be visible after the error is processed.
 #[test]
 fn test_acp_prompt_failure_tui_remains_responsive() {
     // Configure mock agent to fail on prompt
@@ -117,7 +117,7 @@ fn test_acp_prompt_failure_tui_remains_responsive() {
 
     // The prompt indicator should be visible (TUI is responsive)
     assert!(
-        contents.contains("›"),
+        tui_pty_e2e::has_composer_row(&contents),
         "TUI should show prompt indicator after error (ready for new input). Screen:\n{}",
         contents
     );

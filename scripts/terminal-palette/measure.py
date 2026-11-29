@@ -293,7 +293,7 @@ def probe(binary, path, mode, fixture_dir, fixture_class):
                  "cloud": b"CobaltArchive", "attach-remote": b"Sessions 2",
                  "attach": b"Sessions 2", "attach-id": b"CompleteReplayBeacon"}[path]
         term.until(lambda: ready in term.output or EARLY in term.output or
-                   (path in ("plain", "plain-pipe") and "›".encode() in term.output))
+                   (path in ("plain", "plain-pipe") and "〉".encode() in term.output))
         early()
         def see_first():
             if ready in term.output:

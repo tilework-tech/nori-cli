@@ -29,7 +29,7 @@ mod stdin_prompt;
 #[cfg(not(windows))]
 mod wsl_paths;
 
-/// Nori CLI
+/// nori CLI
 ///
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]

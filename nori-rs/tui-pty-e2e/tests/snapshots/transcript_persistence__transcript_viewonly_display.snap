@@ -4,11 +4,11 @@ expression: "tui_pty_e2e::normalize_for_input_snapshot(session.settled_screen())
 ---
 • Session from [TIMESTAMP] ([SESSION_ID]) transcript
 
-› UNIQUE_PROMPT_ALPHA_12345
+〉UNIQUE_PROMPT_ALPHA_12345
 
 • RESPONSE_ALPHA
 
-› UNIQUE_PROMPT_BETA_67890
+〉UNIQUE_PROMPT_BETA_67890
 
 • RESPONSE_BETA
 

@@ -46,7 +46,7 @@ fn a_refused_new_session_returns_the_held_input_without_sending_it() {
     tui.wait_for_text("new session unavailable", TIMEOUT)
         .unwrap();
     tui.wait_for(
-        |screen| screen.lines().any(|line| line.trim() == "› whoami"),
+        |screen| screen.lines().any(|line| line.trim() == "〉whoami"),
         TIMEOUT,
     )
     .unwrap();

@@ -98,7 +98,7 @@ impl HistoryCell for UserHistoryCell {
             return self.transcript_lines(width);
         };
         let style = user_message_style();
-        let mut line = Line::from(vec!["› ".bold().dim()]);
+        let mut line = Line::from(vec!["〉".bold().dim()]);
         line.spans.extend(spans);
         let mut lines = vec![Line::from("").style(style)];
         lines.extend(word_wrap_lines(
@@ -128,7 +128,7 @@ impl HistoryCell for UserHistoryCell {
         );
 
         lines.push(Line::from("").style(style));
-        lines.extend(prefix_lines(wrapped, "› ".bold().dim(), "  ".into()));
+        lines.extend(prefix_lines(wrapped, "〉".bold().dim(), "  ".into()));
         lines.push(Line::from("").style(style));
         lines
     }
@@ -646,5 +646,32 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join("\n")
         );
+    }
+
+    #[test]
+    fn user_prompt_echoes_the_composer_glyph_in_two_cells_at_every_width() {
+        use unicode_width::UnicodeWidthStr;
+
+        let cell = new_user_prompt("synthetic harbor question about the tide tables".to_string());
+        for width in [12u16, 40, 80] {
+            let lines: Vec<String> = cell
+                .display_lines(width)
+                .iter()
+                .map(Line::to_string)
+                .collect();
+            let first = lines
+                .iter()
+                .find(|l| !l.trim().is_empty())
+                .expect("prompt line");
+            assert!(first.starts_with("〉synthetic"), "width {width}: {lines:?}");
+            assert!(
+                lines.iter().all(|l| !l.contains('›')),
+                "width {width}: {lines:?}"
+            );
+            assert!(
+                lines.iter().all(|l| l.width() <= usize::from(width)),
+                "width {width}: {lines:?}"
+            );
+        }
     }
 }
