@@ -78,7 +78,7 @@ def terminal_sample(binary, args, cwd, env, *, composer):
         try:
             stream = bytearray()
             sent_input_at = None
-            marker = "›".encode() if composer else b"Sessions 0"
+            marker = "〉".encode() if composer else b"Sessions 0"
             while True:
                 left = start + TIMEOUT - time.monotonic()
                 if left <= 0 or not select.select([master], [], [], left)[0]:

@@ -1166,14 +1166,17 @@ pub fn normalize_for_snapshot(contents: String) -> String {
                 return "─".repeat(line.chars().count());
             }
 
-            // Version: "Nori CLI vX.Y.Z-prerelease" -> "Nori CLI v0.0.0"
-            // Only replace if it looks like a version (digit after "Nori CLI v")
-            let is_version = line
-                .find("Nori CLI v")
-                .and_then(|pos| line.chars().nth(pos + 10))
-                .is_some_and(|c| c.is_ascii_digit());
-            if is_version && let Some(result) = replace_after_marker(&line, "Nori CLI ", "v0.0.0") {
-                line = result;
+            // Version: "nori CLI vX.Y.Z-prerelease" -> "nori CLI v0.0.0", also for
+            // the legacy boxed "Nori CLI" header. Only replace if a digit
+            // follows the "v".
+            for marker in ["nori CLI ", "Nori CLI "] {
+                let is_version = line.split_once(marker).is_some_and(|(_, rest)| {
+                    rest.strip_prefix('v')
+                        .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+                });
+                if is_version && let Some(result) = replace_after_marker(&line, marker, "v0.0.0") {
+                    line = result;
+                }
             }
 
             // Active skillset names depend on the user's local environment.
@@ -1312,7 +1315,7 @@ pub fn normalize_for_input_snapshot(contents: String) -> String {
     // Strip startup header block if present (prevents flaky snapshots due to scroll timing)
     // The header can appear in two forms:
     // 1. Boxed header with "╭──" border
-    // 2. Plain text "Nori CLI"
+    // 2. Plain text "nori CLI" (or the legacy "Nori CLI")
     // The header ends with either:
     // - nori-skillsets init command (when nori-skillsets is not installed)
     // - bottom border "╰──" (when nori-skillsets is already installed)
@@ -1320,7 +1323,10 @@ pub fn normalize_for_input_snapshot(contents: String) -> String {
 
     // Detect if header is present (either boxed or plain text form)
     let has_header = lines.iter().any(|l| {
-        l.contains("╭──") || l.contains("Nori CLI") || l.contains("'npx nori-skillsets init'")
+        l.contains("╭──")
+            || l.contains("nori CLI")
+            || l.contains("Nori CLI")
+            || l.contains("'npx nori-skillsets init'")
     });
 
     let result = if has_header {
@@ -1625,6 +1631,18 @@ enhancements
         assert!(is_standalone_git_stats_line("  +10 -3  "));
         assert!(!is_standalone_git_stats_line("  ⎇ master · +5 -2"));
         assert!(!is_standalone_git_stats_line("  Approvals: Agent"));
+    }
+
+    #[test]
+    fn test_normalize_lowercase_wordmark_version() {
+        assert_eq!(
+            normalize_for_snapshot("  〉nori CLI v1.4.2-alpha.3".to_string()).trim_end(),
+            "  〉nori CLI v0.0.0"
+        );
+        assert_eq!(
+            normalize_for_snapshot("  〉nori CLI vintage".to_string()).trim_end(),
+            "  〉nori CLI vintage"
+        );
     }
 
     #[test]

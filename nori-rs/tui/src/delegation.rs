@@ -81,7 +81,7 @@ fn child_spans(delegation: &Delegation, name: String) -> Vec<Span<'static>> {
 /// header wrap instead.
 const MIN_CARD_NAME: usize = 8;
 
-/// The collapsed line a delivered result prompt reads as, after its `› `
+/// The collapsed line a delivered result prompt reads as, after its `〉`
 /// marker, in at most `width` cells when it can: ` · delivered to this
 /// session` gives way first, then the child's name is cut in the middle.
 /// `None` for text that is not a result prompt.

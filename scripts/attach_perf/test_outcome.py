@@ -25,15 +25,15 @@ class ClassifyTest(unittest.TestCase):
 
     def test_a_prompt_dropped_by_a_reconnect_fails(self):
         shown = screen(["• Connection restored. A previous request may have reached the host "
-                        "and was not retried"], "› ")
+                        "and was not retried"], "〉")
         self.assertEqual(classify(NoReply(shown), PROMPT), ("prompt_lost", True))
 
     def test_a_draft_still_in_the_composer_is_inconclusive(self):
-        shown = screen(["Synthetic reply 160."], f"› {PROMPT}")
+        shown = screen(["Synthetic reply 160."], f"〉{PROMPT}")
         self.assertEqual(classify(NoReply(shown), PROMPT), ("unsent_draft", False))
 
     def test_a_sent_prompt_without_an_answer_fails(self):
-        shown = screen([f"› {PROMPT}"], "› ")
+        shown = screen([f"〉{PROMPT}"], "〉")
         self.assertEqual(classify(NoReply(shown), PROMPT), ("no_reply", True))
 
     def test_a_history_past_the_journal_retention_is_labelled(self):

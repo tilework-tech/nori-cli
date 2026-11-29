@@ -27,7 +27,7 @@ import termios
 import time
 
 DRAFT = "§".encode()
-PROMPT = "›".encode()
+PROMPT = "〉".encode()
 
 
 def benchmark_module(path):

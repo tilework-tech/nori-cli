@@ -26,7 +26,7 @@ pub(super) fn exercise(session: &mut TuiSession) {
         .position(|line| {
             matches!(
                 line.trim(),
-                "› Focus on the north row" | "Focus on the north row"
+                "〉Focus on the north row" | "Focus on the north row"
             )
         })
         .expect("user correction in history");

@@ -76,14 +76,14 @@ fn test_elizacp_custom_agent_startup_and_response() {
     session.submit_input("Hello").unwrap();
 
     // Wait for the prompt to reappear after the response, indicating
-    // a complete exchange. The "›" prompt returns once the agent finishes.
+    // a complete exchange. The "〉" prompt returns once the agent finishes.
     // First wait for the user message to be sent (prompt disappears).
     session
         .wait_for(
             |screen| {
-                // After response completes, we should see the second prompt "›"
+                // After response completes, we should see the second prompt "〉"
                 // at the bottom AND the screen should not show spawn errors.
-                let has_prompt = screen.contains("›");
+                let has_prompt = tui_pty_e2e::has_composer_row(screen);
                 let no_error = !screen.contains("Failed to spawn")
                     && !screen.contains("ACP initialization failed");
                 // The response should have generated a Task summary in the footer

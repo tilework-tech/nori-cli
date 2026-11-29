@@ -4,7 +4,7 @@ expression: normalize_for_input_snapshot(screen)
 ---
 • Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
 
-› show me a table
+〉show me a table
 
 • Here is a table:
 

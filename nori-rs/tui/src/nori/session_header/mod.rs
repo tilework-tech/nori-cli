@@ -89,8 +89,8 @@ pub(crate) enum DisplayMode {
 pub(crate) struct NoriSessionHeaderCell {
     model: StatusViewModel,
     display_mode: DisplayMode,
-    /// The welcome header's face and wordmark. Other headers keep the plain
-    /// `› Nori CLI` title.
+    /// The welcome header's face and wordmark. Other headers show the still
+    /// `〉nori CLI` wordmark.
     face: Option<StartupFace>,
 }
 
@@ -126,8 +126,8 @@ impl HistoryCell for NoriSessionHeaderCell {
         let title = match &self.face {
             Some(face) => face.title_line(),
             None => Line::from(vec![
-                Span::from("  › ").green(),
-                Span::from("Nori CLI").bold(),
+                Span::from("  〉").green(),
+                Span::from("nori CLI").bold(),
                 Span::from(format!(" v{}", self.model.version)).dim(),
             ]),
         };

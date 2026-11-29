@@ -1,11 +1,10 @@
 ---
 source: tui-pty-e2e/tests/delegation.rs
-assertion_line: 191
 expression: normalize_for_input_snapshot(session.screen_contents())
 ---
 • Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
 
-› parent task identity
+〉parent task identity
 
 • parent final answer
 

@@ -854,7 +854,7 @@ fn test_cloud_mode_requires_handroll_binary() {
         .expect("error should tell the user to install Nori Sessions");
     let contents = session.screen_contents();
     assert!(
-        !contents.contains("›"),
+        !tui_pty_e2e::has_composer_row(&contents),
         "the TUI must not start when the handroll binary is missing, got: {contents}"
     );
 }

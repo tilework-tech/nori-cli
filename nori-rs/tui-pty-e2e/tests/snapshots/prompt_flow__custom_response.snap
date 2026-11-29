@@ -5,7 +5,7 @@ expression: normalize_for_input_snapshot(session.settled_screen())
 • Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config
 to change)
 
-› test prompt
+〉test prompt
 
 • This is a custom test response from the mock agent.
 

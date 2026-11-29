@@ -2,7 +2,7 @@
 source: tui/src/nori/session_header/status_card/tests.rs
 expression: "render(view, DisplayMode::Full)"
 ---
-  › Nori CLI v0.1.0
+  〉nori CLI v0.1.0
 
   Directory    /home/user/project
   Session ID   11111111-2222-3333-4444-555555555555

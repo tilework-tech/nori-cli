@@ -42,7 +42,7 @@ fn an_attached_terminal_runs_bang_commands_in_the_host_sessions_folder() {
                 screen.contains("Ran pwd")
                     && screen
                         .lines()
-                        .any(|line| line.contains(&folder) && !line.contains('›'))
+                        .any(|line| line.contains(&folder) && !line.starts_with('〉'))
             },
             TIMEOUT,
         )
