@@ -11,6 +11,8 @@ use ratatui::style::Stylize;
 use std::collections::HashMap;
 use std::collections::HashSet;
 
+mod generic_tool_name;
+
 /// Tracks statistics for a conversation session.
 #[derive(Debug, Default, Clone)]
 pub struct SessionStats {
@@ -28,6 +30,8 @@ pub struct SessionStats {
     /// until an agent reports usage for a turn.
     pub tokens: Option<TokenTotals>,
     recorded_client_tool_call_ids: HashSet<String>,
+    /// The title each unfinished generic tool call first carried.
+    first_generic_tool_titles: HashMap<String, String>,
 }
 
 /// Session token totals summed from the agent's per-turn usage reports.
@@ -80,15 +84,28 @@ impl SessionStats {
 
     /// Record an ACP tool snapshot for goodbye-card statistics.
     pub fn record_client_tool_snapshot(&mut self, snapshot: &crate::presentation::ToolSnapshot) {
-        let should_count_tool = matches!(
+        let finished = matches!(
             snapshot.phase,
             crate::presentation::ToolPhase::Completed | crate::presentation::ToolPhase::Failed
-        ) && self
-            .recorded_client_tool_call_ids
-            .insert(snapshot.call_id.clone());
+        );
+        if !finished
+            && is_generic_tool(&snapshot.kind)
+            && !self
+                .recorded_client_tool_call_ids
+                .contains(&snapshot.call_id)
+        {
+            self.first_generic_tool_titles
+                .entry(snapshot.call_id.clone())
+                .or_insert_with(|| snapshot.title.clone());
+        }
 
-        if should_count_tool {
-            self.record_tool_call(&client_tool_stats_name(snapshot));
+        if finished
+            && self
+                .recorded_client_tool_call_ids
+                .insert(snapshot.call_id.clone())
+        {
+            let first_title = self.first_generic_tool_titles.remove(&snapshot.call_id);
+            self.record_tool_call(&client_tool_stats_name(snapshot, first_title.as_deref()));
         }
 
         if let Ok(snapshot_value) = serde_json::to_value(snapshot) {
@@ -141,13 +158,25 @@ impl SessionStats {
     }
 }
 
-fn client_tool_stats_name(snapshot: &crate::presentation::ToolSnapshot) -> String {
+/// Whether a tool kind is ACP's generic `other`, whose calls are counted by
+/// title instead of by kind.
+fn is_generic_tool(kind: &crate::presentation::ToolKind) -> bool {
+    matches!(kind, crate::presentation::ToolKind::Other(other) if other.eq_ignore_ascii_case("other"))
+}
+
+fn client_tool_stats_name(
+    snapshot: &crate::presentation::ToolSnapshot,
+    first_title: Option<&str>,
+) -> String {
     let kind = crate::client_event_format::format_tool_kind(&snapshot.kind);
     match &snapshot.kind {
-        crate::presentation::ToolKind::Other(other)
-            if other.eq_ignore_ascii_case("other") && !snapshot.title.trim().is_empty() =>
-        {
-            snapshot.title.trim().to_string()
+        crate::presentation::ToolKind::Other(other) if other.eq_ignore_ascii_case("other") => {
+            generic_tool_name::counted_name(
+                &snapshot.title,
+                snapshot.raw_input.as_ref(),
+                first_title,
+            )
+            .unwrap_or_else(|| kind.to_string())
         }
         crate::presentation::ToolKind::Read
         | crate::presentation::ToolKind::Search
@@ -250,11 +279,19 @@ pub fn extract_skill_from_raw_input(raw_input: Option<&serde_json::Value>) -> Op
         .map(str::to_string)
 }
 
-/// Extract subagent type from a Task tool call's raw_input JSON.
+/// Extract the subagent type from a delegation tool call's raw_input JSON.
 ///
-/// The Task tool is invoked with `{"subagent_type": "agent-type", ...}`.
+/// Delegation tools take the type as a top-level argument, for example
+/// `{"subagent_type": "agent-type", ...}`. Type keys nested inside other
+/// arguments belong to that tool's own data, not to a subagent.
 pub fn extract_subagent_from_raw_input(raw_input: Option<&serde_json::Value>) -> Option<String> {
-    raw_input.and_then(extract_subagent_from_value)
+    let input = raw_input?.as_object()?;
+    ["subagent_type", "agentType", "agent_type"]
+        .iter()
+        .find_map(|key| input.get(*key)?.as_str())
+        .map(str::trim)
+        .filter(|subagent| !subagent.is_empty())
+        .map(str::to_string)
 }
 
 /// Extract skill name from a Read tool call's file path.
@@ -297,24 +334,6 @@ pub fn extract_skills_from_text(text: &str) -> Vec<String> {
     }
 
     skills
-}
-
-fn extract_subagent_from_value(value: &serde_json::Value) -> Option<String> {
-    match value {
-        serde_json::Value::Null
-        | serde_json::Value::Bool(_)
-        | serde_json::Value::Number(_)
-        | serde_json::Value::String(_) => None,
-        serde_json::Value::Array(values) => values.iter().find_map(extract_subagent_from_value),
-        serde_json::Value::Object(map) => {
-            for key in ["subagent_type", "agentType", "agent_type"] {
-                if let Some(value) = map.get(key).and_then(serde_json::Value::as_str) {
-                    return Some(value.to_string());
-                }
-            }
-            map.values().find_map(extract_subagent_from_value)
-        }
-    }
 }
 
 fn extract_skills_from_json(value: &serde_json::Value) -> Vec<String> {

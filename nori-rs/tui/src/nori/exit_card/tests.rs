@@ -145,11 +145,25 @@ fn a_session_with_only_an_id_shows_the_heading_and_id() {
     assert_eq!(
         text,
         vec![
-            "  › Nori CLI  session ended".to_string(),
+            "  〉nori CLI  session ended".to_string(),
             String::new(),
             "  Session      019a7c3e-5b21-7f4d-9e08-6c2a1d4b8f37".to_string(),
         ]
     );
+}
+
+#[test]
+fn the_prompt_glyph_is_left_out_when_the_terminal_cannot_fit_it_whole() {
+    let rows = |width| {
+        plain(&card(
+            ExitToolsFixture::None,
+            ExitFieldsFixture::NoSession,
+            width,
+        ))
+    };
+
+    assert_eq!(rows(2)[0], " n");
+    assert_eq!(rows(3)[0], "〉n");
 }
 
 #[test]
@@ -160,7 +174,7 @@ fn a_session_without_an_id_shows_only_the_heading() {
         80,
     ));
 
-    assert_eq!(text, vec!["  › Nori CLI  session ended".to_string()]);
+    assert_eq!(text, vec!["  〉nori CLI  session ended".to_string()]);
 }
 
 #[test]

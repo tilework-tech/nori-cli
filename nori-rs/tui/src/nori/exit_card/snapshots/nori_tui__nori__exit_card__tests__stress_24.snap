@@ -2,7 +2,7 @@
 source: tui/src/nori/exit_card/tests.rs
 expression: "framed.join(\"\\n\")"
 ---
-  › Nori CLI            |
+  〉nori CLI             |
     session ended       |
                         |
   Session               |
