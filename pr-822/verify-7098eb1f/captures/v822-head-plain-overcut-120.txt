@@ -1,0 +1,94 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.gWBsFG/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Weather Report (Other)
+  └ Tool: Weather Report {"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Weather Alert (Other)
+  └ Tool: Weather Alert {"level":"Alert"}
+    synthetic output
+
+• Tool [completed]: Weather Report (Other)
+  └ Tool: Weather Report {"format":"Report"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      3f5c7402-9a31-416d-b18b-caf9cd5f39c0
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        3  Weather
+
+nori resume 3f5c7402-9a31-416d-b18b-caf9cd5f39c0
+
+

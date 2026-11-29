@@ -1,0 +1,111 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.8kVfB9/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Docs Search rust (Other)
+  └ Tool: Docs Search rust {"query":"rust","numResults":5}
+    synthetic output
+
+• Tool [completed]: Docs Search tokio (Other)
+  └ Tool: Docs Search tokio {"query":"tokio","numResults":5}
+    synthetic output
+
+• Tool [completed]: Site Web Search (Other)
+  └ Tool: Site Web Search {"scope":"Web Search"}
+    synthetic output
+
+• Tool [completed]: Site Image Search (Other)
+  └ Tool: Site Image Search {"scope":"Image Search"}
+    synthetic output
+
+• Tool [completed]: Weather: Report (Other)
+  └ Tool: Weather: Report {"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Weather: Alert (Other)
+  └ Tool: Weather: Alert {"level":"Alert"}
+    synthetic output
+
+• Tool [completed]: Weather Report daily (Other)
+  └ Tool: Weather Report daily {"format":"Report","period":"daily"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      3dde2ba9-daed-4a3b-93e4-b446fb75ecbd
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        2  Docs Search   2  Weather
+               2  Site          1  Weather Report
+
+nori resume 3dde2ba9-daed-4a3b-93e4-b446fb75ecbd
+
+

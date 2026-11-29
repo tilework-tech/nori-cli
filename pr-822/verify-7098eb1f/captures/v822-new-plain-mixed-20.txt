@@ -1,0 +1,402 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       …rk
+  Agent        V822
+synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]:
+Parallel Web Search:
+synthetic widget
+pricing (Other)
+  └ Tool:
+Parallel Web
+Search: synthetic
+widget pricing
+{"query":"synthetic
+widget
+pricing","numResults
+":5}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web Search:
+Example Org roadmap
+2031 (Other)
+  └ Tool: Parallel
+Web Search: Example
+Org roadmap 2031
+{"query":"Example
+Org roadmap
+2031","numResults":5
+}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web
+Search: zeta library
+benchmarks (Other)
+  └ Tool: Parallel
+Web Search: zeta
+library benchmarks
+{"query":"zeta
+library
+benchmarks","numResu
+lts":5}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web Search:
+sample search tips
+(Other)
+  └ Tool: Parallel
+Web Search:
+sample search tips
+{"query":"sample
+search
+tips","numResults":5
+}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/0
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/0
+{"url":"https://docs
+.example.test/v822/0
+"}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/1
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/1
+{"url":"https://docs
+.example.test/v822/1
+"}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/2
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/2
+{"url":"https://docs
+.example.test/v822/2
+"}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/3
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/3
+{"url":"https://docs
+.example.test/v822/3
+"}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/4
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/4
+{"url":"https://docs
+.example.test/v822/4
+"}
+    synthetic output
+
+• Tool [completed]:
+https://docs.example
+.test/v822/5
+(fetch)
+  └ Tool:
+https://docs.example
+.test/v822/5
+{"url":"https://docs
+.example.test/v822/5
+"}
+    synthetic output
+
+• Ran printf v822
+  └ synthetic output
+
+• Tool [completed]:
+Synthetic task 0
+(think)
+  └ Tool:
+Synthetic task 0
+{"description":"Synt
+hetic task
+0","prompt":"synthet
+ic","subagent_type":
+"scout"}
+    synthetic output
+
+• Tool [completed]:
+Synthetic task 1
+(think)
+  └ Tool:
+Synthetic task 1
+{"description":"Synt
+hetic task
+1","prompt":"synthet
+ic","subagent_type":
+"drafter"}
+    synthetic output
+
+• Tool [completed]:
+Synthetic task 2
+(think)
+  └ Tool:
+Synthetic task 2
+{"description":"Synt
+hetic task
+2","prompt":"synthet
+ic","subagent_type":
+"scout"}
+    synthetic output
+
+• Tool [completed]:
+Synthetic task 3
+(think)
+  └ Tool:
+Synthetic task 3
+{"description":"Synt
+hetic task
+3","prompt":"synthet
+ic","subagent_type":
+"drafter"}
+    synthetic output
+
+• Tool [completed]:
+Synthetic task 4
+(think)
+  └ Tool:
+Synthetic task 4
+{"description":"Synt
+hetic task
+4","prompt":"synthet
+ic","subagent_type":
+"scout"}
+    synthetic output
+
+• Tool [completed]:
+ticket_lookup
+(Other)
+  └ Tool:
+ticket_lookup
+{"filter":
+{"agent_type":"neste
+d-
+false","state":"open
+"},"rows":
+[{"agentType":"neste
+d-false-array"}]}
+    synthetic output
+
+• Tool [completed]:
+Weather Report
+(Other)
+  └ Tool:
+Weather Report
+{"format":"Report"}
+    synthetic output
+
+• Tool [completed]:
+Weather Alert
+(Other)
+  └ Tool:
+Weather Alert
+{"level":"Alert"}
+    synthetic output
+
+• Tool [completed]:
+Weather Report
+(Other)
+  └ Tool:
+Weather Report
+{"format":"Report"}
+    synthetic output
+
+• Tool [completed]:
+Lookup: alpha
+(Other)
+  └ Tool: Lookup:
+alpha {"q":"alpha"}
+    synthetic output
+
+• Tool
+[completed]: Lookup
+"beta" (Other)
+  └ Tool: Lookup
+"beta" {"q":"beta"}
+    synthetic output
+
+• Tool [completed]:
+Lookup (gamma)
+(Other)
+  └ Tool:
+Lookup (gamma)
+{"q":"gamma"}
+    synthetic output
+
+• Tool [completed]:
+Lookup [delta]
+(Other)
+  └ Tool:
+Lookup [delta]
+{"q":"delta"}
+    synthetic output
+
+• Tool [completed]:
+Lookup = epsilon
+(Other)
+  └ Tool:
+Lookup = epsilon
+{"q":"epsilon"}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web Search
+bare form one
+(Other)
+  └ Tool: Parallel
+Web Search
+bare form one
+{"query":"bare form
+one","numResults":5}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web Search
+bare form two
+(Other)
+  └ Tool: Parallel
+Web Search
+bare form two
+{"query":"bare form
+two","numResults":5}
+    synthetic output
+
+• Tool [completed]:
+Parallel Web Search
+third bare query
+(Other)
+  └ Tool: Parallel
+Web Search
+third bare query
+{"query":"third bare
+query","numResults":
+5}
+    synthetic output
+
+─ Worked for 0s ────
+
+• V822 scenario
+  finished.
+
+  〉nori CLI
+    session ended
+
+  Session
+    a75dbfcd-ed38-
+    42df-980c-
+    d8093cdc9c66
+    Agent  V822
+           synthetic
+           agent
+  Messages
+    1 prompt
+    1 reply
+  Tools
+    7  Parallel Web
+       Search
+    6  fetch
+    5  Lookup
+    5  think
+    2  Weather
+       Report
+    1  Weather Alert
+    1  execute
+    1  ticket_lookup
+  Subagents
+    scout
+    drafter
+
+nori resume a75dbfcd
+-ed38-42df-980c-d809
+3cdc9c66
+

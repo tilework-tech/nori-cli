@@ -1,0 +1,111 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.CZEWRA/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Alpha Lookup: one (Other)
+  └ Tool: Alpha Lookup: one {"q":"one"}
+    synthetic output
+
+• Tool [completed]: Beta Lookup: two (Other)
+  └ Tool: Beta Lookup: two {"q":"two"}
+    synthetic output
+
+• Tool [completed]: Web Search: three (Other)
+  └ Tool: Web Search: three {"query":"three"}
+    synthetic output
+
+• Tool [completed]: Web Search Pro: four (Other)
+  └ Tool: Web Search Pro: four {"query":"four"}
+    synthetic output
+
+• Tool [completed]: Search: five (Other)
+  └ Tool: Search: five {"query":"five"}
+    synthetic output
+
+• Tool [completed]: Search Docs: six (Other)
+  └ Tool: Search Docs: six {"query":"six"}
+    synthetic output
+
+• Tool [completed]: Search Docs: seven (Other)
+  └ Tool: Search Docs: seven {"query":"seven"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      a59a9b43-a370-41a2-a95c-371798ff1369
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        2  Search Docs    1  Beta Lookup   1  Web Search
+               1  Alpha Lookup   1  Search        1  Web Search Pro
+
+nori resume a59a9b43-a370-41a2-a95c-371798ff1369
+
+

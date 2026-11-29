@@ -1,0 +1,24 @@
+diff --git a/nori-rs/tui/src/chatwidget/tests/exit_stats.rs b/nori-rs/tui/src/chatwidget/tests/exit_stats.rs
+index 1fe6b441a..347889b1d 100644
+--- a/nori-rs/tui/src/chatwidget/tests/exit_stats.rs
++++ b/nori-rs/tui/src/chatwidget/tests/exit_stats.rs
+@@ -464,3 +464,19 @@ fn a_one_word_argument_that_ends_the_tool_name_does_not_cut_it() {
+         ])
+     );
+ }
++
++#[test]
++fn a_multi_word_argument_that_ends_the_tool_name_does_not_cut_it() {
++    let (mut chat, _rx, _op_rx) = make_chatwidget_manual();
++    for (id, title, input) in [
++        ("s-1", "Site Web Search", serde_json::json!({ "scope": "Web Search" })),
++        ("s-2", "Site Image Search", serde_json::json!({ "scope": "Image Search" })),
++    ] {
++        send(&mut chat, finished(id, title, acp::ToolKind::Other, input));
++    }
++
++    assert_eq!(
++        chat.session_stats.tool_calls,
++        counts(&[("Site Web Search", 1), ("Site Image Search", 1)])
++    );
++}

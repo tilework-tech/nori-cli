@@ -1,0 +1,54 @@
+# Usage: bash run_attach.sh.txt <nori-binary> <label> <live|replay> <scenario> <width>
+# nori attach prints no goodbye card (a joined client ends no session), so this
+# reads the same SessionStats through /context, which lists subagents.
+# live:   attach to a fresh host session, then prompt from the attached client.
+# replay: start the session with `host new --prompt`, let it finish, then attach
+#         so the client only sees the host's replay of the session.
+set -u
+BIN=$1 LABEL=$2 HOW=$3 SCEN=$4 WIDTH=$5
+S=/home/sprite/org/workspace/.claude/skills/tui-puppeteering-with-tmux
+HERE=$(cd "$(dirname "$0")" && pwd)
+OUT=$HERE/../captures; mkdir -p "$OUT"
+H=$(mktemp -d /tmp/v822home.XXXXXX)
+cat > "$H/config.toml" <<TOML
+agent = "v822"
+
+[[agents]]
+name = "V822 synthetic agent"
+slug = "v822"
+
+[agents.distribution.local]
+command = "/usr/bin/python3"
+args = ["-u", "$HERE/verify_agent.py"]
+TOML
+mkdir -p "$H/work"
+NAME=v822-$LABEL-attach-$HOW-$SCEN-$WIDTH
+export V822_SCENARIO=$SCEN NORI_HOME=$H CODEX_HOME=$H
+(cd "$H/work" && "$BIN" --agent v822 host >/dev/null 2>&1)
+if [ "$HOW" = replay ]; then
+  SID=$(cd "$H/work" && "$BIN" --agent v822 host new --prompt "run v822")
+  sleep 6
+else
+  SID=$(cd "$H/work" && "$BIN" --agent v822 host new)
+  sleep 2
+fi
+$S/tui-stop "$NAME" >/dev/null 2>&1 || true
+$S/tui-start "$NAME" "cd $H/work && env V822_SCENARIO=$SCEN NORI_HOME=$H CODEX_HOME=$H $BIN --agent v822 attach $SID; sleep 600" >/dev/null
+$S/tmux-isolated resize-window -t "$NAME" -x "$WIDTH" -y 70 >/dev/null 2>&1 || true
+$S/tui-assert "$NAME" "〉" 25 >/dev/null || echo "no prompt"
+if [ "$HOW" = live ]; then
+  sleep 1
+  $S/tui-send "$NAME" "run v822"; sleep 0.6
+  $S/tui-send "$NAME" --keys Enter
+fi
+$S/tui-assert "$NAME" "V822 scenario finished." 30 >/dev/null || echo "no finish"
+sleep 1.5
+$S/tui-send "$NAME" "/context"; sleep 0.8
+$S/tui-send "$NAME" --keys Enter
+sleep 3
+$S/tmux-isolated capture-pane -p -t "$NAME" -S -600 > "$OUT/$NAME.txt"
+$S/tmux-isolated capture-pane -p -e -t "$NAME" > "$OUT/$NAME.ansi"
+$S/tui-stop "$NAME" >/dev/null 2>&1 || true
+"$BIN" host stop >/dev/null 2>&1 || true
+rm -rf "$H"
+echo "$OUT/$NAME.txt"

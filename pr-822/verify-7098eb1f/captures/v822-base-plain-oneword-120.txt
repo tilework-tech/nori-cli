@@ -1,0 +1,103 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.oK0h0f/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Lookup: alpha (Other)
+  └ Tool: Lookup: alpha {"q":"alpha"}
+    synthetic output
+
+• Tool [completed]: Lookup "beta" (Other)
+  └ Tool: Lookup "beta" {"q":"beta"}
+    synthetic output
+
+• Tool [completed]: Lookup (gamma) (Other)
+  └ Tool: Lookup (gamma) {"q":"gamma"}
+    synthetic output
+
+• Tool [completed]: Lookup [delta] (Other)
+  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+• Tool [completed]: Lookup = epsilon (Other)
+  └ Tool: Lookup = epsilon {"q":"epsilon"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  › Nori CLI  session ended
+
+  Session      f2a5bbc8-41ad-47bd-bb90-6c9cf8fc5816
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        1  Lookup "beta"    1  Lookup = epsilon   1  Lookup: alpha
+               1  Lookup (gamma)   1  Lookup [delta]
+
+nori resume f2a5bbc8-41ad-47bd-bb90-6c9cf8fc5816
+
+

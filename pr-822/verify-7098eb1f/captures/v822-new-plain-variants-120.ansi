@@ -1,0 +1,120 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.KcWwei/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Parallel Web Search "quoted form" (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search "quoted form" {"query":"quoted form","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search “curly form” (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search “curly form” {"query":"curly form","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search (paren form) (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search (paren form) {"query":"paren form","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search bare form (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search bare form {"query":"bare form","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: Search web for search (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: Search web for search {"query":"Search web for search","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: Case Differs (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: Case Differs {"query":"case differs","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: truncated query that goes on… (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: truncated query that goes on… {"query":"truncated query that goes on and
+on","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search:   padded    (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search:   padded    {"query":"  padded  ","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search [bracket form] (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search [bracket form] {"query":"bracket form","numResults":5}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49mf89d34d3-1d18-442b-90ad-f863a3301c9e
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        7[0m[39m[49m  Parallel Web Search
+               [2m2[0m[39m[49m  websearch
+
+[32mnori resume f89d34d3-1d18-442b-90ad-f863a3301c9e
+
+

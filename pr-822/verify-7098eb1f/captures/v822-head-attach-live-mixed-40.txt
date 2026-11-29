@@ -1,0 +1,70 @@
+
+• Tool [completed]: Lookup [delta]
+(Other)
+  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+• Tool [completed]: Lookup = epsilon
+(Other)
+  └ Tool: Lookup = epsilon
+{"q":"epsilon"}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search
+bare form one (Other)
+  └ Tool: Parallel Web Search
+bare form one {"query":"bare form
+one","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search
+bare form two (Other)
+  └ Tool: Parallel Web Search
+bare form two {"query":"bare form
+two","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search
+third bare query (Other)
+  └ Tool: Parallel Web Search third
+bare query {"query":"third bare
+query","numResults":5}
+    synthetic output
+
+─ Worked for 0s ────────────────────────
+
+• V822 scenario finished.
+
+  Context
+  v822 · 1 user turn · /context
+
+  Not reported / unknown tokens
+  Waiting for context usage
+
+  Current turn  1 · ended
+  Turn tokens   unknown
+
+  Current · usage not reported
+
+  Turn checkpoints
+  T1 · unknown · not reported
+  Start unknown · End unknown
+  Starts carry the latest prior
+  observation.
+
+  Local instructions · estimated
+  tokens
+  No local instruction files found for
+  this agent.
+
+  Skills observed
+  None observed
+
+  Subagents observed
+  scout
+  drafter
+
+
+〉
+
+  controlling · work · v822 · ready · Ap

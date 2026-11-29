@@ -1,0 +1,79 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.LAQmEI/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      a1cb7abf-8084-4091-8e8a-ca91c86ee0d3
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+
+nori resume a1cb7abf-8084-4091-8e8a-ca91c86ee0d3
+
+

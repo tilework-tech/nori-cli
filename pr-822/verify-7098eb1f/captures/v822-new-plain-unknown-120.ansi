@@ -1,0 +1,110 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.VAfgnu/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: frobnicate (Other)
+[0;2m[39m[49m  └ Tool: frobnicate {"level":3}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:  (Other)
+[0;2m[39m[49m  └ Tool:  {"x":"y"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: only argument (Other)
+[0;2m[39m[49m  └ Tool: only argument {"q":"only argument"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Mystery Tool: abc (Other)
+[0;2m[39m[49m  └ Tool: Mystery Tool: abc {}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Mystery Tool: def (Other)
+[0;2m[39m[49m  └ Tool: Mystery Tool: def {}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Tool: synthetic-mcp/lookup (Other)
+[0;2m[39m[49m  └ Tool: Tool: synthetic-mcp/lookup {"server":"synthetic-mcp","tool":"lookup","arguments":{"id":"42"}}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49m1f0b7505-3f46-45ae-8898-00f464754273
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        2[0m[39m[49m  Other
+               [2m1[0m[39m[49m  Mystery Tool: abc
+               [2m1[0m[39m[49m  Mystery Tool: def
+               [2m1[0m[39m[49m  Tool: synthetic-mcp/lookup
+               [2m1[0m[39m[49m  frobnicate
+
+[32mnori resume 1f0b7505-3f46-45ae-8898-00f464754273
+
+

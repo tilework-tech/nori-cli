@@ -1,0 +1,111 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.CZEWRA/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Alpha Lookup: one (Other)
+[0;2m[39m[49m  └ Tool: Alpha Lookup: one {"q":"one"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Beta Lookup: two (Other)
+[0;2m[39m[49m  └ Tool: Beta Lookup: two {"q":"two"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Web Search: three (Other)
+[0;2m[39m[49m  └ Tool: Web Search: three {"query":"three"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Web Search Pro: four (Other)
+[0;2m[39m[49m  └ Tool: Web Search Pro: four {"query":"four"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Search: five (Other)
+[0;2m[39m[49m  └ Tool: Search: five {"query":"five"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Search Docs: six (Other)
+[0;2m[39m[49m  └ Tool: Search Docs: six {"query":"six"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Search Docs: seven (Other)
+[0;2m[39m[49m  └ Tool: Search Docs: seven {"query":"seven"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49ma59a9b43-a370-41a2-a95c-371798ff1369
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        2[0m[39m[49m  Search Docs    [2m1[0m[39m[49m  Beta Lookup   [2m1[0m[39m[49m  Web Search
+               [2m1[0m[39m[49m  Alpha Lookup   [2m1[0m[39m[49m  Search        [2m1[0m[39m[49m  Web Search Pro
+
+[32mnori resume a59a9b43-a370-41a2-a95c-371798ff1369
+
+

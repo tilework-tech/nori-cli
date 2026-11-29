@@ -1,0 +1,70 @@
+[2m  └ Tool: Tool: synthetic-mcp/delegate {"server":"synthetic-mcp","tool":"delegate","arguments":
+{"subagent_type":"wrapped-mcp"}}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: batch_tasks (Other)
+[0;2m[39m[49m  └ Tool: batch_tasks {"tasks":[{"subagent_type":"wrapped-batch"}]}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic json string (think)
+[0;2m[39m[49m  └ Tool: Synthetic json string {"input":"{\"subagent_type\": \"wrapped-string\"}"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic blank type (think)
+[0;2m[39m[49m  └ Tool: Synthetic blank type {"subagent_type":"   ","prompt":"x"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic top-level (think)
+[0;2m[39m[49m  └ Tool: Synthetic top-level {"agent_type":" padded-top "}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic camel (think)
+[0;2m[39m[49m  └ Tool: Synthetic camel {"agentType":"camel-top"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: issue_filter (Other)
+[0;2m[39m[49m  └ Tool: issue_filter {"filter":{"agent_type":"nested-false"}}
+    synthetic output[0m[39m[49m
+
+[2m•[0m[39m[49m [1mTool [completed]: Synthetic order (think)
+[0;2m[39m[49m  └ Tool: Synthetic order {"subagent_type":"scout"}
+    synthetic output[0m[39m[49m
+
+[2m•[0m[39m[49m [1mTool [completed]: Synthetic number (think)
+[0;2m[39m[49m  └ Tool: Synthetic number {"subagent_type":7}
+    synthetic output[0m[39m[49m
+
+[2m─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+[1m  Context[0m[39m[49m
+[38;5;8m  v822 · 1 user turn · /context
+[39m
+  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [1mNot reported[0m[38;5;8m[49m / unknown tokens
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [38;5;8mWaiting for context usage
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [38;5;8mCurrent turn  [39m1 · ended
+  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [38;5;8mTurn tokens   [39munknown
+  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [38;5;8m▨ Usage not reported
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m    [38;5;8mEach cell = 0.5% of the window
+[39m  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m
+  [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m [38;5;8m▨[39m
+
+  [38;5;8mCurrent · usage not reported[39m
+
+[1m  Turn checkpoints[0m[39m[49m
+[38;5;8m  Turn   Start             End             Change      Reading[39m
+  T1     unknown           unknown         unknown     not reported
+[38;5;8m  Starts carry the latest prior observation.[39m
+
+  [1mLocal instructions · estimated tokens[0m[39m[49m                         [1mSkills observed[0m[39m[49m              [1mSubagents observed
+[0m[39m[49m  [38;5;8mNo local instruction files found for this agent.[39m              [38;5;8mNone observed[39m                padded-top
+                                                                                             camel-top
+                                                                                             scout
+
+
+[1m〉[0m[39m[49m
+
+  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell · [0;1m[39m[49m@[0;2m[39m[49m files · [0;1m[39m[49m?[0;2m[39m[49m help · [0m[38;5;2m[49mcontrolling[2m[39m · work · v822 · ready · Approvals: Agent · ctrl+d detach

@@ -1,0 +1,285 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/…/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Parallel Web Search:
+synthetic widget pricing (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: synthetic
+widget pricing {"query":"synthetic
+widget pricing","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search:
+Example Org roadmap 2031 (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: Example
+Org roadmap 2031 {"query":"Example Org
+roadmap 2031","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search:
+zeta library benchmarks (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: zeta
+library benchmarks {"query":"zeta
+library benchmarks","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search:
+sample search tips (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: sample
+search tips {"query":"sample search
+tips","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/0 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/0
+{"url":"https://docs.example.test/v822/0
+"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/1 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/1
+{"url":"https://docs.example.test/v822/1
+"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/2 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/2
+{"url":"https://docs.example.test/v822/2
+"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/3 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/3
+{"url":"https://docs.example.test/v822/3
+"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/4 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/4
+{"url":"https://docs.example.test/v822/4
+"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]:
+https://docs.example.test/v822/5 (fetch)
+[0;2m[39m[49m  └ Tool:
+https://docs.example.test/v822/5
+{"url":"https://docs.example.test/v822/5
+"}
+    synthetic output
+
+[0;1m[38;5;2m[49m•[0m[39m[49m [1mRan[0m[39m[49m [1m[38;2;137;180;250mprintf[0m[38;2;205;214;244m[49m v822
+[2m[39m  └ synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic task
+0 (think)
+[0;2m[39m[49m  └ Tool: Synthetic task 0
+{"description":"Synthetic task
+0","prompt":"synthetic","subagent_type":
+"scout"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic task
+1 (think)
+[0;2m[39m[49m  └ Tool: Synthetic task 1
+{"description":"Synthetic task
+1","prompt":"synthetic","subagent_type":
+"drafter"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic task
+2 (think)
+[0;2m[39m[49m  └ Tool: Synthetic task 2
+{"description":"Synthetic task
+2","prompt":"synthetic","subagent_type":
+"scout"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic task
+3 (think)
+[0;2m[39m[49m  └ Tool: Synthetic task 3
+{"description":"Synthetic task
+3","prompt":"synthetic","subagent_type":
+"drafter"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic task
+4 (think)
+[0;2m[39m[49m  └ Tool: Synthetic task 4
+{"description":"Synthetic task
+4","prompt":"synthetic","subagent_type":
+"scout"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: ticket_lookup
+(Other)
+[0;2m[39m[49m  └ Tool: ticket_lookup
+{"filter":{"agent_type":"nested-
+false","state":"open"},"rows":
+[{"agentType":"nested-false-array"}]}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather Report
+(Other)
+[0;2m[39m[49m  └ Tool: Weather Report
+{"format":"Report"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather Alert
+(Other)
+[0;2m[39m[49m  └ Tool: Weather Alert
+{"level":"Alert"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather Report
+(Other)
+[0;2m[39m[49m  └ Tool: Weather Report
+{"format":"Report"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup: alpha
+(Other)
+[0;2m[39m[49m  └ Tool: Lookup: alpha {"q":"alpha"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup
+"beta" (Other)
+[0;2m[39m[49m  └ Tool: Lookup "beta" {"q":"beta"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup (gamma)
+(Other)
+[0;2m[39m[49m  └ Tool: Lookup (gamma) {"q":"gamma"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup [delta]
+(Other)
+[0;2m[39m[49m  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup = epsilon
+(Other)
+[0;2m[39m[49m  └ Tool: Lookup = epsilon
+{"q":"epsilon"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search
+bare form one (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search
+bare form one {"query":"bare form
+one","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search
+bare form two (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search
+bare form two {"query":"bare form
+two","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search
+third bare query (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search third
+bare query {"query":"third bare
+query","numResults":5}
+    synthetic output
+
+─ Worked for 0s ────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49mf5e8a5e9-b1f0-4b34-8514-
+               52c4122d8822
+               [2mAgent[0m[39m[49m  V822 synthetic
+                      agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        7[0m[39m[49m  Parallel Web Search
+               [2m6[0m[39m[49m  fetch
+               [2m5[0m[39m[49m  Lookup
+               [2m5[0m[39m[49m  think
+               [2m2[0m[39m[49m  Weather Report
+               [2m1[0m[39m[49m  Weather Alert
+               [2m1[0m[39m[49m  execute
+               [2m1[0m[39m[49m  ticket_lookup
+[2m  Subagents    [0m[39m[49mscout
+               drafter
+
+[32mnori resume f5e8a5e9-b1f0-4b34-8514-52c4
+122d8822
+

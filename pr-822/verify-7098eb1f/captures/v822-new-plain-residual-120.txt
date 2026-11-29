@@ -1,0 +1,111 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.fF912o/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Docs Search rust (Other)
+  └ Tool: Docs Search rust {"query":"rust","numResults":5}
+    synthetic output
+
+• Tool [completed]: Docs Search tokio (Other)
+  └ Tool: Docs Search tokio {"query":"tokio","numResults":5}
+    synthetic output
+
+• Tool [completed]: Site Web Search (Other)
+  └ Tool: Site Web Search {"scope":"Web Search"}
+    synthetic output
+
+• Tool [completed]: Site Image Search (Other)
+  └ Tool: Site Image Search {"scope":"Image Search"}
+    synthetic output
+
+• Tool [completed]: Weather: Report (Other)
+  └ Tool: Weather: Report {"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Weather: Alert (Other)
+  └ Tool: Weather: Alert {"level":"Alert"}
+    synthetic output
+
+• Tool [completed]: Weather Report daily (Other)
+  └ Tool: Weather Report daily {"format":"Report","period":"daily"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      f3a07346-5982-4a90-9eda-6130c3f87512
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        2  Site      2  websearch
+               2  Weather   1  Weather Report daily
+
+nori resume f3a07346-5982-4a90-9eda-6130c3f87512
+
+

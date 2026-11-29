@@ -1,0 +1,14 @@
+# Usage: bash matrix.sh.txt <label...>   labels: new (7098eb1f), head (a8a30649), base (main 0f03b2ff)
+# Binaries: $HOME/tgt-822-<label>/debug/nori, each built in its own CARGO_TARGET_DIR.
+cd "$(dirname "$0")"
+for r in "$@"; do B=$HOME/tgt-822-$r/debug/nori
+  for s in mixed residual overcut oneword bare; do bash run_case.sh.txt $B $r plain $s 120; done
+  for w in 80 40 20; do bash run_case.sh.txt $B $r plain mixed $w; done
+  for h in live replay; do bash run_attach.sh.txt $B $r $h mixed 120; done
+  bash run_attach.sh.txt $B $r live mixed 40
+  if [ "$r" = new ]; then
+    for s in core repeated unknown prefixes variants replay replayout wrapped; do bash run_case.sh.txt $B $r plain $s 120; done
+    for h in live replay; do bash run_attach.sh.txt $B $r $h wrapped 120; done
+  fi
+done
+echo MATRIX DONE

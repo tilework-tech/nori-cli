@@ -1,0 +1,70 @@
+• Tool [completed]: Weather Report (Other)
+  └ Tool: Weather Report {"format":"Report"}
+    synthetic output
+
+• Tool [completed]: Lookup: alpha (Other)
+  └ Tool: Lookup: alpha {"q":"alpha"}
+    synthetic output
+
+• Tool [completed]: Lookup "beta" (Other)
+  └ Tool: Lookup "beta" {"q":"beta"}
+    synthetic output
+
+• Tool [completed]: Lookup (gamma) (Other)
+  └ Tool: Lookup (gamma) {"q":"gamma"}
+    synthetic output
+
+• Tool [completed]: Lookup [delta] (Other)
+  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+• Tool [completed]: Lookup = epsilon (Other)
+  └ Tool: Lookup = epsilon {"q":"epsilon"}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search bare form one (Other)
+  └ Tool: Parallel Web Search bare form one {"query":"bare form one","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search bare form two (Other)
+  └ Tool: Parallel Web Search bare form two {"query":"bare form two","numResults":5}
+    synthetic output
+
+• Tool [completed]: Parallel Web Search third bare query (Other)
+  └ Tool: Parallel Web Search third bare query {"query":"third bare query","numResults":5}
+    synthetic output
+
+─ Worked for 1s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  Context
+  v822 · 1 user turn · /context
+
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Not reported / unknown tokens
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Waiting for context usage
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Current turn  1 · ended
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Turn tokens   unknown
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    ▨ Usage not reported
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨    Each cell = 0.5% of the window
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+  ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨ ▨
+
+  Current · usage not reported
+
+  Turn checkpoints
+  Turn   Start             End             Change      Reading
+  T1     unknown           unknown         unknown     not reported
+  Starts carry the latest prior observation.
+
+  Local instructions · estimated tokens                         Skills observed              Subagents observed
+  No local instruction files found for this agent.              None observed                scout
+                                                                                             drafter
+                                                                                             nested-false
+
+
+〉
+
+  / commands · ! shell · @ files · ? help · controlling · work · v822 · ready · Approvals: Agent · ctrl+d detach

@@ -1,0 +1,102 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.nv5BGq/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Lookup: alpha (Other)
+[0;2m[39m[49m  └ Tool: Lookup: alpha {"q":"alpha"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup "beta" (Other)
+[0;2m[39m[49m  └ Tool: Lookup "beta" {"q":"beta"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup (gamma) (Other)
+[0;2m[39m[49m  └ Tool: Lookup (gamma) {"q":"gamma"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup [delta] (Other)
+[0;2m[39m[49m  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Lookup = epsilon (Other)
+[0;2m[39m[49m  └ Tool: Lookup = epsilon {"q":"epsilon"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49m5cfa993f-b804-4be5-9fa8-2590244d2759
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        5[0m[39m[49m  Lookup
+
+[32mnori resume 5cfa993f-b804-4be5-9fa8-2590244d2759
+
+

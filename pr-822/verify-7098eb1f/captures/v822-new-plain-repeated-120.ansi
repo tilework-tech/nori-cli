@@ -1,0 +1,116 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.KpQq4b/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Parallel Web Search: repeat once (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: repeat once (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+[0;1m[38;5;1m[49m•[0m[39m[49m [1mTool [failed]: Parallel Web Search: repeat once (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: repeat once {"query":"repeat once","numResults":5}
+    synthetic output
+
+[0;1m[38;5;1m[49m•[0m[39m[49m [1mTool [failed]: Parallel Web Search: renamed after completion (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: renamed after completion {"query":"repeat once","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: split update (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: split update {"query":"split update"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: early finish (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search: early finish (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: early finish {"query":"early finish"}
+    synthetic output
+
+[0;1m[38;5;1m[49m•[0m[39m[49m [1mTool [failed]: Parallel Web Search: failure path (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search: failure path {"query":"failure path"}
+    synthetic output
+
+[0m[39m[49m• [1mTool [pending]: websearch (Other)
+[0;2m[39m[49m  └ Tool: websearch {"query":"never finished"}
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49m32144a0a-f218-4df6-aee0-64d3474a5e24
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        4[0m[39m[49m  Parallel Web Search
+
+[32mnori resume 32144a0a-f218-4df6-aee0-64d3474a5e24
+
+

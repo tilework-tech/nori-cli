@@ -1,0 +1,94 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.PtnK7n/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Parallel Web Search bare form one (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search bare form one {"query":"bare form one","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search bare form two (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search bare form two {"query":"bare form two","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Parallel Web Search third bare query (Other)
+[0;2m[39m[49m  └ Tool: Parallel Web Search third bare query {"query":"third bare query","numResults":5}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49mcb9b1c6b-5a15-421d-aa49-1294c0950176
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        3[0m[39m[49m  Parallel Web Search
+
+[32mnori resume cb9b1c6b-5a15-421d-aa49-1294c0950176
+
+

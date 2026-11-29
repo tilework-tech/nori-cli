@@ -1,0 +1,102 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/v822home.XPSNi6/work
+  Agent        V822 synthetic agent
+
+
+› run v822
+
+
+• Tool [completed]: Lookup: alpha (Other)
+  └ Tool: Lookup: alpha {"q":"alpha"}
+    synthetic output
+
+• Tool [completed]: Lookup "beta" (Other)
+  └ Tool: Lookup "beta" {"q":"beta"}
+    synthetic output
+
+• Tool [completed]: Lookup (gamma) (Other)
+  └ Tool: Lookup (gamma) {"q":"gamma"}
+    synthetic output
+
+• Tool [completed]: Lookup [delta] (Other)
+  └ Tool: Lookup [delta] {"q":"delta"}
+    synthetic output
+
+• Tool [completed]: Lookup = epsilon (Other)
+  └ Tool: Lookup = epsilon {"q":"epsilon"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• V822 scenario finished.
+
+  〉nori CLI  session ended
+
+  Session      ec6520af-0a52-44b5-9405-7ce5fa93de33
+               Agent  V822 synthetic agent
+  Messages     1 prompt · 1 reply
+  Tools        5  Lookup
+
+nori resume ec6520af-0a52-44b5-9405-7ce5fa93de33
+
+

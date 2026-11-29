@@ -1,0 +1,112 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.EC7Gx4/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Docs Search rust (Other)
+[0;2m[39m[49m  └ Tool: Docs Search rust {"query":"rust","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Docs Search tokio (Other)
+[0;2m[39m[49m  └ Tool: Docs Search tokio {"query":"tokio","numResults":5}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Site Web Search (Other)
+[0;2m[39m[49m  └ Tool: Site Web Search {"scope":"Web Search"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Site Image Search (Other)
+[0;2m[39m[49m  └ Tool: Site Image Search {"scope":"Image Search"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather: Report (Other)
+[0;2m[39m[49m  └ Tool: Weather: Report {"format":"Report"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather: Alert (Other)
+[0;2m[39m[49m  └ Tool: Weather: Alert {"level":"Alert"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Weather Report daily (Other)
+[0;2m[39m[49m  └ Tool: Weather Report daily {"format":"Report","period":"daily"}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m› [1m[39mNori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49ma6da45f4-82e9-4738-8039-1e2a2c41a424
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        1[0m[39m[49m  Docs Search rust    [2m1[0m[39m[49m  Site Web Search        [2m1[0m[39m[49m  Weather: Report
+               [2m1[0m[39m[49m  Docs Search tokio   [2m1[0m[39m[49m  Weather Report daily
+               [2m1[0m[39m[49m  Site Image Search   [2m1[0m[39m[49m  Weather: Alert
+
+[32mnori resume a6da45f4-82e9-4738-8039-1e2a2c41a424
+
+

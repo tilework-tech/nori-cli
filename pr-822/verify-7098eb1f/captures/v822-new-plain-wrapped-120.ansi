@@ -1,0 +1,123 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/v822home.6IsJiv/work
+[2m  Agent        [0m[39m[49mV822 synthetic agent
+
+
+[1;2m› [0m[39m[49mrun v822
+
+
+[2m•[0m[39m[49m [1mTool [completed]: Tool: synthetic-mcp/delegate (Other)
+[0;2m[39m[49m  └ Tool: Tool: synthetic-mcp/delegate {"server":"synthetic-mcp","tool":"delegate","arguments":
+{"subagent_type":"wrapped-mcp"}}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: batch_tasks (Other)
+[0;2m[39m[49m  └ Tool: batch_tasks {"tasks":[{"subagent_type":"wrapped-batch"}]}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic json string (think)
+[0;2m[39m[49m  └ Tool: Synthetic json string {"input":"{\"subagent_type\": \"wrapped-string\"}"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic blank type (think)
+[0;2m[39m[49m  └ Tool: Synthetic blank type {"subagent_type":"   ","prompt":"x"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic top-level (think)
+[0;2m[39m[49m  └ Tool: Synthetic top-level {"agent_type":" padded-top "}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic camel (think)
+[0;2m[39m[49m  └ Tool: Synthetic camel {"agentType":"camel-top"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: issue_filter (Other)
+[0;2m[39m[49m  └ Tool: issue_filter {"filter":{"agent_type":"nested-false"}}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic order (think)
+[0;2m[39m[49m  └ Tool: Synthetic order {"subagent_type":"scout"}
+    synthetic output
+
+•[0m[39m[49m [1mTool [completed]: Synthetic number (think)
+[0;2m[39m[49m  └ Tool: Synthetic number {"subagent_type":7}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mV822 scenario finished.
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m  session ended
+
+  Session      [0m[39m[49m1bb10f6f-9a56-4a04-9646-ae56c9744aef
+               [2mAgent[0m[39m[49m  V822 synthetic agent
+[2m  Messages     [0m[39m[49m1[2m prompt · [0m[39m[49m1[2m reply
+  Tools        6[0m[39m[49m  think
+               [2m1[0m[39m[49m  Tool: synthetic-mcp/delegate
+               [2m1[0m[39m[49m  batch_tasks
+               [2m1[0m[39m[49m  issue_filter
+[2m  Subagents    [0m[39m[49mpadded-top[2m · [0m[39m[49mcamel-top[2m · [0m[39m[49mscout
+
+[32mnori resume 1bb10f6f-9a56-4a04-9646-ae56c9744aef
+
+
