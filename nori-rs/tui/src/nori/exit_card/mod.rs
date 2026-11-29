@@ -18,6 +18,9 @@
 //! - rows with nothing to show are left out;
 //! - every line fits the terminal width, so the terminal never soft-wraps
 //!   the card;
+//! - the heading is the composer's `〉` prompt glyph and the lowercase
+//!   `nori CLI` wordmark of the startup header. The glyph is two cells wide
+//!   and is left out when the terminal cannot fit it whole;
 //! - green marks the title, the agent name takes its agent's color, and
 //!   `NO_COLOR` terminals keep only bold and dim;
 //! - shading is an optional band blended from the terminal background. A
@@ -179,9 +182,9 @@ pub fn exit_card_lines(
 
 fn header_lines(width: usize) -> Vec<Line<'static>> {
     let inset = layout::inset_for(width);
-    let marker = "› ";
+    let marker = "〉";
     let items = vec![
-        vec![Span::from("Nori CLI").bold()],
+        vec![Span::from("nori CLI").bold()],
         vec![Span::from("session ended").dim()],
     ];
     let avail = width.saturating_sub(inset + marker.width()).max(1);

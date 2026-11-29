@@ -8,7 +8,7 @@ expression: normalize_for_input_snapshot(session.screen_contents())
 
 • Sure, I'll help you with that!
 
-  › Nori CLI  session ended
+  〉nori CLI  session ended
 
   Session      [SESSION_ID]                        
                Agent  Mock ACP

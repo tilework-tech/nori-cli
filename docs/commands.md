@@ -97,7 +97,20 @@ nori [OPTIONS] [PROMPT]
 Opens the TUI on a private host that lives as long as the process. On exit
 it leaves the exit card in scrollback: the session ID, title, and agent;
 message, tool, skill, and subagent counts; and the context, token totals, and
-cost the agent reported. When the session had activity, the last line of
+cost the agent reported. The card's heading is the `〉nori CLI` wordmark.
+
+The card counts each tool call once, when it finishes, by its ACP kind
+(`read`, `execute`, `fetch`). A call of the generic `other` kind counts by
+its title, cut where the call's own argument text begins, so four
+`Parallel Web Search: <query>` calls make one row of 4 with no query text.
+When the title holds none of the call's arguments, the call counts by the
+title it carried before it finished, cut the same way. A title made only of
+argument text counts as `Other`. A subagent counts once
+per type, from a `subagent_type`, `agentType`, or `agent_type` argument at the
+top level of the call's input, or from the agent's own transcript for Claude
+Code and Codex. The live tool output keeps the full titles.
+
+When the session had activity, the last line of
 output is the command to resume it, on its own so a triple-click selects it:
 
 ```text

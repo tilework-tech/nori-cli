@@ -163,6 +163,7 @@ mod context;
 mod context_host;
 mod delegation;
 mod exit_card;
+mod exit_stats;
 mod explore_details;
 mod goal_host;
 mod history_host;
