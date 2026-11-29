@@ -59,6 +59,11 @@ pub(super) fn counted_name(
 /// runs to the end of the title wins, so an argument that repeats a word of
 /// the tool's name does not shorten it. Otherwise the earliest argument that
 /// stands as whole words inside the title is cut.
+///
+/// Argument text may start after punctuation (`Search: q`, `Search "q"`). After
+/// plain spaces only, it must be more than one word, so a one-word argument
+/// that equals the last word of the name (`Weather Report` with `Report`) does
+/// not cut the name.
 fn cut(title: &str, arguments: &[&str]) -> Cut {
     let title = title.trim();
     let is_separator = |ch: char| ch.is_whitespace() || SEPARATORS.contains(&ch);
@@ -70,10 +75,22 @@ fn cut(title: &str, arguments: &[&str]) -> Cut {
                 .map(|(index, ch)| index + ch.len_utf8()),
         )
         .collect();
+    let after_punctuation = |start: usize| {
+        title[..start]
+            .chars()
+            .rev()
+            .take_while(|&ch| is_separator(ch))
+            .any(|ch| !ch.is_whitespace())
+    };
     let matched_rest = |start: usize| {
         arguments
             .iter()
-            .filter_map(move |argument| title[start..].strip_prefix(argument))
+            .filter(move |argument| {
+                start == 0
+                    || after_punctuation(start)
+                    || argument.split_whitespace().nth(1).is_some()
+            })
+            .filter_map(move |argument| title[start..].strip_prefix(*argument))
     };
     let tail = starts
         .iter()

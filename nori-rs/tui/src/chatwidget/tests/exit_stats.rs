@@ -426,3 +426,41 @@ fn failed_and_replayed_calls_count_under_the_same_name() {
         counts(&[("Parallel Web Search", 2)])
     );
 }
+
+#[test]
+fn a_one_word_argument_that_ends_the_tool_name_does_not_cut_it() {
+    let (mut chat, _rx, _op_rx) = make_chatwidget_manual();
+    for (id, title, input) in [
+        (
+            "w-1",
+            "Weather Report",
+            serde_json::json!({ "format": "Report" }),
+        ),
+        (
+            "w-2",
+            "Weather Report",
+            serde_json::json!({ "format": "Report" }),
+        ),
+        (
+            "w-3",
+            "Weather Alert",
+            serde_json::json!({ "level": "Alert" }),
+        ),
+        (
+            "w-4",
+            "Weather Lookup synthetic harbor town",
+            serde_json::json!({ "place": "synthetic harbor town" }),
+        ),
+    ] {
+        send(&mut chat, finished(id, title, acp::ToolKind::Other, input));
+    }
+
+    assert_eq!(
+        chat.session_stats.tool_calls,
+        counts(&[
+            ("Weather Report", 2),
+            ("Weather Alert", 1),
+            ("Weather Lookup", 1)
+        ])
+    );
+}
