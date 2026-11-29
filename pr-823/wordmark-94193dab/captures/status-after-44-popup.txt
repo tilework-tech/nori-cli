@@ -1,0 +1,50 @@
+    synthetic output
+
+• Tool [completed]:
+https://docs.example.test/page-5 (fetch)
+  └ Tool: https://docs.example.test/page-5
+{"url":"https://docs.example.test/page-5"}
+    synthetic output
+
+• Ran printf ok
+  └ synthetic output
+
+• Tool [completed]: Map the synthetic module
+(think)
+  └ Tool: Map the synthetic module
+{"description":"Map the synthetic
+module","prompt":"synthetic
+prompt","subagent_type":"explore"}
+    synthetic output
+
+• Tool [completed]: Draft the synthetic
+summary (think)
+  └ Tool: Draft the synthetic
+summary {"description":"Draft the
+synthetic summary","prompt":"synthetic
+prompt","subagent_type":"general"}
+    synthetic output
+
+• Tool [completed]: Map another synthetic
+module (think)
+  └ Tool: Map another synthetic
+module {"description":"Map another
+synthetic module","prompt":"synthetic
+prompt","subagent_type":"explore"}
+    synthetic output
+
+• Tool [completed]: issues_search (Other)
+  └ Tool: issues_search {"filter":
+{"agent_type":"synthetic-
+queue","state":"open"}}
+    synthetic output
+
+─ Worked for 0s ────────────────────────────
+
+• Synthetic research finished.
+
+
+/ settin
+
+  /settings  configure nori CLI settings
+             (theme, hotkeys, layout, …)

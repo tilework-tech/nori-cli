@@ -1,0 +1,42 @@
+# Usage: bash run_status.sh <nori-binary> <label> <width>
+# Drives the real binary against the synthetic ACP agent, sends one synthetic
+# prompt, then /status, and saves the pane (plain and ANSI).
+set -eu
+BIN=$1 LABEL=$2 WIDTH=${3:-100}
+S=/home/sprite/org/workspace/.claude/skills/tui-puppeteering-with-tmux
+HERE=$(cd "$(dirname "$0")" && pwd)
+OUT=$HERE/out; mkdir -p "$OUT"
+H=$(mktemp -d)
+cat > "$H/config.toml" <<TOML
+agent = "synthetic"
+
+[[agents]]
+name = "Synthetic agent"
+slug = "synthetic"
+
+[agents.distribution.local]
+command = "python3"
+args = ["-u", "$HERE/synthetic_acp_agent.py"]
+TOML
+NAME=status-$LABEL-$WIDTH
+$S/tui-stop "$NAME" >/dev/null 2>&1 || true
+mkdir -p "$H/work"
+$S/tui-start "$NAME" "cd $H/work && NORI_HOME=$H CODEX_HOME=$H $BIN --agent synthetic --skip-trust-directory; sleep 600"
+$S/tmux-isolated resize-window -t "$NAME" -x "$WIDTH" -y 50 || true
+$S/tui-assert "$NAME" "〉" 20
+sleep 2
+$S/tui-send "$NAME" "run the synthetic research"; sleep 0.5
+$S/tui-send "$NAME" --keys Enter
+$S/tui-assert "$NAME" "Synthetic research finished." 20
+sleep 1
+$S/tui-send "$NAME" "/settin"; sleep 1
+$S/tmux-isolated capture-pane -p -t "$NAME" > "$OUT/$NAME-popup.txt"; $S/tmux-isolated capture-pane -p -e -t "$NAME" > "$OUT/$NAME-popup.ansi"
+for _ in 1 2 3 4 5 6 7; do $S/tui-send "$NAME" --keys BSpace; done; sleep 0.5
+$S/tui-send "$NAME" "/status"; sleep 0.5
+$S/tui-send "$NAME" --keys Enter
+sleep 2
+$S/tmux-isolated capture-pane -p -t "$NAME" -S -200 > "$OUT/$NAME.txt"
+$S/tmux-isolated capture-pane -p -e -t "$NAME" -S -200 > "$OUT/$NAME.ansi"
+$S/tui-stop "$NAME" >/dev/null 2>&1 || true
+rm -rf "$H"
+echo "$OUT/$NAME.txt"
