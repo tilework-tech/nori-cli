@@ -129,12 +129,21 @@ package/
   vendor/<target-triple>/nori/nori    one native binary per target (mode 0755)
 ```
 
+`bin/nori.js` starts as a shell script. It runs itself with `node` when
+`node` is on `PATH`, else with `bun`. When neither is on `PATH`, it prints
+`nori: node or bun is required on PATH` and exits with code 127.
+
 `bin/nori.js` resolves `vendor/<target-triple>/nori/nori` for the running
 platform and runs it with the same arguments. It adds
 `vendor/<target-triple>/path/` to `PATH` when that folder exists. It sets
-`NORI_MANAGED_BY_BUN=1` when Bun installed the package and
-`NORI_MANAGED_BY_NPM=1` otherwise. It forwards `SIGINT`, `SIGTERM`, and
+`NORI_MANAGED_BY_BUN=1` when it runs under Bun or Bun installed the package,
+and `NORI_MANAGED_BY_NPM=1` otherwise. It forwards `SIGINT`, `SIGTERM`, and
 `SIGHUP` to the binary and exits with the binary's exit code or signal.
+
+The launcher tests run with `node --test bin/*.test.js` from `nori-cli/`. CI
+runs them on Linux and macOS with Node and Bun installed
+(`.github/workflows/npm-launcher.yml`). Prettier skips `bin/nori.js` because
+it would break the shell line at the top.
 
 ## Platform targets
 
