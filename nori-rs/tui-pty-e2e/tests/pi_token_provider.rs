@@ -60,7 +60,11 @@ fn picking_pi_prepares_its_native_server_and_completes_a_turn() {
     session
         .wait_for_text("synthetic-native-pi", TIMEOUT)
         .unwrap();
-    assert!(std::fs::read_to_string(marker).unwrap().contains("pi-acp"));
+    assert!(
+        std::fs::read_to_string(marker)
+            .unwrap()
+            .contains("--package=@openma/pi-acp@")
+    );
 }
 
 #[test]

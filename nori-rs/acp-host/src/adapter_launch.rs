@@ -3,7 +3,7 @@
 //!
 //! Precedence for one agent: `NORI_ACP_COMMAND_<SLUG>` env, then
 //! `[acp_adapters.<slug>] command`, then `[acp_adapters.<slug>] version`, then
-//! the built-in `@latest` package.
+//! the built-in package version.
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::PoisonError;

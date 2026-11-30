@@ -67,6 +67,11 @@ In the TUI, `/login` signs in to the current agent:
 - **Every other agent:** Nori shows the agent's own sign-in steps, for
   example "Run `claude` in another terminal and use /login".
 
+To run Pi on a Codex subscription, open Pi in a terminal, use `/login`, and
+choose OpenAI Codex. Start `nori --agent pi` with Pi using its own login,
+then choose an `openai-codex/` model in `/model`. Pi reads the subscription
+from its own credential store (normally `~/.pi/agent/auth.json`).
+
 `/logout` tells you to run the agent's own logout command.
 
 ### Use a token provider
@@ -252,7 +257,7 @@ missing, blank, or multi-line key fails the launch.
 | Agent | What Nori does |
 |---|---|
 | `codex` | Requires `openai-responses`. Sets `CODEX_CONFIG` to a provider `nori_binding` with the `base_url` and model, and `MODEL_PROVIDER=nori_binding`. Passes the key as `NORI_PROVIDER_API_KEY`. Removes `OPENAI_API_KEY`, `CODEX_API_KEY`, `DEFAULT_AUTH_REQUEST`, and `env_key` from the agent's environment. |
-| `pi` | Writes a private profile (`models.json`, `settings.json`) to a fresh folder under `$NORI_HOME/.pi-launches/` and sets `PI_CODING_AGENT_DIR` to it. Pi keeps its history in `$NORI_HOME/token-providers/<name>-pi-acp/sessions`. Passes the key in `env_key`. The model is `<name>/<model>`. |
+| `pi` | Writes a private profile (`models.json`, `settings.json`) to a fresh folder under `$NORI_HOME/.pi-launches/` and sets `PI_CODING_AGENT_DIR` to it. `PI_ACP_SESSION_DIR` points OpenMA at Pi's persistent history in `$NORI_HOME/token-providers/<name>-pi-acp/sessions`. Passes the key in `env_key`. The model is `<name>/<model>`. |
 | Any other agent | The launch fails: "this agent has no named token provider launch adapter". |
 
 When ACP wire recording is on, Nori redacts the key from the recording.

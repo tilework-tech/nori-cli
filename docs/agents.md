@@ -42,11 +42,11 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 | `opencode` | OpenCode | none | `opencode acp` | Native | none |
 | `cursor` | Cursor Agent | `cursor-agent` | `cursor-agent acp`, or `agent acp` when `cursor-agent` is not on `PATH` | Native | none |
 | `hermes` | Hermes Agent | `hermes-agent` | `hermes acp` | Native | none |
-| `pi` | Pi | `pi-acp` | `npx --yes --package=pi-acp@latest --package=@earendil-works/pi-coding-agent@latest pi-acp` | Adapter | `pi-acp` |
+| `pi` | Pi | `pi-acp` | `openma-pi-acp` via `npx` with OpenMA 0.1.9 and Pi 1.7.0 | Adapter | `@openma/pi-acp` |
 
-- **Pinned version.** A local launch pins no adapter version. Every npm
-  package runs at `@latest` unless `[acp_adapters.<id>] version` is set. A
-  managed host runs the adapter that its launch spec pins (see
+- **Pinned version.** Local launches use the versions in the table unless
+  `[acp_adapters.<id>] version` is set. A managed host executes the adapter
+  path and arguments in its launch spec (see
   `nori-monorepo: docs/specs/nori-cli/host-contract.md`, "Launch").
 - **Package runner.** `<runner>` is `bunx` or `npx --yes`:
   1. `NORI_MANAGED_BY_BUN` is set: `bunx`.
@@ -56,8 +56,14 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 - Grok Build and Pi always use `npx`. Grok needs npm's postinstall step,
   which `bunx` skips.
 - With a version pin, `npx` also gets `--prefer-offline`.
-- Pi's pin applies to `pi-acp` only. `@earendil-works/pi-coding-agent` always
-  runs at `@latest`.
+- Pi requires Node.js 22.19 or later. Nori supplies the Pi SDK alongside
+  OpenMA and selects it explicitly so the adapter loads it in-process.
+  To use another compatible Pi installation, set `PI_ACP_PI_PACKAGE_DIR` to
+  its package directory. To override OpenMA itself, set
+  `[acp_adapters.pi] version`. If you pinned the previous unscoped `pi-acp`
+  package (for example, `0.0.35`), remove that version to adopt the default
+  OpenMA release. To keep the old pair, set `command` under `[acp_adapters.pi]`
+  to `npx --yes --package=pi-acp@0.0.35 --package=@earendil-works/pi-coding-agent@1.6.0 pi-acp` in place of `version`.
 - When the runner has not cached the package, the TUI shows
   "Downloading `<package>`..." before the start.
 - Agents with no npm package must be on `PATH`. The start error names the
@@ -89,7 +95,7 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 - **Own transcripts** feed the token count in the TUI only.
 - **Installed check.** The agent picker marks an agent as installed when this
   binary is on `PATH`: `claude-agent-acp`, `codex-acp`, `agy`, `grok`,
-  `opencode`, `cursor-agent` or `agent`, `hermes`, `pi-acp`.
+  `opencode`, `cursor-agent` or `agent`, `hermes`, `openma-pi-acp`.
 
 ## Steering support
 
@@ -117,7 +123,7 @@ Changes how Nori starts one agent.
 | Key | Type | Default | Effect |
 |---|---|---|---|
 | `command` | string | unset | Replaces the whole launch command. Nori splits it like a shell. It must have at least one word and balanced quotes. |
-| `version` | string | unset | Replaces `latest` on the agent's npm package. Use an npm version, range, or dist-tag: letters, digits, and `. - + ^ ~ < > = * _`. No spaces. |
+| `version` | string | unset | Overrides the built-in version of the agent's npm package. Use an npm version, range, or dist-tag: letters, digits, and `. - + ^ ~ < > = * _`. No spaces. |
 
 - The table key is an agent ID or alias. When several keys resolve to the
   same agent, the exact ID wins, then the alphabetically first alias.
@@ -144,7 +150,7 @@ For one agent, the first match wins:
 1. `NORI_ACP_COMMAND_<ID>`
 2. `[acp_adapters.<id>] command`
 3. `[acp_adapters.<id>] version`, applied to the built-in package
-4. The built-in command, with `@latest`
+4. The built-in command and package versions from the table above
 
 ## Custom agents: `[[agents]]`
 

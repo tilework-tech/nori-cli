@@ -100,6 +100,11 @@ pub fn prepare_pi_profile(
         "PI_CODING_AGENT_DIR".to_string(),
         runtime.path().to_string_lossy().into_owned(),
     );
+    // OpenMA creates sessions through the SDK, which takes the directory explicitly.
+    config.env.insert(
+        "PI_ACP_SESSION_DIR".to_owned(),
+        history.to_string_lossy().into_owned(),
+    );
     config.launch.runtime_dir = Some(runtime.path().to_owned());
     config.owned_runtime = Some(std::sync::Arc::new(runtime));
     Ok(())

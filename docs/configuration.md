@@ -447,7 +447,7 @@ Unknown keys are errors. Behaviour: [agents.md](agents.md).
 | Key | Type | Default | Effect |
 |---|---|---|---|
 | `command` | string | unset | Command line that launches the adapter, split with shell rules. |
-| `version` | string | unset | Package version, range, or dist-tag instead of `latest` for `npx` or `bunx` launches. |
+| `version` | string | unset | Package version, range, or dist-tag overriding the built-in adapter version for `npx` or `bunx` launches. |
 
 ## Keys Nori writes
 

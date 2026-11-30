@@ -1,4 +1,4 @@
-"""Compare the installed pi-acp and Pi under local and fixture-managed Nori."""
+"""Compare the installed OpenMA Pi adapter under local and fixture-managed Nori."""
 import argparse
 import asyncio
 from hashlib import sha256
@@ -7,12 +7,10 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-PINNED = {"pi-acp": "0.0.35", "@earendil-works/pi-coding-agent": "1.6.0"}
-ARGS = []  # Upstream pi-acp starts its stdio server without arguments.
+PINNED = {"@openma/pi-acp": "0.1.9", "@earendil-works/pi-coding-agent": "1.7.0"}
 PREFIX = ["--record", "../staging/.accept/wrapper.json", "--"]
 PROMPT = "Read notes.txt, count its lines in a terminal, and report both."
 ANSWER = "Read token=orchid-42; ran synthetic terminal: 3."
@@ -159,7 +157,8 @@ def exited(identity, group=False):
     return False
 
 
-async def case(root, entry, mode, binary, bindir, base_url, endpoint_log):
+async def case(root: Path, entry: str, mode: str, binary: Path, bindir: Path,
+               base_url: str, endpoint_log: Path) -> str:
     working = root / f"{entry}-{mode}"
     cwd, staging = working / "workspace", working / "staging"
     cwd.mkdir(parents=True, mode=0o700)
@@ -185,29 +184,16 @@ async def case(root, entry, mode, binary, bindir, base_url, endpoint_log):
         "baseUrl": base_url, "api": "openai-completions",
         "apiKey": NATIVE_KEY if mode == "plain" else "$ACCEPT_LOOPBACK_KEY",
         "models": [{"id": "lab-small", "name": "Lab Small"}]}}})
-    adapter, pi = bindir / "pi-acp", bindir / "pi"
-    registered = staging / "registered pi"
-    override = runtime / "selected pi" if mode == "inner" else None
-    for shim, record in [(registered, "pi.json"), (override, "inner.json")]:
-        if shim is None:
-            continue
-        shim.write_text(f"""#!/bin/sh
-python3 -c 'import json,sys;json.dump(sys.argv[1:],open("../staging/.accept/{record}","w"))' "$@" || exit 68
-exec "$FIXTURE_PI" "$@"
-""")
-        shim.chmod(0o700)
+    adapter = bindir / "openma-pi-acp"
+    adapter_args = ["--pi-package-dir", str(bindir.parent / "@earendil-works/pi-coding-agent")]
     base = {"PATH": os.pathsep.join([str(bindir), str(Path(shutil.which("node")).parent), os.defpath]),
             "TERM": "dumb", "NORI_NO_ANALYTICS": "1", "PI_SKIP_VERSION_CHECK": "1", "PI_TELEMETRY": "0",
             "NODE_OPTIONS": "--require=" + json.dumps(str(HERE / "observe.cjs")),
             "FIXTURE_CAPTURE": str(capture), "FIXTURE_ADAPTER": str(adapter.resolve()),
-            "FIXTURE_PI": str(pi.resolve()),
             "ACCEPT_AMBIENT_KEY": AMBIENT}
     selected = {} if mode == "plain" else {"NORI_ACCEPT_VALUE": ACTIVE, "ACCEPT_LOOPBACK_KEY": KEY}
-    if override:
-        selected["PI_ACP_PI_COMMAND"] = str(override)
     if runtime:
         selected["PI_CODING_AGENT_DIR"] = str(runtime)
-    launch_env = {"PI_ACP_PI_COMMAND": str(registered), **selected}
     if mode == "wrapped":
         wrapper = (runtime if entry == "managed" else staging) / "run wrapper"
         wrapper.write_text("""#!/bin/sh
@@ -230,7 +216,7 @@ exec "$@"
         definition = ["[acp_proxy]", f"enabled = {'true' if entry == 'host' else 'false'}",
                       "[[agents]]", 'name = "Fixture Pi"', 'slug = "fixture-pi"',
                       "[agents.distribution.local]", f"command = {json.dumps(str(adapter))}",
-                      f"args = {json.dumps(ARGS)}"]
+                      f"args = {json.dumps(adapter_args)}"]
         if selected:
             definition += ['env_remove = ["ACCEPT_AMBIENT_KEY"]']
         if runtime:
@@ -238,13 +224,13 @@ exec "$@"
         if mode == "wrapped":
             definition += [f"wrapper = {json.dumps([str(wrapper), *PREFIX])}"]
         definition += ["[agents.distribution.local.env]"]
-        definition += [f"{k} = {json.dumps(v)}" for k, v in launch_env.items()]
+        definition += [f"{k} = {json.dumps(v)}" for k, v in selected.items()]
         (nori_dir / "config.toml").write_text("\n".join(definition))
         args = ["--agent", "fixture-pi", "exec", "--acp", "-C", str(cwd)]
     else:
-        pin = {"path": str(adapter), "version": PINNED["pi-acp"], "args": ARGS}
+        pin = {"path": str(adapter), "version": PINNED["@openma/pi-acp"], "args": adapter_args}
         spec = {"projectId": "lab", "runId": "synthetic", "agent": "pi", "cwd": str(cwd),
-                "home": str(home), "adapter": pin, "env": launch_env,
+                "home": str(home), "adapter": pin, "env": selected,
                 "envRemove": ["ACCEPT_AMBIENT_KEY"] if selected else [],
                 "additions": {"promptEcho": False, "clientMcp": False,
                               "statusEvents": False, "recording": False}}
@@ -276,44 +262,26 @@ exec "$@"
                 await proc.wait()
                 raise
         assert proc.returncode == 0, (entry, mode, proc.returncode)
-    rows = records(capture)
-    servers = [row for row in rows if row["role"] == "adapter"]
-    assert len(servers) == 1 and servers[0]["argv"] == ARGS, "registered argv changed"
+    [adapter_record] = records(capture)
+    assert adapter_record["argv"] == adapter_args, "registered adapter argv changed"
+    adapter_pid = adapter_record["pid"]
     for _ in range(40):
-        if sys.platform == "linux":
-            # pi-acp can exit before Node has reaped Pi. Adopted children have
-            # already stopped when waitpid returns their PID; do not signal them.
-            try:
-                while os.waitpid(-servers[0]["pid"], os.WNOHANG)[0] > 0:
-                    pass
-            except ChildProcessError:
-                pass
-        if exited(servers[0]["pid"], group=True) and all(exited(row["pid"]) for row in rows):
+        if exited(adapter_pid, group=True) and exited(adapter_pid):
             break
         await asyncio.sleep(0.05)
     else:
-        raise AssertionError("adapter process group or observed Pi child survived shutdown")
-    rpc = [row["argv"] for row in rows if row["role"] == "pi" and row["argv"][:2] == ["--mode", "rpc"]]
-    assert len(rpc) == 1 and "--" not in rpc[0], "unexpected Pi RPC command"
-    inner_args = rpc[0]
+        raise AssertionError("adapter process group survived shutdown")
     expected = {"ACCEPT_AMBIENT_KEY": digest(AMBIENT if mode == "plain" else None),
                 "NORI_ACCEPT_VALUE": digest(selected.get("NORI_ACCEPT_VALUE")),
                 "ACCEPT_LOOPBACK_KEY": digest(selected.get("ACCEPT_LOOPBACK_KEY"))}
-    for row in rows:
-        assert row["cwd"] == str(cwd) and row["home"] == str(home)
-        assert row["variables"] == expected, row["variables"]
-        assert row["runtime"] == (str(runtime) if runtime else None)
-        assert row["mode"] == (0o700 if runtime else None)
-        assert row["marker"] == digest(MARKER if runtime else None)
-        assert row["inner"] == launch_env["PI_ACP_PI_COMMAND"]
-    for record, should_exist in [("pi.json", mode != "inner"), ("inner.json", mode == "inner")]:
-        path = evidence / record
-        assert path.exists() == should_exist, f"unexpected inner executable for {mode}"
-        if should_exist:
-            assert json.loads(path.read_text()) == inner_args, "inner command changed Pi's argv"
+    assert adapter_record["cwd"] == str(cwd) and adapter_record["home"] == str(home)
+    assert adapter_record["variables"] == expected, adapter_record["variables"]
+    assert adapter_record["runtime"] == (str(runtime) if runtime else None)
+    assert adapter_record["mode"] == (0o700 if runtime else None)
+    assert adapter_record["marker"] == digest(MARKER if runtime else None)
     if mode == "wrapped":
         assert json.loads(wrap_capture.read_text()) == {
-            "argv": [*PREFIX, str(adapter), *ARGS], "variables": expected}
+            "argv": [*PREFIX, str(adapter), *adapter_args], "variables": expected}
     else:
         assert not wrap_capture.exists()
     chats = [row for row in records(endpoint_log)[start:] if row["path"].endswith("/chat/completions")]
@@ -321,10 +289,9 @@ exec "$@"
     key = KEY if selected else NATIVE_KEY
     assert all(row["authorizationFingerprint"] == digest("Bearer " + key) and
                row["model"] == "lab-small" for row in chats)
-    summary = {"argv": servers[0]["argv"], "variables": servers[0]["variables"],
-               "runtimeMode": servers[0]["mode"], "marker": servers[0]["marker"],
-               "innerOverride": mode == "inner", "innerArgs": inner_args,
-               "wrapperArgs": [*PREFIX, "<adapter>", *ARGS] if mode == "wrapped" else None}
+    summary = {"argv": adapter_record["argv"], "variables": adapter_record["variables"],
+               "runtimeMode": adapter_record["mode"], "marker": adapter_record["marker"],
+               "wrapperArgs": [*PREFIX, "<adapter>", *adapter_args] if mode == "wrapped" else None}
     for path in [endpoint_log, *working.rglob("*.jsonl"), *nori_dir.rglob("*.log")]:
         content = path.read_bytes()
         assert all(value.encode() not in content for value in (KEY, NATIVE_KEY, ACTIVE, AMBIENT)), \
@@ -338,11 +305,7 @@ exec "$@"
     return checksum
 
 
-async def verify(binary, bindir):
-    if sys.platform == "linux":
-        import ctypes
-        if ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
-            raise OSError(ctypes.get_errno(), "cannot adopt exited fixture children")
+async def verify(binary: Path, bindir: Path) -> None:
     print("Installed servers", json.dumps(prereqs(bindir)), flush=True)
     with tempfile.TemporaryDirectory(prefix="nori-pi-matrix-") as temp:
         root = Path(temp).resolve()
@@ -354,7 +317,7 @@ async def verify(binary, bindir):
         try:
             url = (await asyncio.wait_for(server.stdout.readline(), 10)).decode().strip()
             assert url.startswith("http://127.0.0.1:")
-            for mode in ["plain", "env", "wrapped", "inner"]:
+            for mode in ["plain", "env", "wrapped"]:
                 local = await case(root, "local", mode, binary, bindir, url, log)
                 host = await case(root, "host", mode, binary, bindir, url, log)
                 managed = await case(root, "managed", mode, binary, bindir, url, log)
@@ -367,6 +330,6 @@ async def verify(binary, bindir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("nori", type=Path)
-    parser.add_argument("bin_dir", type=Path, help="node_modules/.bin containing pinned pi-acp and pi")
+    parser.add_argument("bin_dir", type=Path, help="node_modules/.bin containing pinned @openma/pi-acp and Pi")
     options = parser.parse_args()
     asyncio.run(verify(options.nori.resolve(), options.bin_dir.resolve()))
