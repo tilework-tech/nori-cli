@@ -457,3 +457,97 @@ async fn an_at_mention_typed_again_after_its_answer_asks_the_host_again() {
         vec![(Some(AMBER.to_string()), "harbor".to_string()); 2]
     );
 }
+
+fn envelope(seq: i64, event: nori_protocol::SessionEvent) -> Value {
+    serde_json::to_value(nori_protocol::SessionEnvelope {
+        conversation_id: AMBER.to_string(),
+        agent: "mock-model".to_string(),
+        seq,
+        event,
+    })
+    .unwrap()
+}
+
+fn started() -> nori_protocol::SessionEvent {
+    nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionStarted(
+        nori_protocol::SessionStarted {
+            transcript_id: None,
+            acp_session_id: "agent-session".to_string().into(),
+            cwd: std::path::PathBuf::from("/"),
+            transcript_path: None,
+            history_log_id: 0,
+            history_entry_count: 0,
+            config_options: Vec::new(),
+        },
+    ))
+}
+
+fn ended(reason: nori_protocol::SessionEndReason) -> nori_protocol::SessionEvent {
+    nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionEnded(
+        nori_protocol::SessionEnded {
+            reason,
+            message: None,
+        },
+    ))
+}
+
+fn told_to_close(
+    events: &mut tokio::sync::mpsc::UnboundedReceiver<crate::app_event::AppEvent>,
+) -> bool {
+    let mut closed = false;
+    while let Ok(event) = events.try_recv() {
+        closed |= matches!(event, crate::app_event::AppEvent::SessionClosed { .. });
+    }
+    closed
+}
+
+/// A session whose agent changed in place has the old agent's end and the
+/// new agent's start in its history. A terminal that attaches afterwards
+/// keeps the running session on screen while that history replays.
+#[tokio::test]
+async fn an_end_in_the_history_of_a_running_session_does_not_close_it() {
+    for reason in [
+        nori_protocol::SessionEndReason::Shutdown,
+        nori_protocol::SessionEndReason::Closed,
+    ] {
+        let home = tempfile::tempdir().unwrap();
+        let (mut app, mut events) = joined_app_with_events(&home, Some(AMBER));
+        app.on_joined_sessions(
+            json!({
+                "sessions": [row(AMBER, "synthetic amber")],
+                "replay_cursors": { AMBER: 3 },
+            }),
+            FrameRequester::test_dummy(),
+            &connection(),
+        );
+
+        app.on_joined_session_event(envelope(1, started()));
+        app.on_joined_session_event(envelope(2, ended(reason)));
+        app.on_joined_session_event(envelope(3, started()));
+
+        assert!(!told_to_close(&mut events), "{reason:?}");
+        assert_eq!(on_screen(&app).as_deref(), Some(AMBER));
+    }
+}
+
+#[tokio::test]
+async fn a_running_session_that_ends_after_its_history_closes() {
+    let home = tempfile::tempdir().unwrap();
+    let (mut app, mut events) = joined_app_with_events(&home, Some(AMBER));
+    app.on_joined_sessions(
+        json!({
+            "sessions": [row(AMBER, "synthetic amber")],
+            "replay_cursors": { AMBER: 1 },
+        }),
+        FrameRequester::test_dummy(),
+        &connection(),
+    );
+
+    app.on_joined_session_event(envelope(1, started()));
+    app.on_joined_session_event(envelope(
+        2,
+        ended(nori_protocol::SessionEndReason::Shutdown),
+    ));
+
+    assert!(told_to_close(&mut events));
+}

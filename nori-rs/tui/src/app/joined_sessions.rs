@@ -58,6 +58,9 @@ pub(crate) struct JoinedSessions {
 struct SessionList {
     #[serde(default)]
     sessions: Vec<ListedSession>,
+    /// Each session's last sequence number when the host listed it.
+    #[serde(default)]
+    replay_cursors: HashMap<String, i64>,
 }
 
 /// One row of `_nori/session/list`.
@@ -208,6 +211,7 @@ impl App {
                 return;
             }
         };
+        let history_heads = list.replay_cursors;
         let listed: Vec<(ConversationId, ListedSession)> = list
             .sessions
             .into_iter()
@@ -252,8 +256,9 @@ impl App {
             widget.set_vim_mode(self.vim_mode);
             widget.set_plan_drawer_mode(self.plan_drawer_mode);
             let generation = widget.session_generation();
+            let history_head = history_heads.get(&id.to_string()).copied().unwrap_or(0);
             if let Some(joined) = self.joined.as_mut() {
-                joined.feed.follow(id, generation);
+                joined.feed.follow(id, generation, history_head);
             }
             self.session_deck.park(
                 generation,
@@ -311,7 +316,33 @@ impl App {
         };
         for output in joined.feed.apply(params) {
             match output {
-                FeedOutput::Event { generation, event } => {
+                FeedOutput::Event {
+                    generation,
+                    event,
+                    history,
+                } => {
+                    // The host still lists a session whose history holds an
+                    // end, so it started again under its ID after that end.
+                    if history
+                        && matches!(
+                            event,
+                            nori_protocol::SessionEvent::Nori(
+                                nori_protocol::NoriEvent::SessionEnded(_)
+                            )
+                        )
+                        && self.joined.as_ref().is_some_and(|joined| {
+                            joined.rows.iter().any(|(id, row)| {
+                                joined.feed.generation_of(*id) == Some(generation)
+                                    && !row.status.is_closed()
+                            })
+                        })
+                    {
+                        if generation == self.chat_widget.session_generation() {
+                            self.chat_widget.expect_restart_after_end();
+                        } else if let Some(parked) = self.session_deck.parked_mut(generation) {
+                            parked.widget.expect_restart_after_end();
+                        }
+                    }
                     self.session_previews.observe(generation, &event);
                     self.deliver_session_event(generation, event);
                 }
