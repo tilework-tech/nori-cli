@@ -1,5 +1,8 @@
-#!/usr/bin/env node
-// Unified entry point for the Nori CLI.
+#!/bin/sh
+":" //; for r in node bun; do command -v "$r" >/dev/null && exec "$r" "$0" "$@"; done; echo "nori: node or bun is required on PATH" >&2; exit 127
+// Unified entry point for the Nori CLI. The two lines above are a shell/JS
+// polyglot: sh re-runs this file with node, or with bun when node is missing;
+// JS reads line 2 as a string expression followed by a comment.
 
 import { spawn } from "node:child_process";
 import { existsSync } from "fs";
@@ -45,6 +48,10 @@ function getUpdatedPath(newDirs) {
  * in order to give the user a hint about how to update it.
  */
 function detectPackageManager() {
+  if (process.versions.bun) {
+    return "bun";
+  }
+
   const userAgent = process.env.npm_config_user_agent || "";
   if (/\bbun\//.test(userAgent)) {
     return "bun";

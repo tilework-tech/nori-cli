@@ -1,0 +1,39 @@
+name: npm-launcher
+on:
+  pull_request:
+    paths:
+      - "nori-cli/**"
+      - ".github/workflows/npm-launcher.yml"
+  push:
+    branches: [main]
+    paths:
+      - "nori-cli/**"
+      - ".github/workflows/npm-launcher.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: npm launcher (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [blacksmith-4vcpu-ubuntu-2404, blacksmith-6vcpu-macos-15]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Test launcher
+        working-directory: nori-cli
+        run: node --test bin/*.test.js

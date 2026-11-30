@@ -145,6 +145,12 @@ impl ChatWidget {
         }
     }
 
+    /// The end about to arrive is from the session's history on the host,
+    /// which still runs it: it started again under its ID after that end.
+    pub(crate) fn expect_restart_after_end(&mut self) {
+        self.restart_follows_end = true;
+    }
+
     /// The host refused to change this session's agent. If the old agent
     /// already stopped, the session has ended after all.
     pub(crate) fn on_host_agent_not_replaced(&mut self, message: String) {

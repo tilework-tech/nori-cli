@@ -8,6 +8,10 @@
 //! event at or before the cursor was already applied and is dropped; one
 //! past the next number means events were lost, and that conversation
 //! applies nothing more until it is subscribed again from its cursor.
+//!
+//! The list that first names a session also gives its last sequence number
+//! then; events up to it are the session's history, and later ones happen
+//! while this terminal watches.
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -26,6 +30,8 @@ pub(crate) enum FeedOutput {
     Event {
         generation: SessionGeneration,
         event: SessionEvent,
+        /// The event happened before the host first listed the session here.
+        history: bool,
     },
     /// Events are missing before the next one; shown once per gap.
     Gap {
@@ -43,6 +49,8 @@ struct Followed {
     /// Subscribed again after a gap: events from the old subscription may
     /// still arrive, so later ones wait silently for the replay.
     replaying: bool,
+    /// The last event the host had when it first listed the session.
+    history_head: i64,
 }
 
 #[derive(Default)]
@@ -55,12 +63,14 @@ pub(crate) struct JoinedFeed {
 
 impl JoinedFeed {
     /// Show `id`'s events in the widget `generation`, from its first event.
-    pub fn follow(&mut self, id: ConversationId, generation: SessionGeneration) {
+    /// Its events up to `history_head` happened before it was listed here.
+    pub fn follow(&mut self, id: ConversationId, generation: SessionGeneration, history_head: i64) {
         self.conversations.entry(id).or_insert(Followed {
             generation,
             cursor: 0,
             gap: false,
             replaying: false,
+            history_head,
         });
     }
 
@@ -156,6 +166,7 @@ impl JoinedFeed {
             }];
         }
         followed.cursor = envelope.seq;
+        let history = envelope.seq <= followed.history_head;
         if let SessionEvent::Nori(NoriEvent::SessionForked(fork)) = &envelope.event
             && fork.previous_conversation_id == envelope.conversation_id
             && let Ok(child) = ConversationId::from_string(&fork.new_conversation_id)
@@ -169,6 +180,7 @@ impl JoinedFeed {
                     cursor: 0,
                     gap: false,
                     replaying: false,
+                    history_head: 0,
                 },
             );
             if self.subscribed == Some(id) {
@@ -178,6 +190,7 @@ impl JoinedFeed {
         vec![FeedOutput::Event {
             generation,
             event: envelope.event,
+            history,
         }]
     }
 }

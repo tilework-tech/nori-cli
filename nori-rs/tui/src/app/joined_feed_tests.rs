@@ -40,6 +40,7 @@ fn shown(outputs: Vec<FeedOutput>) -> Vec<(SessionGeneration, String)> {
             FeedOutput::Event {
                 generation,
                 event: SessionEvent::Nori(NoriEvent::Notice(Notice { message })),
+                ..
             } => Some((generation, message)),
             FeedOutput::Event { .. } | FeedOutput::Gap { .. } => None,
         })
@@ -59,7 +60,7 @@ fn replayed_history_then_live_events_reach_the_widget_once_in_order() {
     let id = ConversationId::new();
     let generation = next_session_generation();
     let mut feed = JoinedFeed::default();
-    feed.follow(id, generation);
+    feed.follow(id, generation, 0);
 
     let mut outputs = Vec::new();
     for seq in [1, 2, 3, 2, 3, 4] {
@@ -79,7 +80,7 @@ fn a_gap_is_reported_once_and_nothing_after_it_applies_until_resubscribed() {
     let id = ConversationId::new();
     let generation = next_session_generation();
     let mut feed = JoinedFeed::default();
-    feed.follow(id, generation);
+    feed.follow(id, generation, 0);
     assert_eq!(subscription(feed.subscribe(id)), Some((id.to_string(), 0)));
 
     feed.apply(said(id, 1));
@@ -104,7 +105,7 @@ fn late_events_from_before_a_resubscription_are_not_reported_as_another_gap() {
     let id = ConversationId::new();
     let generation = next_session_generation();
     let mut feed = JoinedFeed::default();
-    feed.follow(id, generation);
+    feed.follow(id, generation, 0);
     feed.subscribe(id);
     feed.apply(said(id, 1));
     assert_eq!(feed.apply(said(id, 3)).len(), 1);
@@ -132,8 +133,8 @@ fn interleaved_sessions_keep_their_own_order_and_unfollowed_ones_are_ignored() {
     );
     let (one, two) = (next_session_generation(), next_session_generation());
     let mut feed = JoinedFeed::default();
-    feed.follow(first, one);
-    feed.follow(second, two);
+    feed.follow(first, one, 0);
+    feed.follow(second, two, 0);
 
     let mut outputs = Vec::new();
     for message in [
@@ -162,9 +163,9 @@ fn a_fork_moves_the_widget_to_the_new_conversation() {
     let (parent, child) = (ConversationId::new(), ConversationId::new());
     let generation = next_session_generation();
     let mut feed = JoinedFeed::default();
-    feed.follow(parent, generation);
+    feed.follow(parent, generation, 0);
     // The host listed the child, with a widget of its own, first.
-    feed.follow(child, next_session_generation());
+    feed.follow(child, next_session_generation(), 0);
 
     let fork = SessionEvent::Nori(NoriEvent::SessionForked(nori_protocol::SessionForked {
         previous_conversation_id: parent.to_string(),
@@ -184,8 +185,8 @@ fn a_fork_moves_the_widget_to_the_new_conversation() {
 fn one_subscription_follows_the_session_on_screen_and_returns_after_a_reconnect() {
     let (first, second) = (ConversationId::new(), ConversationId::new());
     let mut feed = JoinedFeed::default();
-    feed.follow(first, next_session_generation());
-    feed.follow(second, next_session_generation());
+    feed.follow(first, next_session_generation(), 0);
+    feed.follow(second, next_session_generation(), 0);
 
     assert_eq!(
         subscription(feed.subscribe(first)),
@@ -214,7 +215,7 @@ fn one_subscription_follows_the_session_on_screen_and_returns_after_a_reconnect(
 fn a_refused_subscription_is_retried_from_the_same_cursor_once_its_delay_passes() {
     let id = ConversationId::new();
     let mut feed = JoinedFeed::default();
-    feed.follow(id, next_session_generation());
+    feed.follow(id, next_session_generation(), 0);
     feed.subscribe(id);
     feed.apply(said(id, 1));
 

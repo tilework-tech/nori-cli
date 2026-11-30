@@ -19,7 +19,7 @@ npm install -g nori-ai-cli
 ```
 
 Bun works too: `bun install -g nori-ai-cli`. The package needs Node.js 16 or
-later. It contains a native `nori` binary for each supported platform.
+later, or Bun. It contains a native `nori` binary for each supported platform.
 
 You can also download an archive from
 [GitHub Releases](https://github.com/tilework-tech/nori-cli/releases/latest).
