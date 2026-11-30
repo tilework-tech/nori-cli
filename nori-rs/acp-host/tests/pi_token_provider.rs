@@ -20,7 +20,7 @@ fn read_json(path: &Path) -> Value {
 }
 
 #[test]
-fn pi_is_a_built_in_that_runs_the_upstream_adapter_with_pi_on_path() {
+fn pi_launches_openma_with_its_pinned_sdk() {
     assert!(
         list_available_agents()
             .iter()
@@ -31,12 +31,12 @@ fn pi_is_a_built_in_that_runs_the_upstream_adapter_with_pi_on_path() {
         assert_eq!(config.provider_slug, "pi");
         assert_eq!(config.command, "npx");
         assert_eq!(
-            config.args,
+            &config.args[..4],
             [
                 "--yes",
-                "--package=pi-acp@latest",
-                "--package=@earendil-works/pi-coding-agent@latest",
-                "pi-acp",
+                "--prefer-offline",
+                "--package=@openma/pi-acp@0.1.9",
+                "--package=@earendil-works/pi-coding-agent@1.7.0",
             ]
         );
     }
@@ -165,6 +165,7 @@ fn concurrent_profiles_keep_legacy_history_and_clean_up_independently() {
         read_json(&first_path.join("settings.json"))["sessionDir"],
         serde_json::json!(history)
     );
+    assert_eq!(Path::new(&first.env["PI_ACP_SESSION_DIR"]), history);
     let summary_launch = first.clone();
     drop(first);
     assert!(first_path.exists());

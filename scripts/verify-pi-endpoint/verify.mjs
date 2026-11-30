@@ -1,6 +1,6 @@
 // Run with Bun from the repository root:
 //   bun scripts/verify-pi-endpoint/verify.mjs nori-rs/target/debug/nori
-// Drives the real pi-acp adapter and Pi coding agent (installed by npx) through
+// Drives the real OpenMA adapter and Pi SDK (installed by npx) through
 // `nori exec`, against a loopback OpenAI-compatible endpoint with a synthetic key.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

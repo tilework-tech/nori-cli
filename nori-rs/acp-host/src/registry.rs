@@ -11,7 +11,7 @@
 //! - `opencode` - OpenCode with its configured providers
 //! - `cursor` - Cursor Agent
 //! - `hermes` - Nous Research Hermes Agent
-//! - `pi` - Earendil's Pi, through the pi-acp adapter
+//! - `pi` - Earendil's Pi, through OpenMA's ACP adapter
 //!
 //! ## Provider Names
 //! - `anthropic` - Anthropic
@@ -135,7 +135,7 @@ pub enum AgentKind {
     Cursor,
     /// Nous Research Hermes Agent.
     Hermes,
-    /// Earendil's Pi coding agent, through the pi-acp adapter.
+    /// Earendil's Pi coding agent, through OpenMA's ACP adapter.
     Pi,
 }
 
@@ -612,7 +612,7 @@ fn detect_agent_installation(agent: AgentKind) -> (bool, Option<PackageManager>)
         AgentKind::OpenCode => "opencode",
         AgentKind::Cursor => cursor_command(),
         AgentKind::Hermes => "hermes",
-        AgentKind::Pi => "pi-acp",
+        AgentKind::Pi => "openma-pi-acp",
     };
     (which::which(binary).is_ok(), None)
 }
@@ -1032,57 +1032,45 @@ fn default_agent_command(
             AgentKind::ClaudeCode => Some("@agentclientprotocol/claude-agent-acp"),
             AgentKind::Codex => Some("@agentclientprotocol/codex-acp"),
             AgentKind::GrokBuild => Some("@xai-official/grok"),
-            AgentKind::Pi => Some("pi-acp"),
+            AgentKind::Pi => Some("@openma/pi-acp"),
             AgentKind::Gemini | AgentKind::OpenCode | AgentKind::Cursor | AgentKind::Hermes => None,
         };
-        let package = match (package, pin) {
-            (Some(package), pin) => Some(format!("{package}@{}", pin.unwrap_or("latest"))),
-            (None, Some(_)) => return Err(pin_error(agent.display_name())),
-            (None, None) => None,
-        };
+        if package.is_none() && pin.is_some() {
+            return Err(pin_error(agent.display_name()));
+        }
         let mut download_notice = None;
-        let (command, args, install_hint) = if agent == AgentKind::Pi {
-            let specs = [
-                format!("pi-acp@{}", pin.unwrap_or("latest")),
-                "@earendil-works/pi-coding-agent@latest".to_string(),
-            ];
-            download_notice = crate::adapter_launch::download_notice(PackageManager::Npm, &specs);
-            let [adapter, coding_agent] = specs;
-            let mut args = vec!["--yes".to_string()];
-            if pin.is_some() {
-                args.push("--prefer-offline".to_string());
-            }
-            // pi-acp runs `pi` from PATH; npx puts both packages' binaries there.
-            args.extend([
-                format!("--package={adapter}"),
-                format!("--package={coding_agent}"),
-                "pi-acp".to_string(),
-            ]);
-            (
-                PackageManager::Npm.command(),
-                args,
-                "install npm and make `npx` available on PATH".to_string(),
-            )
-        } else if let Some(package) = package {
-            // Grok relies on npm's postinstall to select the package's native
-            // binary. Bun skips the hook and can run an older ~/.grok/bin/grok.
-            let manager = if agent == AgentKind::GrokBuild {
+        let (command, args, install_hint) = if let Some(package) = package {
+            // Grok relies on npm's native-binary postinstall. OpenMA needs a matching Pi SDK.
+            let manager = if matches!(agent, AgentKind::GrokBuild | AgentKind::Pi) {
                 PackageManager::Npm
             } else {
                 detect_preferred_package_manager()
             };
+            let pin = pin.or_else(|| (agent == AgentKind::Pi).then_some("0.1.9"));
+            let package = format!("{package}@{}", pin.unwrap_or("latest"));
             let mut args = Vec::new();
             if manager == PackageManager::Npm {
-                args.push("--yes".to_string());
+                args.push("--yes".to_owned());
                 if pin.is_some() {
-                    args.push("--prefer-offline".to_string());
+                    args.push("--prefer-offline".to_owned());
                 }
             }
-            download_notice =
-                crate::adapter_launch::download_notice(manager, std::slice::from_ref(&package));
-            args.push(package);
-            if agent == AgentKind::GrokBuild {
-                args.extend(["agent".to_string(), "stdio".to_string()]);
+            if agent == AgentKind::Pi {
+                let specs = [package, "@earendil-works/pi-coding-agent@1.7.0".to_owned()];
+                download_notice = crate::adapter_launch::download_notice(manager, &specs);
+                args.extend(specs.map(|spec| format!("--package={spec}")));
+                args.extend([
+                    "node".to_owned(),
+                    "-e".to_owned(),
+                    include_str!("launch/openma.cjs").to_owned(),
+                ]);
+            } else {
+                download_notice =
+                    crate::adapter_launch::download_notice(manager, std::slice::from_ref(&package));
+                args.push(package);
+                if agent == AgentKind::GrokBuild {
+                    args.extend(["agent".to_owned(), "stdio".to_owned()]);
+                }
             }
             let hint = format!(
                 "install {} and make `{}` available on PATH",

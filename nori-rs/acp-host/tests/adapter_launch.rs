@@ -273,11 +273,11 @@ fn a_pi_pin_applies_to_its_acp_adapter_package() {
             .expect("valid overrides");
         let line = command_line("pi");
         assert!(
-            line.contains(&"--package=pi-acp@1.2.0".to_string()),
+            line.contains(&"--package=@openma/pi-acp@1.2.0".to_string()),
             "{line:?}"
         );
         assert!(
-            line.contains(&"--package=@earendil-works/pi-coding-agent@latest".to_string()),
+            line.contains(&"--package=@earendil-works/pi-coding-agent@1.7.0".to_string()),
             "{line:?}"
         );
         assert!(line.contains(&"--prefer-offline".to_string()), "{line:?}");
@@ -411,7 +411,7 @@ fn pinned_and_multi_package_npx_launches_check_their_own_cache_entry() {
                     .download_notice
                     .is_some()
             );
-            seed_npx_cache(cache.path(), "8c295f72a9e190be", "pi-acp");
+            seed_npx_cache(cache.path(), "8c7b93df3bf5c477", "@openma/pi-acp");
             assert_eq!(
                 get_agent_config("pi").expect("resolves").download_notice,
                 None
