@@ -99,6 +99,7 @@ every CLI doc across repos.
 | Doc | Owns |
 |---|---|
 | `README.md` | Install, update, platforms, quick start (also the npm page) |
+| `ROADMAP.md` | Shipped work, agreed next work, candidates |
 | `GLOSSARY.md` | Terms used inside the CLI |
 | `docs/turns.md` | Turns, the prompt queue, steering, follow-ups, goals, compaction, delegation |
 | `docs/permissions.md` | Permission modes, `/approvals`, `--yolo`, unattended `nori exec`, sandboxing |
