@@ -92,6 +92,10 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   is resubscribed from its cursor. The connection's single subscription
   follows the session on screen and is re-sent after every reconnect and
   every switch, so it replays exactly what this terminal has not applied.
+  Events up to the list's `replay_cursors` entry for a session are its
+  history: an end there, for a session the host still lists as open (its
+  agent changed in place, or it resumed), does not close it on screen, so
+  a terminal that attaches later keeps the running session and its draft.
   Parked sessions take status, title, and preview from the 1 s list. Feed
   events take the same delivery path as `AppEvent::SessionEvent`.
 - In joined mode, leaving (Ctrl+D, `/detach`, `/quit`) sends no `Shutdown`

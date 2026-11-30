@@ -326,7 +326,11 @@ impl ChatWidget {
                 if !self.session_configured_received {
                     self.bottom_pane.hide_status_indicator();
                 }
+                let restarts = std::mem::take(&mut self.restart_follows_end);
                 match ended.reason {
+                    nori_protocol::SessionEndReason::Shutdown
+                    | nori_protocol::SessionEndReason::Closed
+                        if restarts && self.host_connection.is_some() => {}
                     // A joined host's session ending leaves this terminal
                     // on the host, like a closed one.
                     nori_protocol::SessionEndReason::Shutdown

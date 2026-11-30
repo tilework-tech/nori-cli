@@ -239,6 +239,9 @@ pub(crate) struct ChatWidget {
     /// The joined session's agent process shut down and the session closed
     /// here; it comes back if the host starts it again under its ID.
     ended_on_host: bool,
+    /// The next end replayed from the session's history was followed by a
+    /// restart under the same ID, so it leaves the session on screen.
+    restart_follows_end: bool,
     delegated_child: bool,
     delegations: HashMap<String, nori_protocol::Delegation>,
     delegation_approval: Option<String>,
