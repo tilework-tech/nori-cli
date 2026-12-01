@@ -122,7 +122,8 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   `session/load`, or `session/resume`. Close and delete block delivery, and a successful
   reload of the main ID can restore it. The adapter owns idle append and busy
   staging. The relay returns a receipt or a sanitized error without creating a
-  prompt, turn, or session update.
+  prompt, turn, or session update. The broker-owned stdio host keeps structured
+  diagnostics and leaves dependency wire logging disabled even at trace level.
 - The negotiated transport withholds native `session/fork`, which can inherit
   native history. Sessions' Fork action uses broker transcript replay.
   Rebuilt side sessions remain available through their existing route and

@@ -15,7 +15,13 @@ fn start(broker: bool, version: Option<i32>, unsolicited: bool) -> StdioHost {
     let marker = if broker { "1" } else { "0" };
     let host = StdioHost::start_with_launch(
         json!({}),
-        &[("NORI_ACP_BROKER_LAUNCH", marker)],
+        &[
+            ("NORI_ACP_BROKER_LAUNCH", marker),
+            (
+                "RUST_LOG",
+                "tungstenite::protocol=trace,tungstenite::protocol::frame=trace",
+            ),
+        ],
         &["--inherit-env"],
         |spec, home| {
             let adapter = home.join("codex-acp");
@@ -150,7 +156,15 @@ async fn voice_context_reaches_only_the_open_main_before_and_during_a_turn() {
             "session/close 0",
         ]
     );
-    assert!(host.finish().await.0.success());
+    let (status, files) = host.finish().await;
+    assert!(status.success());
+    for file in fs::read_dir(files.0.path().join("log")).unwrap() {
+        let log = fs::read_to_string(file.unwrap().path()).unwrap();
+        assert!(
+            !log.contains("Private fixture line"),
+            "managed transport logs include dialogue"
+        );
+    }
 }
 
 #[tokio::test]

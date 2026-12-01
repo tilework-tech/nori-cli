@@ -110,6 +110,14 @@ impl HostCommand {
     pub(crate) fn needs_config(&self) -> bool {
         self.action.is_none()
     }
+
+    pub(crate) fn broker_voice_launch(&self) -> bool {
+        self.action.is_none()
+            && self.stdio
+            && self.launch.is_some()
+            && std::env::var_os(nori_harness::managed_launch::BROKER_LAUNCH_ENV)
+                .is_some_and(|value| value == "1")
+    }
 }
 
 /// Start a session as `command` describes and print it. The folder is
@@ -230,6 +238,7 @@ pub(crate) async fn run(
         None => nori_config::find_nori_home()?,
     };
     let files = HostFiles::new(&home)?;
+    let broker_voice_context = command.broker_voice_launch();
     match command.action {
         Some(HostAction::New(new)) => new_session(new, &files).await,
         Some(HostAction::Ls { json }) => {
@@ -264,9 +273,6 @@ pub(crate) async fn run(
                 .binding_id
                 .clone();
             let launch = command.launch.context("--stdio needs --launch")?;
-            let broker_voice_context =
-                std::env::var_os(nori_harness::managed_launch::BROKER_LAUNCH_ENV)
-                    .is_some_and(|value| value == "1");
             let (ready, started) = tokio::sync::oneshot::channel();
             let served = serve(
                 0,

@@ -11,6 +11,7 @@ use nori_config::NoriConfigOverrides;
 use nori_config::SandboxMode;
 use nori_config::find_nori_home;
 use nori_harness::init_rolling_file_tracing;
+use nori_harness::tracing_setup::init_broker_host_file_tracing;
 use nori_installed::AnalyticsReporter;
 use nori_installed::SessionMode;
 
@@ -362,7 +363,13 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
     // Logs are stored as daily rolling files like: ~/.nori/cli/log/nori-acp.2024-01-15.log
     if let Ok(nori_home) = find_nori_home() {
         let log_dir = nori_home.join("log");
-        if let Err(e) = init_rolling_file_tracing(&log_dir, "nori-acp") {
+        let tracing = if matches!(&subcommand, Some(Subcommand::Host(command)) if command.broker_voice_launch())
+        {
+            init_broker_host_file_tracing(&log_dir, "nori-acp")
+        } else {
+            init_rolling_file_tracing(&log_dir, "nori-acp")
+        };
+        if let Err(e) = tracing {
             eprintln!("Warning: Failed to initialize ACP file tracing: {e}");
         }
         match nori_config::migrate_approval_presets(&nori_home) {

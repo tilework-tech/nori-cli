@@ -63,6 +63,19 @@ fn default_log_level() -> &'static str {
 /// This function should be called once at program startup. Subsequent calls
 /// will return an error since the global subscriber can only be set once.
 pub fn init_rolling_file_tracing(log_dir: &Path, file_prefix: &str) -> Result<()> {
+    init_rolling_file_subscriber(log_dir, file_prefix, true)
+}
+
+/// Keep broker-host tracing without subscribing to raw dependency wire logs.
+pub fn init_broker_host_file_tracing(log_dir: &Path, file_prefix: &str) -> Result<()> {
+    init_rolling_file_subscriber(log_dir, file_prefix, false)
+}
+
+fn init_rolling_file_subscriber(
+    log_dir: &Path,
+    file_prefix: &str,
+    bridge_library_logs: bool,
+) -> Result<()> {
     // Create the log directory if it doesn't exist
     std::fs::create_dir_all(log_dir).context("Failed to create log directory")?;
 
@@ -85,10 +98,15 @@ pub fn init_rolling_file_tracing(log_dir: &Path, file_prefix: &str) -> Result<()
         fmt::layer().with_writer(non_blocking).with_ansi(false), // Disable ANSI colors for file output
     );
 
-    // Set as global default - this will fail if already set
-    subscriber
-        .try_init()
-        .map_err(|e| anyhow::anyhow!("Failed to set global subscriber: {e}"))?;
+    if bridge_library_logs {
+        subscriber
+            .try_init()
+            .context("Failed to set global subscriber")?;
+    } else {
+        // The loopback WebSocket library can log complete ACP frames at trace level.
+        tracing::subscriber::set_global_default(subscriber)
+            .context("Failed to set global subscriber")?;
+    }
 
     // Leak the guard to prevent it from being dropped
     // This ensures the non-blocking writer continues to work
