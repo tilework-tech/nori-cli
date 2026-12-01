@@ -20,6 +20,8 @@ use tokio::process::ChildStdout;
 use super::FIXTURE;
 use super::Host;
 
+mod voice_context;
+
 fn stage_wrapper(runtime: &Path, script: &str) -> PathBuf {
     let path = runtime.join("fixture wrapper");
     fs::write(&path, script).unwrap();
@@ -35,6 +37,7 @@ struct StdioHost {
     output: Lines<BufReader<ChildStdout>>,
     cwd: PathBuf,
     home: PathBuf,
+    observed: Vec<Value>,
 }
 
 impl StdioHost {
@@ -104,6 +107,7 @@ impl StdioHost {
             child,
             cwd: cwd.canonicalize().unwrap(),
             home: home.canonicalize().unwrap(),
+            observed: Vec::new(),
         }
     }
 
@@ -121,6 +125,7 @@ impl StdioHost {
                 let message: Value = serde_json::from_str(&line).unwrap();
                 assert_eq!(message["jsonrpc"], "2.0", "{message}");
                 assert!(message.get("bindingId").is_none(), "{message}");
+                self.observed.push(message.clone());
                 if matches(&message) {
                     return message;
                 }

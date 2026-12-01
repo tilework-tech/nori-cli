@@ -376,16 +376,22 @@ impl ManagedAgent for HostService {
         generation: i64,
     ) -> anyhow::Result<nori_harness::managed_acp::StandardAcpConnection> {
         use nori_harness::backend::managed_additions::ManagedSessionAdditions;
+        use nori_harness::managed_acp::RelayOptions;
         let launches = self.launches.as_ref().context("managed host is disabled")?;
         let launch = launches.take_connection(binding_id, generation)?;
-        let options = &launch.spec.additions;
+        let host_additions = &launch.spec.additions;
         let additions = ManagedSessionAdditions::new(
             launch.home.join(".nori/cli"),
             launch.cwd.clone(),
             launch.spec.agent.clone(),
-            options.recording,
-            options.client_mcp,
+            host_additions.recording,
+            host_additions.client_mcp,
         );
+        let options = RelayOptions {
+            echo: host_additions.prompt_echo,
+            status: host_additions.status_events,
+            broker_voice_context: launch.broker_voice_context,
+        };
         let additions = if let Some(recovery) = &self.recovery
             && let Some(writers) = recovery.writers(binding_id, generation).await
         {
@@ -399,8 +405,7 @@ impl ManagedAgent for HostService {
                 launch.stdin,
                 launch.cwd,
                 additions,
-                options.prompt_echo,
-                options.status_events,
+                options,
             ));
         }
         let (parent, forks) = nori_harness::managed_acp::connect_with_forks(
@@ -408,8 +413,7 @@ impl ManagedAgent for HostService {
             launch.stdin,
             launch.cwd.clone(),
             additions,
-            options.prompt_echo,
-            options.status_events,
+            options,
             launch.spec.agent.clone(),
         );
         Ok(nori_harness::managed_acp::route_side_sessions(

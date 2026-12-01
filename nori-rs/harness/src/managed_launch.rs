@@ -33,6 +33,9 @@ mod side_sandbox;
 pub use listing::HostSessionIdentity;
 pub use listing::ManagedSession;
 
+pub const BROKER_LAUNCH_ENV: &str = "NORI_ACP_BROKER_LAUNCH";
+const ADAPTER_VOICE_CONTEXT_ENV: &str = "NORI_ACP_PRIVATE_CONTEXT";
+
 /// Variables assigned from admitted binding paths, including in stdio mode.
 pub fn reserved_launch_env(key: &str) -> bool {
     [
@@ -41,6 +44,8 @@ pub fn reserved_launch_env(key: &str) -> bool {
         "CODEX_HOME",
         "NORI_HOME",
         nori_config::AGENT_RUNTIME_ENV,
+        BROKER_LAUNCH_ENV,
+        ADAPTER_VOICE_CONTEXT_ENV,
     ]
     .iter()
     .any(|reserved| key.eq_ignore_ascii_case(reserved))
@@ -357,6 +362,7 @@ pub struct LaunchConnection {
     pub spec: Arc<LaunchSpec>,
     pub stdin: ChildStdin,
     pub stdout: ChildStdout,
+    pub broker_voice_context: bool,
 }
 
 struct Launch {
@@ -408,6 +414,7 @@ impl Launch {
             spec: self.spec.clone(),
             stdin,
             stdout,
+            broker_voice_context: false,
         }
     }
 
@@ -482,6 +489,7 @@ pub struct ManagedLaunches {
     limit: usize,
     side_sessions: bool,
     side_confinement: nori_config::SideConfinement,
+    broker_voice_context: bool,
     sandbox: Arc<side_sandbox::Sandbox>,
     launches: Arc<Mutex<Option<HashMap<String, Launch>>>>,
 }
@@ -505,6 +513,7 @@ impl ManagedLaunches {
             limit: max_sessions.try_into()?,
             side_sessions: false,
             side_confinement: nori_config::SideConfinement::default(),
+            broker_voice_context: false,
             sandbox: Arc::new(side_sandbox::Sandbox::locate()),
             launches: Arc::new(Mutex::new(Some(HashMap::new()))),
         })
@@ -533,6 +542,7 @@ impl ManagedLaunches {
                 limit: config.max_sessions.try_into()?,
                 side_sessions: config.side_sessions,
                 side_confinement: config.side_confinement,
+                broker_voice_context: false,
                 sandbox: Arc::new(side_sandbox::Sandbox::locate()),
                 launches: Arc::new(Mutex::new(Some(HashMap::new()))),
             });
@@ -545,6 +555,22 @@ impl ManagedLaunches {
         launches.side_sessions = config.side_sessions;
         launches.side_confinement = config.side_confinement;
         Ok(launches)
+    }
+
+    /// The privileged broker-launched stdio host can opt in its dedicated adapter.
+    pub fn with_broker_voice_context(mut self, enabled: bool) -> Self {
+        self.broker_voice_context = enabled && matches!(self.layout, Layout::Dedicated(_));
+        self
+    }
+
+    fn voice_context_for(&self, spec: &LaunchSpec) -> bool {
+        self.broker_voice_context
+            && spec.agent == "codex"
+            && spec.uses_private_codex_home()
+            && spec.adapter.path.ends_with("codex-acp")
+            && spec.adapter.args.is_empty()
+            && spec.adapter.wrapper.is_none()
+            && !spec.workspace_read_only
     }
 
     pub fn capabilities(&self) -> ManagedHostCapabilities {
@@ -613,10 +639,13 @@ impl ManagedLaunches {
                 request.spec.runtime_dir.as_deref(),
             )
             .map_err(LaunchRefusal::InvalidParams)?;
-        let command = request
+        let mut command = request
             .spec
             .command(&cwd, &home, runtime_dir.as_deref(), None, &self.sandbox)
             .map_err(LaunchRefusal::InvalidParams)?;
+        if self.voice_context_for(&request.spec) {
+            command.env(ADAPTER_VOICE_CONTEXT_ENV, "1");
+        }
         let live: usize = launches.values_mut().map(Launch::live_slots).sum();
         ensure!(live < self.limit, LaunchRefusal::AtCapacity);
         Ok(PreparedLaunch::Spawn {
@@ -711,7 +740,9 @@ impl ManagedLaunches {
             .pipes
             .take()
             .context("no available adapter connection")?;
-        Ok(launch.connection(stdin, stdout))
+        let mut connection = launch.connection(stdin, stdout);
+        connection.broker_voice_context = self.voice_context_for(&launch.spec);
+        Ok(connection)
     }
 
     pub fn side_sessions_enabled(&self) -> bool {

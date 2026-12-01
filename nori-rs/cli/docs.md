@@ -67,6 +67,11 @@ frontend could need in the crate below it; this crate stays a dispatcher.
 - `nori exec --acp` and `nori host --stdio` own stdin as a JSON-RPC channel.
   `run_exec` returns into the host before it reads a prompt from stdin.
   Never read stdin upstream of that branch.
+- A Sessions launcher opts into [passive voice context](../harness/docs.md#passive-voice-context)
+  by setting `NORI_ACP_BROKER_LAUNCH=1` on the dedicated
+  `nori host --stdio --launch` process.
+  The marker stays at the host boundary. The launch JSON uses its existing
+  schema and the host sets the adapter opt-in separately.
 - Stdin is read for a prompt only when the prompt argument is absent, is `-`,
   or `--stdin` is set. A plain argument leaves stdin untouched.
 - One-shot `nori host ls` uses the terminal’s default background and leaves

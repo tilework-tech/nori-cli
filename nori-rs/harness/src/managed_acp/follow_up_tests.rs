@@ -1,3 +1,4 @@
+use super::RelayOptions;
 use super::connect;
 use crate::backend::managed_additions::ManagedSessionAdditions;
 use anyhow::Context;
@@ -29,7 +30,13 @@ async fn exercise(late: bool) -> Result<()> {
     let (reader, writer) = tokio::io::split(host);
     let additions =
         ManagedSessionAdditions::new(cwd.into(), cwd.into(), "fixture".into(), false, false);
-    let mut connection = connect(reader, writer, cwd.into(), additions, false, false);
+    let mut connection = connect(
+        reader,
+        writer,
+        cwd.into(),
+        additions,
+        RelayOptions::default(),
+    );
     let rpc = |id, method, params| json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
     let response = |id: Value, result: Value| json!({"jsonrpc":"2.0","id":id,"result":result});
     let content = json!([{"type":"text","text":"same words"}]);

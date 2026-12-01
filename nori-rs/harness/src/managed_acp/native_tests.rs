@@ -11,6 +11,7 @@ use tokio::io::DuplexStream;
 use tokio_util::codec::Framed;
 use tokio_util::codec::LinesCodec;
 
+use super::RelayOptions;
 use super::connect_with_forks;
 use crate::backend::managed_additions::ManagedSessionAdditions;
 
@@ -46,8 +47,7 @@ async fn open_with_early_permission() -> Result<()> {
         writer,
         cwd.into(),
         additions,
-        false,
-        false,
+        RelayOptions::default(),
         "fixture".into(),
     );
 

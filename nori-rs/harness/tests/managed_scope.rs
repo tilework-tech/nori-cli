@@ -51,8 +51,10 @@ for line in sys.stdin:
             false,
             false,
         ),
-        true,
-        false,
+        managed_acp::RelayOptions {
+            echo: true,
+            ..Default::default()
+        },
     );
     let new = |path: &Path| json!({"cwd":path, "mcpServers":[]});
     for (method, params, expected) in [

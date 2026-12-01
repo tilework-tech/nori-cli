@@ -2,6 +2,7 @@
 
 mod follow_ups;
 mod native;
+mod voice_context;
 
 pub use native::NativeForks;
 
@@ -49,6 +50,7 @@ struct Request {
     method: String,
     sid: Option<String>,
     mcp: Option<ManagedMcp>,
+    selects_main: bool,
 }
 
 struct Relay {
@@ -62,6 +64,7 @@ struct Relay {
     echo: bool,
     status: bool,
     output: mpsc::Sender<Value>,
+    voice_context: voice_context::VoiceContext,
 }
 
 impl Relay {
@@ -118,6 +121,9 @@ impl Relay {
             return id
                 .is_none()
                 .then_some((-32600, "follow_up requires a request id"));
+        }
+        if method == voice_context::APPEND {
+            return self.voice_context.check_append(params, id, &self.requests);
         }
         if method.starts_with("_nori/") {
             return Some((-32601, "host control is unavailable on a scoped connection"));
@@ -248,7 +254,16 @@ impl Relay {
             self.prepare_prompt(sid, &mut message["params"], id).await?;
         }
         if let Some(id) = id {
-            self.requests.insert(id, Request { method, sid, mcp });
+            let selects_main = self.voice_context.selects_main(&method, sid.as_deref());
+            self.requests.insert(
+                id,
+                Request {
+                    method,
+                    sid,
+                    mcp,
+                    selects_main,
+                },
+            );
         }
         self.native.write(writer, message)?;
         Ok(())
@@ -305,6 +320,7 @@ impl Relay {
                 method: "session/prompt".into(),
                 sid: Some(sid.into()),
                 mcp: None,
+                selects_main: false,
             },
         );
         self.native.write(
@@ -358,6 +374,17 @@ impl Relay {
                 .requests
                 .remove(&message["id"])
                 .context("unsolicited adapter response")?;
+            if request.method == voice_context::APPEND {
+                self.output
+                    .send(voice_context::sanitize_reply(message))
+                    .await?;
+                return Ok(());
+            }
+            if request.method == "initialize"
+                && let Some(result) = message.get_mut("result")
+            {
+                self.voice_context.initialize(result);
+            }
             let sid = request.sid.as_deref();
             if request.method == "session/close"
                 && sid.is_some_and(|sid| self.native.knows_parent(sid))
@@ -372,6 +399,11 @@ impl Relay {
                 self.advance_follow_ups(sid, writer).await?;
             }
             if let Some(result) = message.get("result") {
+                if voice_context::retires_session(&request.method)
+                    && let Some(sid) = sid
+                {
+                    self.voice_context.closed(sid);
+                }
                 match request.method.as_str() {
                     "initialize" => self.initialize = Some(result.clone()),
                     "session/new" | "session/fork" | "session/load" | "session/resume" => {
@@ -385,6 +417,12 @@ impl Relay {
                         if self.native.private(resolved) {
                             self.output.send(json!({"jsonrpc":"2.0","id":message["id"],"error":{"code":-32603,"message":"adapter returned an existing session ID"}})).await?;
                             return Ok(());
+                        }
+                        if request.selects_main
+                            && result.is_object()
+                            && message.get("error").is_none()
+                        {
+                            self.voice_context.opened(resolved);
                         }
                         self.follow_ups.closing(resolved, false);
                         self.native.observed(resolved);
@@ -443,13 +481,19 @@ impl Relay {
     }
 }
 
+#[derive(Default)]
+pub struct RelayOptions {
+    pub echo: bool,
+    pub status: bool,
+    pub broker_voice_context: bool,
+}
+
 pub fn connect(
     reader: impl AsyncRead + Unpin + Send + 'static,
     writer: impl AsyncWrite + Unpin + Send + 'static,
     cwd: PathBuf,
     additions: ManagedSessionAdditions,
-    echo: bool,
-    status: bool,
+    options: RelayOptions,
 ) -> StandardAcpConnection {
     let (_, commands) = NativeForks::channel();
     start(
@@ -457,7 +501,7 @@ pub fn connect(
         writer,
         cwd,
         additions,
-        (echo, status),
+        options,
         native::Native::default(),
         commands,
     )
@@ -468,8 +512,7 @@ pub fn connect_with_forks(
     writer: impl AsyncWrite + Unpin + Send + 'static,
     cwd: PathBuf,
     additions: ManagedSessionAdditions,
-    echo: bool,
-    status: bool,
+    options: RelayOptions,
     agent: String,
 ) -> (StandardAcpConnection, NativeForks) {
     let (forks, commands) = NativeForks::channel();
@@ -478,7 +521,7 @@ pub fn connect_with_forks(
         writer,
         cwd,
         additions,
-        (echo, status),
+        options,
         native::Native::enabled(agent),
         commands,
     );
@@ -490,7 +533,7 @@ fn start(
     mut writer: impl AsyncWrite + Unpin + Send + 'static,
     cwd: PathBuf,
     additions: ManagedSessionAdditions,
-    (echo, status): (bool, bool),
+    options: RelayOptions,
     native: native::Native,
     mut commands: mpsc::Receiver<native::Command>,
 ) -> StandardAcpConnection {
@@ -512,9 +555,10 @@ fn start(
                 cwd,
                 native,
                 additions,
-                echo,
-                status,
+                echo: options.echo,
+                status: options.status,
                 output,
+                voice_context: voice_context::VoiceContext::new(options.broker_voice_context),
                 follow_ups: Default::default(),
                 initialize: None,
                 requests: HashMap::new(),

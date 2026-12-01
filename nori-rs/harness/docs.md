@@ -106,6 +106,29 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   `nori-monorepo: docs/acp-extensions.md`. Managed launch, side sessions, and
   checkpoints follow `nori-monorepo: docs/specs/nori-cli/host-contract.md`.
 
+## Passive voice context
+
+- For the broker's explicitly opted-in dedicated stdio launch,
+  [managed launch admission](src/managed_launch.rs) sets
+  `NORI_ACP_PRIVATE_CONTEXT=1` on the writable, pinned `codex-acp` 2.7.0
+  child. Sessions owns the patched adapter distribution and the Codex 0.166.0
+  pin. Both launch markers are reserved from the launch JSON environment.
+- The [scoped relay](src/managed_acp/voice_context.rs) advertises
+  `agentCapabilities._meta["nori/voiceContext"]` only when the trusted child
+  returns version 1 during its ordinary `initialize`, before any prompt.
+  Older hosts and unsupported launches use the broker's next-prompt fallback.
+- The relay accepts `_nori/session/append_context` only for the open main
+  native ID established by the first successful ordinary `session/new`,
+  `session/load`, or `session/resume`. Close and delete block delivery, and a successful
+  reload of the main ID can restore it. The adapter owns idle append and busy
+  staging. The relay returns a receipt or a sanitized error without creating a
+  prompt, turn, or session update.
+- The negotiated transport withholds native `session/fork`, which can inherit
+  native history. Sessions' Fork action uses broker transcript replay.
+  Rebuilt side sessions remain available through their existing route and
+  receive no passive append frames. The read-only side sandbox governs
+  filesystem access separately and can expose files from the same machine.
+
 ## Tests
 
 | What | Where |

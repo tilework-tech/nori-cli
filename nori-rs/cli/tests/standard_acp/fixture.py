@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-name = sys.argv[1]
+name = sys.argv[1] if len(sys.argv) > 1 else "codex"
 ids = itertools.count()
 permissions = itertools.count(40)
 pending = {}
@@ -101,10 +101,14 @@ for line in sys.stdin:
             del caps["close"]
         if name == "orchid" or mode_file.exists():
             caps["fork"] = {}
+        capabilities = {"loadSession": True, "mcpCapabilities": {"http": True},
+                        "sessionCapabilities": caps}
+        voice_version = Path("fixture-voice-version")
+        unsolicited = Path("fixture-voice-unsolicited").exists()
+        if voice_version.exists() and (unsolicited or os.environ.get("NORI_ACP_PRIVATE_CONTEXT") == "1"):
+            capabilities["_meta"] = {"nori/voiceContext": {"version": int(voice_version.read_text())}}
         send(id=rid, result={"protocolVersion": 1, "agentInfo": {"name": name, "version": "1"},
-                             "agentCapabilities": {"loadSession": True,
-                                                   "mcpCapabilities": {"http": True},
-                                                   "sessionCapabilities": caps}, "_meta": {"receivedClient": params}})
+                             "agentCapabilities": capabilities, "_meta": {"receivedClient": params}})
     elif method == "session/list":
         send(id=rid, result={"sessions": [saved] if params.get("cwd") in (None, saved["cwd"]) else []})
     elif method == "session/new":
@@ -151,6 +155,12 @@ for line in sys.stdin:
         send(id=rid, result={"configOptions": options(), "_meta": {"fixture": name}})
     elif sid not in sessions and not (method == "session/fork" and sid == saved["sessionId"]):
         send(id=rid, error={"code": -32002, "message": "unknown session", "data": {"sid": sid}})
+    elif method == "_nori/session/append_context" and os.environ.get("NORI_ACP_PRIVATE_CONTEXT") == "1":
+        if params["entries"][0]["id"] == "voice/error":
+            send(id=rid, error={"code": -32603, "message": params["entries"][0]["text"], "data": params})
+        else:
+            busy = any(session == sid for _, session, _ in pending.values())
+            send(id=rid, result={"outcome": "staged" if busy or params["defer"] else "appended"})
     elif method == "session/prompt":
         text = params["prompt"][0]["text"]
         meta = None
@@ -282,5 +292,8 @@ for line in sys.stdin:
             continue
         sessions.remove(sid)
         send(id=rid, result={"_meta": {"closed": sid}})
+    elif method == "session/delete":
+        sessions.remove(sid)
+        send(id=rid, result={})
     else:
         send(id=rid, error={"code": -32601, "message": "unknown method"})

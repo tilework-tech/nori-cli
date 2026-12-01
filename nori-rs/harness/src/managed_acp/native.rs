@@ -198,7 +198,9 @@ impl Native {
 
     pub(super) fn write(&mut self, writer: &mpsc::Sender<Value>, frame: Value) -> Result<()> {
         if self.agent.is_none() {
-            writer.try_send(frame)?;
+            writer
+                .try_send(frame)
+                .map_err(|_| anyhow::anyhow!("adapter input is unavailable"))?;
         } else if self.deferred() {
             self.deferred.push_back(frame);
         } else if let Err(error) = writer.try_send(frame) {

@@ -68,7 +68,10 @@ the transport types through `nori_harness::remote_agent`, not through
 - Each session loads config for its own folder (`config_in`), so that folder's
   project table and trust apply. The host's command-line overrides are
   reapplied to each folder.
-- The ACP `sessionId` the face shows is the conversation ID.
+- The regular host face uses the conversation ID as its ACP `sessionId`.
+  The scoped managed relay uses the adapter's native session ID. The host
+  passes the admitted launch's [passive voice setting](../harness/docs.md#passive-voice-context)
+  to that relay when it opens the binding's adapter pipes.
 - Restarting, replacing, and deleting sessions are serialized (`restarts`
   mutex), so two clients cannot start one session twice or revive a deleted
   one. Permission-mode changes are serialized (`mode_changes`), so the

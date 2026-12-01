@@ -17,6 +17,7 @@ use super::SideEvent;
 use super::SideLaunch;
 use crate::backend::managed_additions::ManagedSessionAdditions;
 use crate::managed_acp::NativeForks;
+use crate::managed_acp::RelayOptions;
 use crate::managed_acp::StandardAcpConnection;
 use crate::managed_acp::connect;
 use crate::managed_launch::SideProcess;
@@ -330,8 +331,7 @@ pub(super) fn start_side(
             connection.stdin,
             connection.cwd.clone(),
             additions,
-            false,
-            false,
+            RelayOptions::default(),
         );
         let (mut result, sid, mode) = open(
             &mut acp,
