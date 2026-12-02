@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/lantern-demo
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+  ▎ nori · tip
+  ▎ Run npx nori-skillsets init to start managing your agent's skills and instructions as skillsets.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main
