@@ -314,7 +314,11 @@ invitation, and feature tips. The star invitation and the tips are shown today.
   invitation (`star.rs`) on every fifth launch until the user presses Esc or
   Tab on it (`AppEvent::NoticeDismissed`, which the app records), and the
   next unseen feature tip (`tips.rs`) on every even launch that is not a
-  multiple of ten. An unreadable file is left alone and nothing is offered.
+  multiple of ten. A tip marked `only_without_skillsets` (the
+  `npx nori-skillsets init` setup tip) is skipped and stays unseen while
+  `skillsets_installed()` finds `nori-skillsets` or `nori-ai` on `PATH`; the
+  welcome header itself carries no setup hint. An unreadable file is left
+  alone and nothing is offered.
   The tip is offered at once; for the invitation the app checks
   `gh auth token` off the UI thread and then sends `AppEvent::OfferNotice`.
   With `gh` signed in, Tab drafts `STAR_PROMPT` into the composer for the user
