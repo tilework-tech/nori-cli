@@ -248,7 +248,10 @@ impl App {
                 .or_else(|| {
                     self.listed_session(fact.conversation_id?)?
                         .reply_preview
-                        .clone()
+                        .as_deref()
+                        .map(|text| nori_protocol::visible_reply(text, false))
+                        .filter(|text| !text.is_empty())
+                        .map(str::to_owned)
                 })
                 .map(|reply| self.with_joined_folder(widget, reply)),
             model: widget.and_then(ChatWidget::model_name),

@@ -55,7 +55,7 @@ impl ReplyPreview {
             )
             | SessionEvent::Nori(NoriEvent::RequestResolved(_))
             | SessionEvent::Nori(NoriEvent::SessionPhaseChanged(
-                SessionPhase::Prompting { .. } | SessionPhase::Loading { .. },
+                SessionPhase::Prompting { .. } | SessionPhase::Loading { .. } | SessionPhase::Idle,
             )) => self.stale = true,
             SessionEvent::Acp(_) | SessionEvent::Nori(_) => {}
         }
@@ -65,7 +65,7 @@ impl ReplyPreview {
     /// agent has said anything.
     pub fn text(&self) -> Option<String> {
         let mut line = String::new();
-        for word in self.reply.split_whitespace() {
+        for word in crate::visible_reply(&self.reply, !self.stale).split_whitespace() {
             if !line.is_empty() {
                 line.push(' ');
             }
@@ -121,6 +121,20 @@ mod tests {
             preview.observe(event);
         }
         preview.text()
+    }
+
+    #[test]
+    fn quiet_reply_is_hidden_while_streaming_and_after_settling() {
+        let mut preview = ReplyPreview::default();
+        for part in ["<", "no-res", "ponse emoji=\"wave\"", "/>\n"] {
+            preview.observe(&agent(part));
+            assert_eq!(preview.text(), None);
+        }
+        preview.observe(&agent(" is a control tag."));
+        assert_eq!(
+            preview.text().as_deref(),
+            Some("<no-response emoji=\"wave\"/> is a control tag.")
+        );
     }
 
     #[test]

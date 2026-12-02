@@ -22,6 +22,7 @@ delegation. The crate has no behavior beyond small pure helpers. Terms follow
 | `context.rs` | `ContextTimeline` and its turns, checkpoints, observations and segments; `ContextParams`, `ContextReport` | A session's context report, as `_nori/session/context` replies and the harness records it |
 | `delegation.rs` | `DELEGATION_RESULT_HEADER`, `delegation_result_prompt`, name helpers | Text every surface uses for a delegated child |
 | `pending_request.rs` | `PendingRequest` | What a waiting session asks for, in session lists |
+| [quiet_reply.rs](src/quiet_reply.rs) | `visible_reply` | Displayable assistant text for terminal output, replay, and session previews. Streaming holds possible trailing markers until later text resolves them. |
 | `reply_preview.rs` | `ReplyPreview` | Start of the latest agent reply, in session lists |
 
 ```text
