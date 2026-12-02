@@ -54,19 +54,21 @@ impl AcpBackend {
             let _ = self.connection.cancel(&*self.session_id.read().await).await;
         }
 
-        if !self.session_end_hooks.is_empty() {
-            let results =
-                crate::hooks::execute_hooks(&self.session_end_hooks, self.script_timeout).await;
-            route_hook_results(&results, &self.backend_event_tx, None).await;
-        }
-        if let Some(handle) = crate::hooks::execute_hooks_fire_and_forget(
-            self.async_session_end_hooks.clone(),
+        let conversation_id = self.conversation_id.read().await.to_string();
+        let acp_session_id = self.session_id().await.to_string();
+        let session_context = hooks::SessionHookContext {
+            conversation_id: &conversation_id,
+            acp_session_id: &acp_session_id,
+            cwd: &self.cwd,
+        };
+        run_session_end_hooks(
+            &self.session_end_hooks,
+            &self.async_session_end_hooks,
             self.script_timeout,
-            HashMap::new(),
-        ) && let Err(error) = handle.await
-        {
-            warn!("Async session_end hook task panicked: {error}");
-        }
+            &self.backend_event_tx,
+            &session_context,
+        )
+        .await;
         if let Some(child_grace) = child_grace {
             self.connection.shutdown_with_grace(child_grace).await;
         } else {

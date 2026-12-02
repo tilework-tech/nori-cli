@@ -192,6 +192,8 @@ pub struct AcpBackendConfig {
     pub prompt_summary_enabled: bool,
     /// Scripts to run when a session starts
     pub session_start_hooks: Vec<PathBuf>,
+    /// Async (fire-and-forget) scripts to run when a session starts
+    pub async_session_start_hooks: Vec<PathBuf>,
     /// Scripts to run when a session ends
     pub session_end_hooks: Vec<PathBuf>,
     /// Scripts to run before a user prompt is sent to the agent
@@ -206,8 +208,6 @@ pub struct AcpBackendConfig {
     pub pre_agent_response_hooks: Vec<PathBuf>,
     /// Scripts to run after the agent finishes its response
     pub post_agent_response_hooks: Vec<PathBuf>,
-    /// Async (fire-and-forget) scripts to run when a session starts
-    pub async_session_start_hooks: Vec<PathBuf>,
     /// Async (fire-and-forget) scripts to run when a session ends
     pub async_session_end_hooks: Vec<PathBuf>,
     /// Async (fire-and-forget) scripts to run before a user prompt is sent
@@ -448,6 +448,7 @@ use crate::custom_prompts::commands_dir;
 use hooks::generate_id;
 use hooks::route_hook_results;
 use hooks::run_prompt_summary;
+use hooks::run_session_end_hooks;
 use hooks::run_session_start_hooks;
 
 #[cfg(test)]
