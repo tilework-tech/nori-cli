@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/harbor-verify
+  Agent        Mock ACP
+
+
+  Run 'npx nori-skillsets init' to set up Nori AI enhancements
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+  ▎ nori · tip
+  ▎ Press Left on an empty prompt to see your agent sessions and move between them.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help
