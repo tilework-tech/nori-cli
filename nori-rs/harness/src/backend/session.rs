@@ -769,21 +769,23 @@ impl AcpBackend {
         });
         *backend.runtime_task_abort.lock().await = Some(runtime_task.abort_handle());
 
-        // Execute session_start hooks
+        let conversation_id = backend.conversation_id.read().await.to_string();
+        let acp_session_id = backend.session_id().await.to_string();
+        let session_context = hooks::SessionHookContext {
+            conversation_id: &conversation_id,
+            acp_session_id: &acp_session_id,
+            cwd: &cwd,
+        };
+
         run_session_start_hooks(
             &config.session_start_hooks,
+            &config.async_session_start_hooks,
             config.script_timeout,
             &backend_event_tx,
-            Some(&backend.pending_hook_context),
+            &backend.pending_hook_context,
+            &session_context,
         )
         .await;
-
-        // Fire-and-forget async session start hooks
-        let _ = crate::hooks::execute_hooks_fire_and_forget(
-            config.async_session_start_hooks.clone(),
-            config.script_timeout,
-            HashMap::new(),
-        );
 
         backend_event_tx
             .send(BackendEvent::Public(SessionEvent::Nori(

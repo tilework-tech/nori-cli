@@ -346,7 +346,11 @@ The interpreter follows the extension: `.sh` runs with `bash`, `.py` with
 | `pre_agent_response`, `async_pre_agent_response` | **No effect.** Parsed but never run. |
 
 Scripts get `NORI_HOOK_EVENT` and, by event, `NORI_HOOK_PROMPT_TEXT` or
-`NORI_HOOK_RESPONSE_TEXT`. Each stdout line is routed by its prefix:
+`NORI_HOOK_RESPONSE_TEXT`. Session-start and session-end hooks also get
+`NORI_HOOK_CONVERSATION_ID`, `NORI_HOOK_ACP_SESSION_ID`, and `NORI_HOOK_CWD`.
+The conversation ID is Nori's persistent transcript/session identity; the ACP
+session ID is the exact session identifier used by the connected agent. Each
+stdout line is routed by its prefix:
 
 | Prefix | Effect |
 |---|---|

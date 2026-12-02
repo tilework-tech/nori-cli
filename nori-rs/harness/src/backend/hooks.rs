@@ -1,4 +1,5 @@
 use super::*;
+use std::path::Path;
 
 /// Spawn a separate ACP connection, send a summarization prompt, and emit a
 /// `PromptSummary` event with the result. Designed to be called as a
@@ -204,17 +205,75 @@ pub(super) async fn route_hook_results(
     }
 }
 
+/// Session lifecycle hooks share the same identity context and environment.
+pub(super) struct SessionHookContext<'a> {
+    pub(super) conversation_id: &'a str,
+    pub(super) acp_session_id: &'a str,
+    pub(super) cwd: &'a Path,
+}
+
+impl SessionHookContext<'_> {
+    /// Convert the session context and lifecycle event to hook environment variables.
+    fn to_env_vars(&self, event: &str) -> HashMap<String, String> {
+        HashMap::from([
+            ("NORI_HOOK_EVENT".to_string(), event.to_string()),
+            (
+                "NORI_HOOK_CONVERSATION_ID".to_string(),
+                self.conversation_id.to_string(),
+            ),
+            (
+                "NORI_HOOK_ACP_SESSION_ID".to_string(),
+                self.acp_session_id.to_string(),
+            ),
+            (
+                "NORI_HOOK_CWD".to_string(),
+                self.cwd.to_string_lossy().into_owned(),
+            ),
+        ])
+    }
+}
+
+/// Run synchronous session-start hooks and queue asynchronous ones.
 pub(super) async fn run_session_start_hooks(
-    hooks: &[PathBuf],
+    synchronous_hooks: &[PathBuf],
+    asynchronous_hooks: &[PathBuf],
     timeout: std::time::Duration,
     event_tx: &mpsc::Sender<BackendEvent>,
-    pending_hook_context: Option<&Mutex<Option<String>>>,
+    pending_hook_context: &Mutex<Option<String>>,
+    session_context: &SessionHookContext<'_>,
 ) {
-    if hooks.is_empty() {
-        return;
+    let env_vars = session_context.to_env_vars("session_start");
+    if !synchronous_hooks.is_empty() {
+        let results =
+            crate::hooks::execute_hooks_with_env(synchronous_hooks, timeout, &env_vars).await;
+        route_hook_results(&results, event_tx, Some(pending_hook_context)).await;
     }
-    let results = crate::hooks::execute_hooks(hooks, timeout).await;
-    route_hook_results(&results, event_tx, pending_hook_context).await;
+
+    let _ =
+        crate::hooks::execute_hooks_fire_and_forget(asynchronous_hooks.to_vec(), timeout, env_vars);
+}
+
+/// Run synchronous and asynchronous session-end hooks before shutting down.
+pub(super) async fn run_session_end_hooks(
+    synchronous_hooks: &[PathBuf],
+    asynchronous_hooks: &[PathBuf],
+    timeout: std::time::Duration,
+    event_tx: &mpsc::Sender<BackendEvent>,
+    session_context: &SessionHookContext<'_>,
+) {
+    let env_vars = session_context.to_env_vars("session_end");
+    if !synchronous_hooks.is_empty() {
+        let results =
+            crate::hooks::execute_hooks_with_env(synchronous_hooks, timeout, &env_vars).await;
+        route_hook_results(&results, event_tx, None).await;
+    }
+
+    if let Some(handle) =
+        crate::hooks::execute_hooks_fire_and_forget(asynchronous_hooks.to_vec(), timeout, env_vars)
+        && let Err(error) = handle.await
+    {
+        warn!("Async session_end hook task panicked: {error}");
+    }
 }
 
 /// Generate a unique ID for operations
@@ -223,4 +282,44 @@ pub(super) fn generate_id() -> String {
     use std::sync::atomic::Ordering;
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     format!("acp-{}", COUNTER.fetch_add(1, Ordering::Relaxed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SessionHookContext;
+    use pretty_assertions::assert_eq;
+    use std::collections::HashMap;
+    use std::path::Path;
+
+    #[test]
+    fn session_hook_context_converts_to_environment_variables() {
+        let context = SessionHookContext {
+            conversation_id: "nori-conversation-id",
+            acp_session_id: "agent-acp-session-id",
+            cwd: Path::new("/workspace/project"),
+        };
+
+        assert_eq!(
+            context.to_env_vars("session_start"),
+            HashMap::from([
+                ("NORI_HOOK_EVENT".to_string(), "session_start".to_string()),
+                (
+                    "NORI_HOOK_CONVERSATION_ID".to_string(),
+                    "nori-conversation-id".to_string(),
+                ),
+                (
+                    "NORI_HOOK_ACP_SESSION_ID".to_string(),
+                    "agent-acp-session-id".to_string(),
+                ),
+                (
+                    "NORI_HOOK_CWD".to_string(),
+                    "/workspace/project".to_string(),
+                ),
+            ])
+        );
+        assert_eq!(
+            context.to_env_vars("session_end")["NORI_HOOK_EVENT"],
+            "session_end"
+        );
+    }
 }
