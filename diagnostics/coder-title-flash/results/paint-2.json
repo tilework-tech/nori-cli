@@ -1,0 +1,227 @@
+[
+ {
+  "name": "screen-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 411,
+  "paintedComposerFlashes": 3,
+  "painted": [
+   {
+    "ms": 6901,
+    "row": 27,
+    "line": "〉dra Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 9900,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 10901,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 421,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 6906,
+    "row": 27,
+    "line": "〉dra Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 7905,
+    "row": 27,
+    "line": "〉draft: next kee Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 420,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 5906,
+    "row": 27,
+    "line": "〉 Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 6907,
+    "row": 27,
+    "line": "〉dra Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-psfalse-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 412,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 5892,
+    "row": 27,
+    "line": "〉 Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 9863,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-psfalse-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 423,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 5892,
+    "row": 27,
+    "line": "〉 Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 9864,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-psfalse-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 424,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 5893,
+    "row": 27,
+    "line": "〉 Synth Agent · harbor-ledger · Synthetic flake hunt"
+   },
+   {
+    "ms": 9864,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt"
+   }
+  ]
+ },
+ {
+  "name": "screen-debianrc-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 408,
+  "paintedComposerFlashes": 2,
+  "painted": [
+   {
+    "ms": 6894,
+    "row": 27,
+    "line": "〉dra Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent · harbor-ledger · Synt"
+   },
+   {
+    "ms": 10894,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt Synth Age"
+   }
+  ]
+ },
+ {
+  "name": "screen-debianrc-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 417,
+  "paintedComposerFlashes": 6,
+  "painted": [
+   {
+    "ms": 5904,
+    "row": 27,
+    "line": "〉 Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent · harbor-ledger · Synthet"
+   },
+   {
+    "ms": 6894,
+    "row": 27,
+    "line": "〉dra Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent · harbor-ledger · Synt"
+   },
+   {
+    "ms": 7904,
+    "row": 27,
+    "line": "〉draft: next ke Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent · harbor-le"
+   },
+   {
+    "ms": 8899,
+    "row": 27,
+    "line": "〉draft: next keep typing h Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent "
+   },
+   {
+    "ms": 9904,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt Synth Age"
+   },
+   {
+    "ms": 10893,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt Synth Age"
+   }
+  ]
+ },
+ {
+  "name": "screen-debianrc-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 413,
+  "paintedComposerFlashes": 3,
+  "painted": [
+   {
+    "ms": 7900,
+    "row": 27,
+    "line": "〉draft: next ke Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent · harbor-le"
+   },
+   {
+    "ms": 8899,
+    "row": 27,
+    "line": "〉draft: next keep typing h Synth Agent · harbor-ledger · Synthetic flake hunt Synth Agent "
+   },
+   {
+    "ms": 10893,
+    "row": 27,
+    "line": "〉draft: next keep typing here Synth Agent · harbor-ledger · Synthetic flake hunt Synth Age"
+   }
+  ]
+ },
+ {
+  "name": "screen-tmux-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 404,
+  "paintedComposerFlashes": 0,
+  "painted": []
+ },
+ {
+  "name": "screen-tmux-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 400,
+  "paintedComposerFlashes": 0,
+  "painted": []
+ },
+ {
+  "name": "screen-tmux-pstrue-animtrue",
+  "renderer": "dom (webgl failed: Error: WebGL2 not supported null)",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 413,
+  "paintedComposerFlashes": 0,
+  "painted": []
+ }
+]

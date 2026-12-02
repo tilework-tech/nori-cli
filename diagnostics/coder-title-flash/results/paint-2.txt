@@ -1,0 +1,13 @@
+screen-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 411 paintedComposerFlashes 3
+screen-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 421 paintedComposerFlashes 2
+screen-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 420 paintedComposerFlashes 2
+screen-psfalse-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 412 paintedComposerFlashes 2
+screen-psfalse-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 423 paintedComposerFlashes 2
+screen-psfalse-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 424 paintedComposerFlashes 2
+screen-debianrc-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 408 paintedComposerFlashes 2
+screen-debianrc-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 417 paintedComposerFlashes 6
+screen-debianrc-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 413 paintedComposerFlashes 3
+screen-tmux-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 404 paintedComposerFlashes 0
+screen-tmux-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 400 paintedComposerFlashes 0
+screen-tmux-pstrue-animtrue dom (webgl failed: Error: WebGL2 not supported null) frames 413 paintedComposerFlashes 0
+Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36

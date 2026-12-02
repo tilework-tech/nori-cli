@@ -1,0 +1,266 @@
+[
+ {
+  "run": "direct-psfalse-animfalse",
+  "osc7501": 0,
+  "osc0": 5,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 5,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "direct-psfalse-animtrue",
+  "osc7501": 0,
+  "osc0": 66,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 66,
+  "intact_spinner_titles": 62,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "direct-pstrue-animfalse",
+  "osc7501": 4,
+  "osc0": 5,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 5,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "direct-pstrue-animtrue",
+  "osc7501": 4,
+  "osc0": 66,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 66,
+  "intact_spinner_titles": 62,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-debianrc-pstrue-animtrue",
+  "osc7501": 0,
+  "osc0": 128,
+  "osc2": 67,
+  "bel_cut_titles": 12,
+  "xterm_title_changes": 195,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   27,
+   28
+  ],
+  "composer_flashes": 6,
+  "flash_ms": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-psfalse-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 6,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 6,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-psfalse-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 67,
+  "bel_cut_titles": 6,
+  "xterm_title_changes": 67,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   27
+  ],
+  "composer_flashes": 5,
+  "flash_ms": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-pstrue-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 6,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 6,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-pstrue-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 67,
+  "bel_cut_titles": 6,
+  "xterm_title_changes": 67,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   27
+  ],
+  "composer_flashes": 6,
+  "flash_ms": [
+   0,
+   9,
+   0,
+   0,
+   0,
+   0
+  ],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-tmux-psfalse-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-tmux-psfalse-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-tmux-pstrue-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "screen-tmux-pstrue-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "tmux-psfalse-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "tmux-psfalse-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "tmux-pstrue-animfalse",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ },
+ {
+  "run": "tmux-pstrue-animtrue",
+  "osc7501": 0,
+  "osc0": 0,
+  "osc2": 0,
+  "bel_cut_titles": 0,
+  "xterm_title_changes": 0,
+  "intact_spinner_titles": 0,
+  "grid_rows_with_title_text": [
+   29
+  ],
+  "composer_flashes": 0,
+  "flash_ms": [],
+  "final_composer": "〉draft: next keep typing here"
+ }
+]

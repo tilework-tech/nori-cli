@@ -1,0 +1,16 @@
+agent = "synth"
+
+[[agents]]
+name = "Synth Agent"
+slug = "synth"
+
+[agents.distribution.local]
+command = "node"
+args = ["@HERE@/synth-agent.mjs"]
+
+[projects."@HERE@/proj/harbor-ledger"]
+trust_level = "trusted"
+
+[tui]
+program_status = @PS@
+animations = @ANIM@

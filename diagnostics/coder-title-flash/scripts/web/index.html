@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>coder-title paint check</title>
+<link rel="stylesheet" href="/x/@xterm/xterm/css/xterm.css">
+<body style="background:#111;margin:0"><div id="t"></div><pre id="out" style="color:#ccc"></pre>
+<script src="/x/@xterm/xterm/lib/xterm.js"></script>
+<script src="/x/@xterm/addon-webgl/lib/addon-webgl.js"></script>
+<script>
+// Replays one recorded PTY run into @xterm/xterm 5.5.0 + addon-webgl 0.19.0 at the
+// recorded timing, one recorded chunk per term.write(), and records every
+// painted frame (onRender) whose composer row holds nori's title text.
+const NEEDLES = ['Synth Agent ·', 'harbor-ledger ·', '· Synthetic flake'];
+async function run(name) {
+  const chunks = await (await fetch('/runs/' + name + '.jsonl')).text().then((s) => s.trim().split('\n').map((l) => JSON.parse(l)));
+  document.getElementById('t').innerHTML = '';
+  const term = new Terminal({ cols: 100, rows: 30, scrollback: 0, allowProposedApi: true });
+  term.open(document.getElementById('t'));
+  let renderer = 'dom';
+  try { term.loadAddon(new WebglAddon.WebglAddon()); renderer = 'webgl'; } catch (e) { renderer = 'dom (webgl failed: ' + e + ')'; }
+  const painted = []; let frames = 0; const t0 = performance.now();
+  term.onRender(() => {
+    frames++;
+    const b = term.buffer.active;
+    for (let y = 0; y < term.rows; y++) {
+      const line = b.getLine(b.viewportY + y).translateToString(true);
+      if (line.includes('〉') && NEEDLES.some((n) => line.includes(n)))
+        painted.push({ ms: Math.round(performance.now() - t0), row: y, line: line.trimEnd().slice(0, 90) });
+    }
+  });
+  const dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const start = performance.now();
+  for (const c of chunks) {
+    const wait = c.t * 1000 - (performance.now() - start);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    term.write(dec(c.b64));
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  const res = { name, renderer, userAgent: navigator.userAgent, frames, paintedComposerFlashes: painted.length, painted: painted.slice(0, 8) };
+  term.dispose();
+  return res;
+}
+window.runAll = async (names, reps) => { const out = []; for (const n of names) for (let i = 0; i < reps; i++) out.push(await run(n)); return out; };
+</script>

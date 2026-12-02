@@ -1,0 +1,82 @@
+[
+ {
+  "frame": "⠋",
+  "codepoint": "U+280B",
+  "low_byte": "0x0b",
+  "sent": "1b 5d 30 3b e2 a0 8b 20 53 79 …",
+  "screen_emits_lead_byte": "0x0b",
+  "effect_in_xterm_js": "C0 control ignored inside OSC; title loses spinner"
+ },
+ {
+  "frame": "⠙",
+  "codepoint": "U+2819",
+  "low_byte": "0x19",
+  "sent": "1b 5d 30 3b e2 a0 99 20 53 79 …",
+  "screen_emits_lead_byte": "0x19",
+  "effect_in_xterm_js": "C0 control ignored inside OSC; title loses spinner"
+ },
+ {
+  "frame": "⠹",
+  "codepoint": "U+2839",
+  "low_byte": "0x39",
+  "sent": "1b 5d 30 3b e2 a0 b9 20 53 79 …",
+  "screen_emits_lead_byte": "0x39",
+  "effect_in_xterm_js": "spinner shown as '9'"
+ },
+ {
+  "frame": "⠸",
+  "codepoint": "U+2838",
+  "low_byte": "0x38",
+  "sent": "1b 5d 30 3b e2 a0 b8 20 53 79 …",
+  "screen_emits_lead_byte": "0x38",
+  "effect_in_xterm_js": "spinner shown as '8'"
+ },
+ {
+  "frame": "⠼",
+  "codepoint": "U+283C",
+  "low_byte": "0x3c",
+  "sent": "1b 5d 30 3b e2 a0 bc 20 53 79 …",
+  "screen_emits_lead_byte": "0x3c",
+  "effect_in_xterm_js": "spinner shown as '<'"
+ },
+ {
+  "frame": "⠴",
+  "codepoint": "U+2834",
+  "low_byte": "0x34",
+  "sent": "1b 5d 30 3b e2 a0 b4 20 53 79 …",
+  "screen_emits_lead_byte": "0x34",
+  "effect_in_xterm_js": "spinner shown as '4'"
+ },
+ {
+  "frame": "⠦",
+  "codepoint": "U+2826",
+  "low_byte": "0x26",
+  "sent": "1b 5d 30 3b e2 a0 a6 20 53 79 …",
+  "screen_emits_lead_byte": "0x26",
+  "effect_in_xterm_js": "spinner shown as '&'"
+ },
+ {
+  "frame": "⠧",
+  "codepoint": "U+2827",
+  "low_byte": "0x27",
+  "sent": "1b 5d 30 3b e2 a0 a7 20 53 79 …",
+  "screen_emits_lead_byte": "0x27",
+  "effect_in_xterm_js": "spinner shown as \"'\""
+ },
+ {
+  "frame": "⠇",
+  "codepoint": "U+2807",
+  "low_byte": "0x07",
+  "sent": "1b 5d 30 3b e2 a0 87 20 53 79 …",
+  "screen_emits_lead_byte": "0x07",
+  "effect_in_xterm_js": "BEL ends OSC; rest of title printed at cursor"
+ },
+ {
+  "frame": "⠏",
+  "codepoint": "U+280F",
+  "low_byte": "0x0f",
+  "sent": "1b 5d 30 3b e2 a0 8f 20 53 79 …",
+  "screen_emits_lead_byte": "0x0f",
+  "effect_in_xterm_js": "C0 control ignored inside OSC; title loses spinner"
+ }
+]

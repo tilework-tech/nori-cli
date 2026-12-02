@@ -1,0 +1,14 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { chromium } from 'playwright-core';
+const endpoint = execFileSync(process.env.NORI_BROWSER_COMMAND || 'nori-browser', ['--cdp-url'], { encoding: 'utf8' }).trim();
+const browser = await chromium.connectOverCDP(endpoint);
+const context = browser.contexts()[0];
+const page = context.pages()[0] ?? (await context.newPage());
+await page.goto('http://127.0.0.1:4173/?t=' + Date.now());
+const names = process.argv[3].split(',');
+const res = await page.evaluate(([n, r]) => window.runAll(n, r), [names, +process.argv[4]]);
+fs.writeFileSync(process.argv[2], JSON.stringify(res, null, 1));
+for (const r of res) console.log(r.name, r.renderer, 'frames', r.frames, 'paintedComposerFlashes', r.paintedComposerFlashes);
+console.log(res[0].userAgent);
+await browser.close();
