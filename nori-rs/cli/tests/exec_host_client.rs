@@ -102,6 +102,30 @@ fn stdout(output: &Output) -> String {
 }
 
 #[test]
+fn exec_quiet_reply_produces_no_stdout() {
+    let home = TempDir::new().unwrap();
+    let output = nori(home.path())
+        .args(["exec", "--agent", "mock-model", "hello"])
+        .env("MOCK_AGENT_RESPONSE", "<no-response emoji=\"wave\"/>")
+        .env("MOCK_AGENT_RESPONSE_CHUNK_CHARS", "2")
+        .output()
+        .unwrap();
+    assert_eq!(stdout(&output), "");
+}
+
+#[test]
+fn exec_hides_a_quiet_reply_before_a_tool_and_keeps_the_next_answer() {
+    let home = TempDir::new().unwrap();
+    let output = nori(home.path())
+        .args(["exec", "--agent", "mock-model", "hello"])
+        .env("MOCK_AGENT_RESPONSE", "<no-response/>")
+        .env("MOCK_AGENT_SEND_TOOL_CALL", "1")
+        .output()
+        .unwrap();
+    assert_eq!(stdout(&output), "Tool call completed successfully.\n");
+}
+
+#[test]
 fn exec_runs_its_prompt_on_the_homes_running_host() {
     let host = RunningHost::start();
     let folder = TempDir::new().unwrap();

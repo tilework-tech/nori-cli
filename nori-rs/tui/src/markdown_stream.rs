@@ -81,9 +81,13 @@ impl MarkdownStreamCollector {
     /// and each separator already emitted. An unfinished trailing table is therefore withheld until
     /// it closes (see [`committable_prefix_len`]) rather than committed row by row.
     pub fn commit_complete_lines(&mut self) -> Vec<Line<'static>> {
-        let Some(last_newline_idx) = self.buffer.rfind('\n') else {
+        let Some(last_newline_idx) = nori_protocol::visible_reply(&self.buffer, true).rfind('\n')
+        else {
             return Vec::new();
         };
+        if last_newline_idx < self.checkpoint.offset {
+            return Vec::new();
+        }
         let source = std::mem::take(&mut self.buffer);
         self.revalidate_checkpoint(&source);
         let tail = &source[self.checkpoint.offset..=last_newline_idx];
@@ -165,7 +169,12 @@ impl MarkdownStreamCollector {
     /// for rendering. Optionally unwraps ```markdown language fences in
     /// non-test builds.
     pub fn finalize_and_drain(&mut self) -> (Vec<Line<'static>>, String) {
-        let raw_buffer = std::mem::take(&mut self.buffer);
+        let mut raw_buffer = std::mem::take(&mut self.buffer);
+        raw_buffer.truncate(nori_protocol::visible_reply(&raw_buffer, false).len());
+        if raw_buffer.is_empty() {
+            self.clear();
+            return (Vec::new(), raw_buffer);
+        }
         self.revalidate_checkpoint(&raw_buffer);
         let mut source = raw_buffer[self.checkpoint.offset..].to_string();
         if !raw_buffer.ends_with('\n') {
@@ -219,6 +228,19 @@ pub(crate) fn simulate_stream_markdown_for_tests(
 mod tests {
     use super::*;
     use ratatui::style::Color;
+
+    #[test]
+    fn quiet_reply_stream_hides_a_split_marker_from_commits_and_the_final_source() {
+        let mut c = MarkdownStreamCollector::new(None);
+        for delta in ["A normal answer.\n", "<no-res", "ponse emoji=\"wave\"/>\n"] {
+            c.push_delta(delta);
+            for line in c.commit_complete_lines() {
+                assert!(!line.to_string().contains("no-res"));
+            }
+        }
+        let (_, source) = c.finalize_and_drain();
+        insta::assert_snapshot!(source.trim_end(), @"A normal answer.");
+    }
 
     #[tokio::test]
     async fn no_commit_until_newline() {

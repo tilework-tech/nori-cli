@@ -19,10 +19,25 @@ use tokio::sync::mpsc;
 
 /// What one prompt produced.
 pub(crate) struct Outcome {
-    /// The agent's text from the turn.
-    pub(crate) output: String,
+    /// The agent's displayable text, or None when all its replies requested silence.
+    pub(crate) output: Option<String>,
     /// Whether a permission request was rejected.
     pub(crate) permission_denied: bool,
+}
+
+impl Outcome {
+    fn finish_message(&mut self, message: &mut String) {
+        if message.is_empty() {
+            return;
+        }
+        let visible = nori_protocol::visible_reply(message, false);
+        if !visible.is_empty() {
+            self.output.get_or_insert_default().push_str(visible);
+        } else if self.output.as_deref() == Some("") {
+            self.output = None;
+        }
+        message.clear();
+    }
 }
 
 /// How the prompt runs.
@@ -229,9 +244,10 @@ async fn prompt(wire: &mut Wire, cwd: &Path, request: &Request) -> anyhow::Resul
     )
     .await?;
     let mut outcome = Outcome {
-        output: String::new(),
+        output: Some(String::new()),
         permission_denied: false,
     };
+    let mut reply = String::new();
     let interrupted = interrupted();
     tokio::pin!(interrupted);
     let ended = loop {
@@ -257,13 +273,19 @@ async fn prompt(wire: &mut Wire, cwd: &Path, request: &Request) -> anyhow::Resul
                     && update["content"]["type"] == "text"
                     && let Some(text) = update["content"]["text"].as_str()
                 {
-                    outcome.output.push_str(text);
+                    reply.push_str(text);
+                } else if matches!(
+                    update["sessionUpdate"].as_str(),
+                    Some("tool_call" | "agent_thought_chunk" | "user_message_chunk")
+                ) {
+                    outcome.finish_message(&mut reply);
                 }
             }
             Some("session/request_permission")
                 if message.get("id").is_some()
                     && message["params"]["sessionId"] == session.as_str() =>
             {
+                outcome.finish_message(&mut reply);
                 outcome.permission_denied = true;
                 wire.send(json!({"jsonrpc":"2.0","id":message["id"],"result":{"outcome":reject(&message["params"]["options"])}}))
                     .await?;
@@ -284,6 +306,7 @@ async fn prompt(wire: &mut Wire, cwd: &Path, request: &Request) -> anyhow::Resul
         .call("close", "session/close", json!({"sessionId": session}))
         .await;
     ended?;
+    outcome.finish_message(&mut reply);
     if let Err(error) = closed {
         tracing::warn!(%error, "the finished session could not be closed");
     }

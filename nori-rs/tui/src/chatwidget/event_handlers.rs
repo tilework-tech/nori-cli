@@ -730,10 +730,13 @@ impl ChatWidget {
             });
 
         if notify {
-            // Emit a notification when the turn completes (suppressed if focused).
-            self.notify(Notification::AgentTurnComplete {
-                response: last_agent_message.unwrap_or_default(),
-            });
+            let message = last_agent_message.as_deref().unwrap_or_default();
+            let visible = nori_protocol::visible_reply(message, false);
+            if !visible.is_empty() || message.is_empty() {
+                self.notify(Notification::AgentTurnComplete {
+                    response: visible.to_owned(),
+                });
+            }
         }
     }
 
