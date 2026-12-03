@@ -1,7 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-dark.svg">
-    <img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-light.svg" width="320" alt="nori">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-dark.png">
+    <img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-light.png" width="560"
+      alt="The word nori in lowercase, drawn in thin rounded terminal box-drawing lines, with a square green dot over the i. It is the wordmark the Nori CLI shows on first launch.">
   </picture>
 </p>
 
