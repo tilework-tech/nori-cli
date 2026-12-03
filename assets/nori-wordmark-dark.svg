@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 402 230" width="402" height="230" role="img" aria-label="nori">
+<title>nori</title>
+<defs>
+<linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="804" y2="144.72" spreadMethod="repeat">
+<stop offset="0" stop-color="#C1C7CD"/><stop offset="0.36" stop-color="#C1C7CD"/>
+<stop offset="0.44" stop-color="#9BE5B0"/><stop offset="0.48" stop-color="#FFFFFF"/><stop offset="0.52" stop-color="#9BE5B0"/>
+<stop offset="0.6" stop-color="#C1C7CD"/><stop offset="1" stop-color="#C1C7CD"/>
+<animateTransform attributeName="gradientTransform" type="translate" from="-804 0" to="0 0" dur="5s" repeatCount="indefinite"/>
+</linearGradient>
+<filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="13.5"/></filter>
+</defs>
+<g fill="none" stroke="url(#shine)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<path d="M47.5,182.5 V103.5 Q47.5,77.5 73.5,77.5 H102.5 Q128.5,77.5 128.5,103.5 V182.5"/><path d="M193.5,77.5 H222.5 Q248.5,77.5 248.5,103.5 V156.5 Q248.5,182.5 222.5,182.5 H193.5 Q167.5,182.5 167.5,156.5 V103.5 Q167.5,77.5 193.5,77.5 Z"/><path d="M287.5,182.5 V103.5 Q287.5,77.5 313.5,77.5 H330.1"/><path d="M361.6,91.9 V182.5"/>
+</g>
+<circle cx="361.6" cy="36.4" r="18.720000000000002" fill="#42BE65" filter="url(#glow)" opacity="0.35">
+<animate attributeName="opacity" values="0.2;0.6;0.2" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>
+</circle>
+<circle cx="361.6" cy="36.4" r="11.700000000000001" fill="#42BE65"/>
+</svg>
