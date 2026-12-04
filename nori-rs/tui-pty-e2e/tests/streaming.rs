@@ -18,9 +18,16 @@ fn test_submit_text() {
     // Submit prompt
     session.submit_input("testing!!!").unwrap();
 
+    // The status line can show before the host echoes the prompt into history.
     session
-        .wait_for_text("esc to interrupt", TIMEOUT)
-        .expect("Conversation did not start");
+        .wait_for(
+            |screen| {
+                screen.contains("esc to interrupt")
+                    && screen.lines().any(|line| line.trim_end() == "〉testing!!!")
+            },
+            TIMEOUT,
+        )
+        .expect("Conversation did not start with the submitted prompt in history");
 
     assert_snapshot!(
         "submit_input",
