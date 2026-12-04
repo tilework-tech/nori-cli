@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Nori doesn't work the way it should
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Remove anything private first: names, email addresses, tokens, file paths, and code from your own projects. A small sample project is best. See [CONTRIBUTING.md](https://github.com/tilework-tech/nori-cli/blob/main/CONTRIBUTING.md#report-a-bug) for a full example.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `nori --version`
+      placeholder: nori-ai-cli 0.30.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS, architecture, and terminal
+      placeholder: macOS 15, Apple silicon, Ghostty
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: The agent ID and, if you know it, the adapter version
+      placeholder: codex, adapter 2.8.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered, starting from a fresh terminal
+      placeholder: |
+        1. mkdir /tmp/sample-app && cd /tmp/sample-app && git init
+        2. nori --agent codex
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A screenshot, or relevant lines from `~/.nori/cli/log/nori-acp.<date>.log`

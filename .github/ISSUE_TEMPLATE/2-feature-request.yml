@@ -1,0 +1,36 @@
+name: Feature request
+description: Describe a problem Nori could solve for you
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what you are trying to do, not only the change you want. Check the [roadmap](https://github.com/tilework-tech/nori-cli/blob/main/ROADMAP.md) first. See [CONTRIBUTING.md](https://github.com/tilework-tech/nori-cli/blob/main/CONTRIBUTING.md#request-a-feature) for a full example.
+  - type: textarea
+    id: task
+    attributes:
+      label: The task
+      description: What you were doing when you needed this
+    validations:
+      required: true
+  - type: textarea
+    id: obstacle
+    attributes:
+      label: What gets in the way today
+      description: The steps you take now, or why you can't
+    validations:
+      required: true
+  - type: textarea
+    id: help
+    attributes:
+      label: What would help
+      description: The behavior you would like, from the outside
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: Which agent this is about, if it matters
+      placeholder: claude-code

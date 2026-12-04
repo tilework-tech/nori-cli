@@ -1,0 +1,36 @@
+name: Prompt request
+description: The prompt you would give a coding agent to make a change
+labels:
+  - prompt request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We don't accept code pull requests from outside the team. Instead, write the prompt you would give an agent, and a maintainer runs it with Nori, reviews the result, and lands it. See [CONTRIBUTING.md](https://github.com/tilework-tech/nori-cli/blob/main/CONTRIBUTING.md#send-a-prompt-request) for a full example.
+  - type: textarea
+    id: prompt
+    attributes:
+      label: The prompt
+      description: Exactly what you would type into Nori, for an agent with this repository checked out
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem it solves
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How a reviewer can check the result
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: If you ran it yourself, which agent and model, and what came out

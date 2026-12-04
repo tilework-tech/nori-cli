@@ -249,12 +249,22 @@ fn analytics_opt_out_and_ineligible_identities_emit_nothing() {
     }
 }
 
+/// An analytics endpoint that accepts connections and never answers waits
+/// out its request deadline; `exec` still prints its answer and exits on
+/// time. The bound is far above the deadline, so a slow runner passes and
+/// only an unbounded wait fails.
 #[test]
 fn unavailable_analytics_never_changes_exec_output_or_exit() {
     let home = home_with_auth(Some("human@example.com"));
+    let silent = TcpListener::bind("127.0.0.1:0").expect("bind silent analytics listener");
+    let analytics_url = format!(
+        "http://{}/api/analytics/v1/events",
+        silent.local_addr().expect("silent listener address")
+    );
     let started = Instant::now();
-    let output = nori_command(&home, "http://127.0.0.1:9/api/analytics/v1/events")
+    let output = nori_command(&home, &analytics_url)
         .args(["exec", "meaningful work"])
+        .timeout(Duration::from_secs(30))
         .output()
         .expect("run nori exec");
 
@@ -263,5 +273,6 @@ fn unavailable_analytics_never_changes_exec_output_or_exit() {
         String::from_utf8(output.stdout).expect("UTF-8 output"),
         "meaningful work\n"
     );
-    assert!(started.elapsed() < Duration::from_secs(2));
+    assert!(started.elapsed() < Duration::from_secs(10));
+    drop(silent);
 }
