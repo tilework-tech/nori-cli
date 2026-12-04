@@ -2,14 +2,8 @@
 [![npm version](https://img.shields.io/npm/v/nori-ai-cli)](https://www.npmjs.com/package/nori-ai-cli)
 [![License](https://img.shields.io/npm/l/nori-ai-cli)](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE)
 
-```text
-                           ■
-╭──────╮  ╭──────╮  ╭────  ╷
-│      │  │      │  │      │
-│      │  │      │  │      │
-│      │  │      │  │      │
-╵      ╵  ╰──────╯  ╵      ╵
-```
+<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark.png" width="340"
+  alt="The nori wordmark as the CLI draws it on first launch: lowercase letters in thin box-drawing lines, with a green square for the dot of the i, on a dark terminal background.">
 
 <img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-chat.gif" width="720"
   alt="A Nori chat in a sample Python project called tidepool, with Claude as the agent. The user asks why tidepool crashes on start. Claude reads the project's files, and Nori shows each file it read. Claude answers that load_station in stations.py is a stub that always raises NotImplementedError and that cli.main calls it first.">
