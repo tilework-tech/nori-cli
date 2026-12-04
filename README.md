@@ -1,20 +1,23 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-dark.png">
-    <img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-wordmark-light.png" width="560"
-      alt="The word nori in lowercase, drawn in thin rounded terminal box-drawing lines, with a square green dot over the i. It is the wordmark the Nori CLI shows on first launch.">
-  </picture>
-</p>
+[![CI](https://github.com/tilework-tech/nori-cli/actions/workflows/rust-ci.yml/badge.svg?branch=main)](https://github.com/tilework-tech/nori-cli/actions/workflows/rust-ci.yml)
+[![npm version](https://img.shields.io/npm/v/nori-ai-cli)](https://www.npmjs.com/package/nori-ai-cli)
+[![License](https://img.shields.io/npm/l/nori-ai-cli)](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE)
 
-<p align="center">One terminal for every coding agent.</p>
+```text
+                           ■
+╭──────╮  ╭──────╮  ╭────  ╷
+│      │  │      │  │      │
+│      │  │      │  │      │
+│      │  │      │  │      │
+╵      ╵  ╰──────╯  ╵      ╵
+```
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-chat.gif" width="720"
-    alt="A Nori chat in a sample Python project called tidepool, with Claude as the agent. The user asks why tidepool crashes on start. Claude reads the project's files, and Nori shows each file it read. Claude answers that load_station in stations.py is a stub that always raises NotImplementedError and that cli.main calls it first.">
-</p>
+<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-chat.gif" width="720"
+  alt="A Nori chat in a sample Python project called tidepool, with Claude as the agent. The user asks why tidepool crashes on start. Claude reads the project's files, and Nori shows each file it read. Claude answers that load_station in stations.py is a stub that always raises NotImplementedError and that cli.main calls it first.">
+
+One terminal for every coding agent.
 
 ```sh
-npm install -g nori-ai-cli@next
+npm install -g nori-ai-cli
 ```
 
 Run `nori` in any project folder. The first launch helps you choose an agent,
@@ -33,9 +36,8 @@ gets the same interface, approvals, and saved sessions, and keeps its own
 tools, models, and sign-in. See which parts of ACP Nori supports in
 [docs/acp-support.md](https://github.com/tilework-tech/nori-cli/blob/main/docs/acp-support.md).
 
-Nori runs on macOS and Linux, and needs Node.js 16 or later, or Bun. `@next`
-is a preview built from `main`; `@latest` is the stable release. Every command
-and flag is in [docs/commands.md](https://github.com/tilework-tech/nori-cli/blob/main/docs/commands.md).
+Nori runs on macOS and Linux, and needs Node.js 16 or later, or Bun. For a
+preview built from `main`, install `nori-ai-cli@next`. Every command and flag
+is in [docs/commands.md](https://github.com/tilework-tech/nori-cli/blob/main/docs/commands.md).
 
-Nori is built on [OpenAI Codex CLI](https://github.com/openai/codex) and
-licensed under [Apache-2.0](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE).
+Nori is licensed under [Apache-2.0](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE).
