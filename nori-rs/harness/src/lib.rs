@@ -50,6 +50,12 @@ pub mod transcript_discovery;
 pub mod undo;
 pub use undo::UndoSnapshot;
 
+/// Registry slug for the Handroll-backed cloud agent.
+pub const CLOUD_AGENT_SLUG: &str = "nori-cloud";
+
+/// Broker slash command for the native TV setup flow.
+pub const SETUP_TV_COMMAND: &str = "/setup-tv";
+
 // Re-export message history types
 pub use message_history::ConversationId;
 pub use message_history::HistoryEntry;

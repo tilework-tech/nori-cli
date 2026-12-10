@@ -1,3 +1,4 @@
+use crate::CloudStartup;
 use crate::app_backtrack::BacktrackState;
 use crate::app_event::AppEvent;
 use crate::app_event_sender::AppEventSender;
@@ -293,8 +294,7 @@ impl App {
         initial_images: Vec<PathBuf>,
         resume_selection: ResumeSelection,
         vertical_footer: bool,
-        cloud_mode: bool,
-        cloud_onboard: bool,
+        cloud_startup: Option<CloudStartup>,
         analytics: Option<nori_installed::AnalyticsReporter>,
         host: crate::OwnedHost,
     ) -> Result<AppExitInfo> {
@@ -310,8 +310,7 @@ impl App {
                     initial_images,
                     resume_selection,
                     vertical_footer,
-                    cloud_mode,
-                    cloud_onboard,
+                    cloud_startup,
                     analytics,
                     session_manager,
                     foreground_config,
@@ -336,13 +335,13 @@ impl App {
         initial_images: Vec<PathBuf>,
         resume_selection: ResumeSelection,
         vertical_footer: bool,
-        cloud_mode: bool,
-        cloud_onboard: bool,
+        cloud_startup: Option<CloudStartup>,
         analytics: Option<nori_installed::AnalyticsReporter>,
         session_manager: nori_harness::session_manager::SessionManager,
         foreground_config: nori_host_runtime::ForegroundConfig,
         host: &mut host_link::HostLink,
     ) -> Result<AppExitInfo> {
+        let cloud_mode = cloud_startup.is_some();
         let (app_event_tx, app_event_rx) = unbounded_channel();
         let app_event_tx = AppEventSender::new(app_event_tx);
 
@@ -451,15 +450,18 @@ impl App {
         } else if app.pending_session_activation.is_some() {
             app.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Idle);
         } else {
-            debug_assert!(cloud_mode);
-            if cloud_onboard {
-                app.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Onboarding);
-            } else {
-                // Picker-first entry: list live sessions before anything can
-                // claim one; "start new" is an explicit row in the picker.
-                app.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Picker {
-                    fallback_to_spawn: true,
-                });
+            match cloud_startup {
+                Some(CloudStartup::Onboarding) => {
+                    app.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Onboarding);
+                }
+                Some(CloudStartup::Picker) => {
+                    // "Start new" is an explicit row in the cloud picker.
+                    app.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Picker {
+                        fallback_to_spawn: true,
+                    });
+                }
+                Some(CloudStartup::SetupTv) => app.app_event_tx.send(AppEvent::NewSession),
+                None => unreachable!("local startup handled above"),
             }
         }
 

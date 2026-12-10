@@ -11,8 +11,7 @@ use std::path::PathBuf;
 
 use nori_config::AgentConfigToml;
 
-/// Registry slug for the pinned cloud agent.
-pub const CLOUD_AGENT_SLUG: &str = "nori-cloud";
+pub use nori_harness::CLOUD_AGENT_SLUG;
 
 /// Resolve the `nori-handroll` binary.
 ///

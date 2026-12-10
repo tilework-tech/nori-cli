@@ -53,7 +53,11 @@ impl FakeHandroll {
              printf '%s\\n' \"$@\" > '{dir}/argv'\n\
              printenv NORI_BROKER_URL > '{dir}/broker_url' 2>/dev/null\n\
              echo $$ >> '{dir}/pids'\n\
-             '{mock}' 2>>'{dir}/agent_stderr'\n\
+             if [ -n \"$RECORD_ACP_REQUESTS\" ]; then\n\
+                 tee '{dir}/requests' | '{mock}' 2>>'{dir}/agent_stderr'\n\
+             else\n\
+                 '{mock}' 2>>'{dir}/agent_stderr'\n\
+             fi\n\
              status=$?\n\
              echo eof >> '{dir}/released'\n\
              exit $status\n",
@@ -403,6 +407,69 @@ fn test_cloud_start_new_preserves_the_deferred_positional_prompt() {
     session
         .wait_for_text("deferred prompt reached the prepared session", TIMEOUT)
         .expect("starting new should submit the deferred positional prompt");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn test_setup_tv_starts_fresh_and_sends_only_the_broker_command() {
+    let fake = FakeHandroll::new();
+    let config = cloud_lifecycle_config(&fake)
+        .with_command_args(["setup-tv"])
+        .with_agent_env("RECORD_ACP_REQUESTS", "1")
+        .with_extra_config_toml(
+            r#"
+[cloud]
+broker_url = "http://broker.test:19400"
+
+[mcp_servers.local_only]
+url = "https://mcp.example.test"
+http_headers = { Authorization = "Bearer fixture-only" }
+"#,
+        )
+        .with_mock_response("Let's set up your TV.");
+    let mut session =
+        TuiSession::spawn_with_config(24, 100, config).expect("Failed to spawn nori setup-tv");
+
+    session
+        .wait_for_text("Let's set up your TV.", TIMEOUT)
+        .expect("setup-tv should open a new cloud chat and display the response without input");
+    session
+        .wait_for_text("ask your organization admin", TIMEOUT)
+        .expect("setup-tv should give upgrade guidance if the flow is unavailable");
+    assert_eq!(
+        std::fs::read_to_string(fake.marker("argv")).unwrap(),
+        "cloud-acp\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fake.marker("broker_url")).unwrap(),
+        "http://broker.test:19400\n"
+    );
+
+    let requests = std::fs::read_to_string(fake.marker("requests")).unwrap();
+    let requests: Vec<serde_json::Value> = requests
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let chat_requests: Vec<_> = requests
+        .iter()
+        .filter(|request| {
+            matches!(
+                request["method"].as_str(),
+                Some("session/new" | "session/load" | "session/resume" | "session/prompt")
+            )
+        })
+        .collect();
+    assert_eq!(chat_requests.len(), 2);
+    assert_eq!(chat_requests[0]["method"], "session/new");
+    assert_eq!(
+        chat_requests[0]["params"]["mcpServers"],
+        serde_json::json!([])
+    );
+    assert_eq!(chat_requests[1]["method"], "session/prompt");
+    assert_eq!(
+        chat_requests[1]["params"]["prompt"],
+        serde_json::json!([{"type": "text", "text": "/setup-tv"}])
+    );
 }
 
 /// An explicit `/new` waits for picker-first preparation and activates that

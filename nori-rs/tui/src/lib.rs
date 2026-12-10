@@ -130,6 +130,7 @@ use crate::nori::onboarding::NoriOnboardingScreenArgs;
 use crate::nori::onboarding::run_nori_onboarding_app;
 use crate::tui::Tui;
 pub use cli::Cli;
+pub use cli::CloudStartup;
 pub use markdown_render::render_markdown_text;
 pub use public_widgets::composer_input::ComposerAction;
 pub use public_widgets::composer_input::ComposerInput;
@@ -214,7 +215,7 @@ pub async fn run_main(
         use nori_config::AutoWorktree;
         let auto_worktree = config.auto_worktree;
 
-        if cli.cloud_mode || !auto_worktree.is_enabled() {
+        if cli.cloud_startup.is_some() || !auto_worktree.is_enabled() {
             (false, None)
         } else {
             match cwd.clone().or_else(|| std::env::current_dir().ok()) {
@@ -374,7 +375,7 @@ async fn run_ratatui_app(
         codex_login::AuthCredentialsStoreMode::File,
     );
     let should_show_trust_screen = should_show_trust_screen(&initial_config);
-    let should_show_onboarding = !cli.cloud_mode
+    let should_show_onboarding = cli.cloud_startup.is_none()
         && (should_show_trust_screen
             || (!cli.skip_welcome && nori::onboarding::is_first_launch(&initial_config.nori_home)));
 
@@ -441,6 +442,11 @@ async fn run_ratatui_app(
     } else {
         config
     };
+
+    if cli.cloud_startup == Some(CloudStartup::SetupTv) {
+        // The broker owns TV setup. Keep local MCP credentials out of session/new.
+        config.mcp_servers.clear();
+    }
 
     let resume_agent_filter = cli.agent.as_deref();
     let transcript_loader = TranscriptLoader::new(config.nori_home.clone());
@@ -531,8 +537,7 @@ async fn run_ratatui_app(
     let Cli {
         prompt,
         images,
-        cloud_mode,
-        cloud_onboard,
+        cloud_startup,
         startup_notices,
         ..
     } = cli;
@@ -563,8 +568,7 @@ async fn run_ratatui_app(
         images,
         resume_selection,
         vertical_footer,
-        cloud_mode,
-        cloud_onboard,
+        cloud_startup,
         analytics.clone(),
         host,
     )

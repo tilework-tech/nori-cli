@@ -39,6 +39,12 @@ impl AcpBackend {
         mut prompt_meta: Option<acp::Meta>,
         origin: PromptOrigin,
     ) -> crate::normalized::session_runtime::QueuedPrompt {
+        // The cloud broker dispatches TV setup on the exact slash command.
+        let broker_command = self.agent_name == crate::CLOUD_AGENT_SLUG
+            && matches!(
+                content.as_slice(),
+                [acp::ContentBlock::Text(text)] if text.text == crate::SETUP_TV_COMMAND
+            );
         let prompt_text = content
             .iter()
             .filter_map(|block| match block {
@@ -65,12 +71,17 @@ impl AcpBackend {
         // remote controller's or a delegated child's prompt may not. Its
         // inherited hook context is captured before this prompt's own hooks
         // add theirs, so a reclaim can return just what it consumed.
-        let local_user_prompt = origin == PromptOrigin::LocalComposer
+        let local_user_prompt = !broker_command
+            && origin == PromptOrigin::LocalComposer
             && nori_protocol::delegation_result_summary(&display_text).is_none();
-        let inherited_hook_context = self.pending_hook_context.lock().await.clone();
+        let inherited_hook_context = if local_user_prompt {
+            self.pending_hook_context.lock().await.clone()
+        } else {
+            None
+        };
 
         // Execute pre_user_prompt hooks before sending the prompt
-        if !self.pre_user_prompt_hooks.is_empty() {
+        if !broker_command && !self.pre_user_prompt_hooks.is_empty() {
             let env_vars = HashMap::from([
                 ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
                 ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
@@ -90,7 +101,7 @@ impl AcpBackend {
         }
 
         // Fire-and-forget async pre_user_prompt hooks
-        if !self.async_pre_user_prompt_hooks.is_empty() {
+        if !broker_command && !self.async_pre_user_prompt_hooks.is_empty() {
             let env_vars = HashMap::from([
                 ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
                 ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
@@ -108,7 +119,10 @@ impl AcpBackend {
         {
             let mut is_first = self.is_first_prompt.lock().await;
             // A child's result is not the user's own first prompt.
-            if *is_first && nori_protocol::delegation_result_summary(&display_text).is_none() {
+            if !broker_command
+                && *is_first
+                && nori_protocol::delegation_result_summary(&display_text).is_none()
+            {
                 *is_first = false;
                 let skip_summary = cfg!(debug_assertions) && self.agent_name.starts_with("mock-");
                 if !skip_summary && (self.prompt_summary_enabled || self.auto_worktree.is_enabled())
@@ -167,20 +181,24 @@ impl AcpBackend {
         // Save prompt text for post_user_prompt hooks (before it gets moved)
         let prompt_text_for_hooks = display_text;
 
-        // Prepend any accumulated hook context (from ::context:: lines)
-        // This must happen before the compact summary prefix so that the
-        // SUMMARY_PREFIX framing instruction always comes first.
-        let prompt_with_context = if let Some(ctx) = self.pending_hook_context.lock().await.take() {
-            format!("{ctx}\n{prompt_text}")
+        let (prompt_with_goal_context, pending_summary) = if broker_command {
+            (prompt_text.clone(), None)
         } else {
-            prompt_text.clone()
+            // Keep hook context inside the compact summary prefix.
+            let prompt_with_context =
+                if let Some(ctx) = self.pending_hook_context.lock().await.take() {
+                    format!("{ctx}\n{prompt_text}")
+                } else {
+                    prompt_text.clone()
+                };
+            let prompt_with_goal_context = self
+                .prepend_goal_context_to_prompt(prompt_with_context)
+                .await;
+            let pending_summary = self.pending_compact_summary.lock().await.take();
+            (prompt_with_goal_context, pending_summary)
         };
-        let prompt_with_goal_context = self
-            .prepend_goal_context_to_prompt(prompt_with_context)
-            .await;
 
         // Check if we have a pending compact summary to prepend
-        let pending_summary = self.pending_compact_summary.lock().await.take();
         let final_prompt_text = if let Some(summary) = &pending_summary {
             use crate::compact::SUMMARY_PREFIX;
             format!("{SUMMARY_PREFIX}\n{summary}\n\n{prompt_with_goal_context}")

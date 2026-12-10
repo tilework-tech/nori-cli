@@ -3,6 +3,13 @@ use clap::ValueHint;
 use codex_common::CliConfigOverrides;
 use std::path::PathBuf;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CloudStartup {
+    Picker,
+    Onboarding,
+    SetupTv,
+}
+
 #[derive(Parser, Debug)]
 #[command(version)]
 pub struct Cli {
@@ -42,17 +49,9 @@ pub struct Cli {
     #[clap(skip)]
     pub resume_show_all: bool,
 
-    /// Internal: the top-level `nori cloud` wrapper launched the pinned
-    /// handroll agent. Also enables picker-first entry before session creation.
-    /// Not exposed as a public flag.
+    /// Cloud entry selected by a top-level command that pins the Handroll agent.
     #[clap(skip)]
-    pub cloud_mode: bool,
-
-    /// Internal: `nori cloud --onboard` — skip the picker and prepare the
-    /// org's onboarding session before resuming or acquiring it.
-    /// Not exposed as a public flag.
-    #[clap(skip)]
-    pub cloud_onboard: bool,
+    pub cloud_startup: Option<CloudStartup>,
 
     /// Agent to run: claude-code, codex, gemini (Antigravity), grok-build, opencode, cursor, hermes, pi, or a configured agent.
     #[arg(long, short = 'a')]
