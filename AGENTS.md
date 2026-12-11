@@ -100,6 +100,7 @@ every CLI doc across repos.
 |---|---|
 | `README.md` | What Nori is, the one-command install, links to the other docs (also the npm page, so links must be absolute GitHub URLs) |
 | `ROADMAP.md` | Shipped work, agreed next work, candidates |
+| `CONTRIBUTING.md` | What outside people can send (bug reports, feature requests, prompt requests) and the issue templates |
 | `GLOSSARY.md` | Terms used inside the CLI |
 | `docs/turns.md` | Turns, the prompt queue, steering, follow-ups, goals, compaction, delegation |
 | `docs/permissions.md` | Permission modes, `/approvals`, `--yolo`, unattended `nori exec`, sandboxing |

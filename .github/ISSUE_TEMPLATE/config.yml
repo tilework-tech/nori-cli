@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to contribute
+    url: https://github.com/tilework-tech/nori-cli/blob/main/CONTRIBUTING.md
+    about: What we accept from outside the team, with examples
