@@ -1,6 +1,7 @@
 use super::*;
 use crate::bottom_pane::textarea::VimModeState;
 use nori_config::VimEnterBehavior;
+use nori_harness::TvSetupInput;
 
 impl ChatComposer {
     /// Handle a key event coming from the main UI.
@@ -749,13 +750,15 @@ impl ChatComposer {
         {
             let draft = self.expand_pending_pastes(self.textarea.text().to_owned());
             let text = draft.trim();
-            if text.is_empty() || draft_runs_here(&draft) {
+            let tv_setup =
+                self.cloud_session.is_some() && TvSetupInput::from_prompt(text).is_some();
+            if text.is_empty() || draft_runs_here(&draft) || tv_setup {
                 if draft != self.textarea.text() {
                     self.textarea.set_text(&draft);
                 }
                 return self.handle_input_basic(key_event);
             }
-            self.history.record_local_submission(text);
+            self.record_local_history_submission(text);
             self.textarea.set_text("");
             return (InputResult::Queued(text.to_owned()), true);
         }
@@ -930,8 +933,14 @@ impl ChatComposer {
                         return (InputResult::Command(SlashCommand::Quit), true);
                     }
                 }
+                let tv_setup = if self.cloud_session.is_some() {
+                    TvSetupInput::from_prompt(&text)
+                } else {
+                    None
+                };
                 if let Some((name, _rest)) = parse_slash_name(&text) {
                     let treat_as_plain_text = input_starts_with_space
+                        || tv_setup.is_some()
                         || name.contains('/')
                         || (self.joined_host
                             && crate::chatwidget::JOINED_COMMANDS.contains(&name)
@@ -1018,8 +1027,8 @@ impl ChatComposer {
                 if text.is_empty() && !has_attachments {
                     return (InputResult::None, true);
                 }
-                if !text.is_empty() {
-                    self.history.record_local_submission(&history_text);
+                if !text.is_empty() && !self.is_cloud_tv_pairing(&text) {
+                    self.record_local_history_submission(&history_text);
                 }
                 // Do not clear attached_images here; ChatWidget drains them via take_recent_submission_images().
                 (InputResult::Submitted(text), true)

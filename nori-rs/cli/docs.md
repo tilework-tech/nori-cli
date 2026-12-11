@@ -81,8 +81,8 @@ frontend could need in the crate below it; this crate stays a dispatcher.
   merging. Handroll owns cloud authentication, organization selection, and
   broker transport.
 - `nori setup-tv` starts a fresh conversation and sends a bare `/setup-tv`
-  prompt. The broker owns the setup flow. Local MCP configuration stays on
-  the client.
+  prompt. The broker owns the setup flow and receives the follow-up slash
+  commands in the same chat. Local MCP configuration stays on the client.
 - An `AnalyticsReporter` is created only for routes that run an agent:
   interactive, cloud, and plaintext exec. Event names are owned by
   `nori-monorepo: docs/analytics.md`.

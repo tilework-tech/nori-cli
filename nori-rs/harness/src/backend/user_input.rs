@@ -39,12 +39,16 @@ impl AcpBackend {
         mut prompt_meta: Option<acp::Meta>,
         origin: PromptOrigin,
     ) -> crate::normalized::session_runtime::QueuedPrompt {
-        // The cloud broker dispatches TV setup on the exact slash command.
-        let broker_command = self.agent_name == crate::CLOUD_AGENT_SLUG
-            && matches!(
-                content.as_slice(),
-                [acp::ContentBlock::Text(text)] if text.text == crate::SETUP_TV_COMMAND
-            );
+        // TV setup is dispatched from the beginning of the cloud prompt.
+        let tv_setup = if self.agent_name == crate::CLOUD_AGENT_SLUG
+            && let [acp::ContentBlock::Text(text)] = content.as_slice()
+        {
+            crate::TvSetupInput::from_prompt(&text.text)
+        } else {
+            None
+        };
+        let broker_command = tv_setup.is_some();
+        let pairing = tv_setup == Some(crate::TvSetupInput::Pair);
         let prompt_text = content
             .iter()
             .filter_map(|block| match block {
@@ -61,7 +65,9 @@ impl AcpBackend {
 
         // For image-only prompts, use a placeholder for downstream consumers
         // (hooks, transcript, summary, snapshot labels) that expect non-empty text.
-        let display_text = if prompt_text.is_empty() && !content.is_empty() {
+        let display_text = if pairing {
+            "/setup-tv pair".to_string()
+        } else if prompt_text.is_empty() && !content.is_empty() {
             "[attachment]".to_string()
         } else {
             prompt_text.clone()
@@ -218,7 +224,7 @@ impl AcpBackend {
             nori_protocol::PROMPT_ECHO_ID_META_KEY.to_string(),
             serde_json::Value::String(echo_id),
         );
-        let original_content = content.clone();
+        let original_content = if pairing { Vec::new() } else { content.clone() };
         let mut final_content = content;
         if final_prompt_text != prompt_text {
             let injected_prefix = final_prompt_text
@@ -257,11 +263,15 @@ impl AcpBackend {
             target_session: None,
             event_id: id.to_string(),
             kind: crate::normalized::session_runtime::QueuedPromptKind::User,
-            text: final_prompt_text,
+            text: if pairing {
+                prompt_text_for_hooks.clone()
+            } else {
+                final_prompt_text
+            },
             prompt_meta,
             original_content,
             content: final_content,
-            display_text: Some(prompt_text_for_hooks),
+            display_text: (!pairing).then_some(prompt_text_for_hooks),
             reclaim: local_user_prompt.then_some(Box::new(
                 crate::normalized::session_runtime::ReclaimRestore {
                     hook_context: inherited_hook_context,

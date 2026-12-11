@@ -56,6 +56,34 @@ pub const CLOUD_AGENT_SLUG: &str = "nori-cloud";
 /// Broker slash command for the native TV setup flow.
 pub const SETUP_TV_COMMAND: &str = "/setup-tv";
 
+/// Input handled by the broker's native TV setup flow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TvSetupInput {
+    Command,
+    Pair,
+}
+
+impl TvSetupInput {
+    pub fn from_prompt(text: &str) -> Option<Self> {
+        // Sessions matches commands with ECMAScript whitespace semantics.
+        let mut words = text
+            .split(|ch: char| (ch.is_whitespace() && ch != '\u{0085}') || ch == '\u{feff}')
+            .filter(|word| !word.is_empty());
+        let command = words.next()?;
+        if !command.eq_ignore_ascii_case(SETUP_TV_COMMAND) {
+            return None;
+        }
+        if words
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("pair"))
+        {
+            Some(Self::Pair)
+        } else {
+            Some(Self::Command)
+        }
+    }
+}
+
 // Re-export message history types
 pub use message_history::ConversationId;
 pub use message_history::HistoryEntry;

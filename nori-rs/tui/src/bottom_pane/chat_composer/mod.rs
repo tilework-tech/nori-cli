@@ -296,7 +296,15 @@ impl ChatComposer {
     }
 
     pub(crate) fn record_local_history_submission(&mut self, text: &str) {
-        self.history.record_local_submission(text);
+        if !self.is_cloud_tv_pairing(text) {
+            self.history.record_local_submission(text);
+        }
+    }
+
+    fn is_cloud_tv_pairing(&self, text: &str) -> bool {
+        self.cloud_session.is_some()
+            && nori_harness::TvSetupInput::from_prompt(text)
+                == Some(nori_harness::TvSetupInput::Pair)
     }
 
     pub(crate) fn set_vertical_footer(&mut self, vertical_footer: bool) {
@@ -430,7 +438,7 @@ impl ChatComposer {
         let previous = self.current_text();
         self.set_text_content(String::new());
         self.history.reset_navigation();
-        self.history.record_local_submission(&previous);
+        self.record_local_history_submission(&previous);
         Some(previous)
     }
 

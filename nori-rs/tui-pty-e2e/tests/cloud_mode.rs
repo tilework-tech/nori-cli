@@ -411,11 +411,15 @@ fn test_cloud_start_new_preserves_the_deferred_positional_prompt() {
 
 #[test]
 #[cfg(target_os = "linux")]
-fn test_setup_tv_starts_fresh_and_sends_only_the_broker_command() {
+fn test_setup_tv_starts_fresh_and_forwards_literal_broker_commands() {
     let fake = FakeHandroll::new();
     let config = cloud_lifecycle_config(&fake)
         .with_command_args(["setup-tv"])
         .with_agent_env("RECORD_ACP_REQUESTS", "1")
+        .with_agent_env(
+            "MOCK_AGENT_PROMPT_LOG",
+            fake.marker("prompts").to_string_lossy(),
+        )
         .with_extra_config_toml(
             r#"
 [cloud]
@@ -428,7 +432,7 @@ http_headers = { Authorization = "Bearer fixture-only" }
         )
         .with_mock_response("Let's set up your TV.");
     let mut session =
-        TuiSession::spawn_with_config(24, 100, config).expect("Failed to spawn nori setup-tv");
+        TuiSession::spawn_with_config(40, 100, config).expect("Failed to spawn nori setup-tv");
 
     session
         .wait_for_text("Let's set up your TV.", TIMEOUT)
@@ -445,6 +449,39 @@ http_headers = { Authorization = "Bearer fixture-only" }
         "http://broker.test:19400\n"
     );
 
+    let commands = [
+        "/setup-tv",
+        "/setup-tv installed",
+        "/setup-tv pair ABCD2345",
+        "/setup-tv \u{feff}pair ABCD2346",
+    ];
+    for (index, command) in commands.iter().enumerate().skip(1) {
+        if command.contains('\u{feff}') {
+            session.send_str(command).unwrap();
+            session.wait_for_text("ABCD2346", TIMEOUT).unwrap();
+            session.send_key(Key::Enter).unwrap();
+        } else {
+            session.submit_input(command).unwrap();
+        }
+        session
+            .wait_for(
+                |_| {
+                    std::fs::read_to_string(fake.marker("prompts"))
+                        .is_ok_and(|prompts| prompts.lines().any(|line| line.contains(*command)))
+                },
+                TIMEOUT,
+            )
+            .expect("the TV setup follow-up should reach the active cloud session");
+        session
+            .wait_for(
+                |screen| screen.matches("Let's set up your TV.").count() == index + 1,
+                TIMEOUT,
+            )
+            .expect("each broker reply should be displayed");
+    }
+    assert!(!session.screen_contents().contains("ABCD2345"));
+    assert!(!session.screen_contents().contains("ABCD2346"));
+
     let requests = std::fs::read_to_string(fake.marker("requests")).unwrap();
     let requests: Vec<serde_json::Value> = requests
         .lines()
@@ -459,16 +496,52 @@ http_headers = { Authorization = "Bearer fixture-only" }
             )
         })
         .collect();
-    assert_eq!(chat_requests.len(), 2);
+    assert_eq!(chat_requests.len(), commands.len() + 1);
     assert_eq!(chat_requests[0]["method"], "session/new");
     assert_eq!(
         chat_requests[0]["params"]["mcpServers"],
         serde_json::json!([])
     );
-    assert_eq!(chat_requests[1]["method"], "session/prompt");
-    assert_eq!(
-        chat_requests[1]["params"]["prompt"],
-        serde_json::json!([{"type": "text", "text": "/setup-tv"}])
+    for (request, command) in chat_requests.iter().skip(1).zip(commands) {
+        assert_eq!(request["method"], "session/prompt");
+        assert_eq!(
+            request["params"]["prompt"],
+            serde_json::json!([{"type": "text", "text": command}])
+        );
+    }
+
+    let nori_home = session.nori_home_path().unwrap();
+    let history = std::fs::read_to_string(nori_home.join("history.jsonl")).unwrap();
+    assert!(history.contains("/setup-tv installed"));
+    assert!(!history.contains("ABCD2345"));
+    assert!(!history.contains("ABCD2346"));
+
+    let transcripts: Vec<_> = std::fs::read_dir(nori_home.join("transcripts/by-project"))
+        .unwrap()
+        .flatten()
+        .flat_map(|project| {
+            std::fs::read_dir(project.path().join("sessions"))
+                .into_iter()
+                .flatten()
+        })
+        .flatten()
+        .filter(|transcript| {
+            transcript
+                .path()
+                .extension()
+                .is_some_and(|ext| ext == "jsonl")
+        })
+        .map(|transcript| std::fs::read_to_string(transcript.path()).unwrap())
+        .collect();
+    assert!(
+        transcripts
+            .iter()
+            .any(|text| text.contains("/setup-tv installed"))
+    );
+    assert!(
+        transcripts
+            .iter()
+            .all(|text| !text.contains("ABCD2345") && !text.contains("ABCD2346"))
     );
 }
 

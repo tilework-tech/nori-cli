@@ -217,6 +217,10 @@ Start a new cloud chat and run the same `/setup-tv` command as Nori Sessions.
 The command uses the Handroll sign-in and organization selection described
 under [`nori cloud`](#nori-cloud). Sessions provides the setup tools.
 
+Continue with the commands shown in the chat. Enter a pairing code there when
+guided setup asks for it. If ACP wire logging is enabled, turn it off before
+entering a pairing code.
+
 If guided TV setup fails to open, ask your organization admin to update
 Nori Sessions before entering a pairing code.
 
