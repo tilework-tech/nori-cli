@@ -104,6 +104,7 @@ every CLI doc across repos.
 | `docs/permissions.md` | Permission modes, `/approvals`, `--yolo`, unattended `nori exec`, sandboxing |
 | `docs/agents.md` | Built-in agents, adapters, `[acp_adapters]`, custom `[[agents]]`, models |
 | `docs/auth.md` | `nori auth`, saved keys, credential stores, token providers |
+| `docs/acp-support.md` | ACP spec status vs Nori client/host/adapter support, with evidence and gaps |
 | `docs/mcp.md` | MCP servers, MCP OAuth, the `nori-client` MCP server |
 | `docs/commands.md` | Every subcommand, flag, environment variable, exit code |
 | `docs/configuration.md` | Every `config.toml` key |
