@@ -223,16 +223,75 @@ fn exec_reports_one_authenticated_agent_session_without_changing_output() {
 }
 
 #[test]
-fn analytics_opt_out_and_ineligible_identities_emit_nothing() {
-    for (username, opt_out) in [
-        (Some("human@example.com"), true),
-        (Some("nori-service:acme"), false),
-        (None, false),
-    ] {
+fn signed_out_exec_reports_one_anonymous_session_under_the_install_id() {
+    for username in [None, Some("not-an-email")] {
         let home = home_with_auth(username);
         let (analytics_url, requests) = analytics_server();
+        let output = nori_command(&home, &analytics_url)
+            .args(["exec", "meaningful work"])
+            .output()
+            .expect("run nori exec");
+
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8(output.stdout).expect("UTF-8 output"),
+            "meaningful work\n"
+        );
+        let request = requests
+            .recv_timeout(Duration::from_secs(3))
+            .expect("anonymous analytics request");
+        assert_eq!(request.authorization, None);
+        assert_eq!(
+            request.body.get("event"),
+            Some(&Value::String("nori_agent_session_started".to_string()))
+        );
+        assert_eq!(
+            request.body.get("properties"),
+            Some(&serde_json::json!({ "session_mode": "exec" }))
+        );
+        let state: Value = serde_json::from_str(
+            &std::fs::read_to_string(home.path().join(".nori/cli/.nori-install.json"))
+                .expect("install state written"),
+        )
+        .expect("install state JSON");
+        let client_id = request.body["client_id"].as_str().expect("client_id");
+        assert_eq!(Some(client_id), state["client_id"].as_str());
+        assert_eq!(client_id.as_bytes()[14], b'8', "RFC 9562 version 8 UUID");
+        assert!(requests.recv_timeout(Duration::from_millis(400)).is_err());
+    }
+}
+
+#[test]
+fn analytics_opt_out_and_service_identities_emit_nothing() {
+    for (username, env_opt_out, state_opt_out) in [
+        (Some("human@example.com"), true, false),
+        (None, true, false),
+        (None, false, true),
+        (Some("nori-service:acme"), false, false),
+    ] {
+        let home = home_with_auth(username);
+        if state_opt_out {
+            let path = home.path().join(".nori/cli/.nori-install.json");
+            std::fs::create_dir_all(path.parent().expect("state dir")).expect("state dir");
+            std::fs::write(
+                &path,
+                serde_json::json!({
+                    "schema_version": 1,
+                    "client_id": "c4f24cc9-acde-4d20-87e1-1d6bfa8e7a67",
+                    "opt_out": true,
+                    "first_installed_at": "2026-01-01T00:00:00Z",
+                    "last_updated_at": "2026-01-01T00:00:00Z",
+                    "last_launched_at": "2026-01-01T00:00:00Z",
+                    "installed_version": "0.0.1",
+                    "install_source": "npm"
+                })
+                .to_string(),
+            )
+            .expect("write opted-out state");
+        }
+        let (analytics_url, requests) = analytics_server();
         let mut command = nori_command(&home, &analytics_url);
-        if opt_out {
+        if env_opt_out {
             command.env("NORI_NO_ANALYTICS", "1");
         }
         let output = command
@@ -245,7 +304,10 @@ fn analytics_opt_out_and_ineligible_identities_emit_nothing() {
             String::from_utf8(output.stdout).expect("UTF-8 output"),
             "meaningful work\n"
         );
-        assert!(requests.recv_timeout(Duration::from_millis(400)).is_err());
+        assert!(
+            requests.recv_timeout(Duration::from_millis(400)).is_err(),
+            "{username:?} env_opt_out={env_opt_out} state_opt_out={state_opt_out}"
+        );
     }
 }
 

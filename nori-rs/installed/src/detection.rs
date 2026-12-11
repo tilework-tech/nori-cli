@@ -6,7 +6,6 @@
 use crate::state::InstallSource;
 use sha2::Digest;
 use sha2::Sha256;
-use uuid::Uuid;
 
 /// Environment variable set by nori.js when installed via Bun
 const NORI_MANAGED_BY_BUN: &str = "NORI_MANAGED_BY_BUN";
@@ -30,24 +29,95 @@ pub fn detect_install_source() -> InstallSource {
 
 /// Generate a privacy-protecting client identifier
 ///
-/// Creates a deterministic UUID from a hash of hostname and username that:
-/// - Is stable across sessions on the same machine
+/// Creates a deterministic UUID from a salted hash of the hostname, the
+/// username, and the operating system's install ID when one exists. The ID:
+/// - Is stable across sessions and reinstalls on the same machine
 /// - Cannot be reversed to recover the original values
 /// - Is suitable for analytics without PII exposure
 ///
-/// Format: UUID string derived from SHA256("nori_salt:<hostname>:<username>")
+/// The OS install ID (`/etc/machine-id` on Linux, `MachineGuid` on Windows)
+/// is a random value the OS writes at install time, not a hardware serial.
+/// It separates machines that share a hostname and username, such as cloud
+/// VMs booted from one image. Where it is unavailable (macOS, most
+/// containers), the ID falls back to hostname and username alone.
 pub fn generate_client_id() -> String {
-    let hostname = get_hostname();
-    let username = get_username();
+    client_id_from(
+        &get_hostname(),
+        &get_username(),
+        get_os_install_id().as_deref(),
+    )
+}
 
-    let input = format!("nori_salt:{hostname}:{username}");
+/// Format: UUID v8 from SHA256("nori_salt:<hostname>:<username>[:<os install id>]").
+fn client_id_from(hostname: &str, username: &str, os_install_id: Option<&str>) -> String {
+    let input = match os_install_id {
+        Some(os_install_id) => format!("nori_salt:{hostname}:{username}:{os_install_id}"),
+        None => format!("nori_salt:{hostname}:{username}"),
+    };
     let hash = Sha256::digest(input.as_bytes());
 
-    let uuid = match Uuid::from_slice(&hash[..16]) {
-        Ok(value) => value,
-        Err(_) => Uuid::nil(),
+    let mut bytes = [0_u8; 16];
+    bytes.copy_from_slice(&hash[..16]);
+    // RFC 9562 version 8: the analytics ingress accepts only real UUIDs.
+    uuid::Builder::from_custom_bytes(bytes)
+        .into_uuid()
+        .to_string()
+}
+
+/// Read the random ID the OS assigned at install time, if any.
+#[cfg(target_os = "linux")]
+fn get_os_install_id() -> Option<String> {
+    ["/etc/machine-id", "/var/lib/dbus/machine-id"]
+        .iter()
+        .find_map(|path| std::fs::read_to_string(path).ok())
+        .and_then(|raw| normalize_os_install_id(&raw))
+}
+
+#[cfg(windows)]
+fn get_os_install_id() -> Option<String> {
+    use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+    use windows_sys::Win32::System::Registry::RRF_RT_REG_SZ;
+    use windows_sys::Win32::System::Registry::RRF_SUBKEY_WOW6464KEY;
+    use windows_sys::Win32::System::Registry::RegGetValueW;
+
+    let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let subkey = wide("SOFTWARE\\Microsoft\\Cryptography");
+    let value = wide("MachineGuid");
+    let mut buf = [0u16; 64];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    // SAFETY: all pointers reference live, correctly sized buffers.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            subkey.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut size,
+        )
     };
-    uuid.to_string()
+    if status != 0 {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    normalize_os_install_id(&String::from_utf16_lossy(&buf[..len]))
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn get_os_install_id() -> Option<String> {
+    None
+}
+
+/// Trim and reject the placeholder values systemd writes before first boot.
+#[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+fn normalize_os_install_id(raw: &str) -> Option<String> {
+    let id = raw.trim().to_ascii_lowercase();
+    if id.is_empty() || id == "uninitialized" || id.chars().all(|c| c == '0' || c == '-') {
+        None
+    } else {
+        Some(id)
+    }
 }
 
 /// Get the system hostname
@@ -214,15 +284,55 @@ mod tests {
     #[test]
     fn test_client_id_hash_computation() {
         // Verify the hash is computed correctly for known input
-        let input = "nori_salt:testhost:testuser";
-        let hash = Sha256::digest(input.as_bytes());
-        let expected = match Uuid::from_slice(&hash[..16]) {
-            Ok(value) => value,
-            Err(_) => Uuid::nil(),
-        };
+        let hash = Sha256::digest(b"nori_salt:testhost:testuser:abc123");
+        let mut bytes = [0_u8; 16];
+        bytes.copy_from_slice(&hash[..16]);
+        let expected = uuid::Builder::from_custom_bytes(bytes).into_uuid();
 
-        // Manually check the hash matches what we'd expect
-        assert_eq!(expected.to_string().len(), 36);
+        assert_eq!(
+            client_id_from("testhost", "testuser", Some("abc123")),
+            expected.to_string()
+        );
+        assert_eq!(expected.get_version_num(), 8);
+        assert_eq!(expected.get_variant(), uuid::Variant::RFC4122);
+        let id = Uuid::parse_str(&generate_client_id()).expect("client id is a UUID");
+        assert_eq!(id.get_version_num(), 8);
+        assert_eq!(id.get_variant(), uuid::Variant::RFC4122);
+    }
+
+    #[test]
+    fn test_client_id_without_os_install_id_keeps_legacy_input() {
+        let hash = Sha256::digest(b"nori_salt:testhost:testuser");
+        let mut bytes = [0_u8; 16];
+        bytes.copy_from_slice(&hash[..16]);
+        let expected = uuid::Builder::from_custom_bytes(bytes).into_uuid();
+
+        assert_eq!(
+            client_id_from("testhost", "testuser", None),
+            expected.to_string()
+        );
+    }
+
+    #[test]
+    fn test_os_install_id_separates_same_host_and_user() {
+        assert_ne!(
+            client_id_from("ubuntu", "root", Some("a")),
+            client_id_from("ubuntu", "root", Some("b"))
+        );
+    }
+
+    #[test]
+    fn test_normalize_os_install_id() {
+        assert_eq!(
+            normalize_os_install_id(" 4E1F0C2B9A\n"),
+            Some("4e1f0c2b9a".to_string())
+        );
+        assert_eq!(normalize_os_install_id(""), None);
+        assert_eq!(normalize_os_install_id("uninitialized\n"), None);
+        assert_eq!(
+            normalize_os_install_id("00000000000000000000000000000000"),
+            None
+        );
     }
 
     fn restore_env(key: &str, value: Option<String>) {
