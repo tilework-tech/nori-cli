@@ -98,7 +98,7 @@ every CLI doc across repos.
 
 | Doc | Owns |
 |---|---|
-| `README.md` | Install, update, platforms, quick start (also the npm page) |
+| `README.md` | What Nori is, the one-command install, links to the other docs (also the npm page, so links must be absolute GitHub URLs) |
 | `ROADMAP.md` | Shipped work, agreed next work, candidates |
 | `GLOSSARY.md` | Terms used inside the CLI |
 | `docs/turns.md` | Turns, the prompt queue, steering, follow-ups, goals, compaction, delegation |
