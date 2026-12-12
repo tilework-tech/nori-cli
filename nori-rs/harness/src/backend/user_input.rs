@@ -39,6 +39,16 @@ impl AcpBackend {
         mut prompt_meta: Option<acp::Meta>,
         origin: PromptOrigin,
     ) -> crate::normalized::session_runtime::QueuedPrompt {
+        // TV setup is dispatched from the beginning of the cloud prompt.
+        let tv_setup = if self.agent_name == crate::CLOUD_AGENT_SLUG
+            && let [acp::ContentBlock::Text(text)] = content.as_slice()
+        {
+            crate::TvSetupInput::from_prompt(&text.text)
+        } else {
+            None
+        };
+        let broker_command = tv_setup.is_some();
+        let pairing = tv_setup == Some(crate::TvSetupInput::Pair);
         let prompt_text = content
             .iter()
             .filter_map(|block| match block {
@@ -55,7 +65,9 @@ impl AcpBackend {
 
         // For image-only prompts, use a placeholder for downstream consumers
         // (hooks, transcript, summary, snapshot labels) that expect non-empty text.
-        let display_text = if prompt_text.is_empty() && !content.is_empty() {
+        let display_text = if pairing {
+            "/setup-tv pair".to_string()
+        } else if prompt_text.is_empty() && !content.is_empty() {
             "[attachment]".to_string()
         } else {
             prompt_text.clone()
@@ -65,12 +77,17 @@ impl AcpBackend {
         // remote controller's or a delegated child's prompt may not. Its
         // inherited hook context is captured before this prompt's own hooks
         // add theirs, so a reclaim can return just what it consumed.
-        let local_user_prompt = origin == PromptOrigin::LocalComposer
+        let local_user_prompt = !broker_command
+            && origin == PromptOrigin::LocalComposer
             && nori_protocol::delegation_result_summary(&display_text).is_none();
-        let inherited_hook_context = self.pending_hook_context.lock().await.clone();
+        let inherited_hook_context = if local_user_prompt {
+            self.pending_hook_context.lock().await.clone()
+        } else {
+            None
+        };
 
         // Execute pre_user_prompt hooks before sending the prompt
-        if !self.pre_user_prompt_hooks.is_empty() {
+        if !broker_command && !self.pre_user_prompt_hooks.is_empty() {
             let env_vars = HashMap::from([
                 ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
                 ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
@@ -90,7 +107,7 @@ impl AcpBackend {
         }
 
         // Fire-and-forget async pre_user_prompt hooks
-        if !self.async_pre_user_prompt_hooks.is_empty() {
+        if !broker_command && !self.async_pre_user_prompt_hooks.is_empty() {
             let env_vars = HashMap::from([
                 ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
                 ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
@@ -108,7 +125,10 @@ impl AcpBackend {
         {
             let mut is_first = self.is_first_prompt.lock().await;
             // A child's result is not the user's own first prompt.
-            if *is_first && nori_protocol::delegation_result_summary(&display_text).is_none() {
+            if !broker_command
+                && *is_first
+                && nori_protocol::delegation_result_summary(&display_text).is_none()
+            {
                 *is_first = false;
                 let skip_summary = cfg!(debug_assertions) && self.agent_name.starts_with("mock-");
                 if !skip_summary && (self.prompt_summary_enabled || self.auto_worktree.is_enabled())
@@ -167,20 +187,24 @@ impl AcpBackend {
         // Save prompt text for post_user_prompt hooks (before it gets moved)
         let prompt_text_for_hooks = display_text;
 
-        // Prepend any accumulated hook context (from ::context:: lines)
-        // This must happen before the compact summary prefix so that the
-        // SUMMARY_PREFIX framing instruction always comes first.
-        let prompt_with_context = if let Some(ctx) = self.pending_hook_context.lock().await.take() {
-            format!("{ctx}\n{prompt_text}")
+        let (prompt_with_goal_context, pending_summary) = if broker_command {
+            (prompt_text.clone(), None)
         } else {
-            prompt_text.clone()
+            // Keep hook context inside the compact summary prefix.
+            let prompt_with_context =
+                if let Some(ctx) = self.pending_hook_context.lock().await.take() {
+                    format!("{ctx}\n{prompt_text}")
+                } else {
+                    prompt_text.clone()
+                };
+            let prompt_with_goal_context = self
+                .prepend_goal_context_to_prompt(prompt_with_context)
+                .await;
+            let pending_summary = self.pending_compact_summary.lock().await.take();
+            (prompt_with_goal_context, pending_summary)
         };
-        let prompt_with_goal_context = self
-            .prepend_goal_context_to_prompt(prompt_with_context)
-            .await;
 
         // Check if we have a pending compact summary to prepend
-        let pending_summary = self.pending_compact_summary.lock().await.take();
         let final_prompt_text = if let Some(summary) = &pending_summary {
             use crate::compact::SUMMARY_PREFIX;
             format!("{SUMMARY_PREFIX}\n{summary}\n\n{prompt_with_goal_context}")
@@ -200,7 +224,7 @@ impl AcpBackend {
             nori_protocol::PROMPT_ECHO_ID_META_KEY.to_string(),
             serde_json::Value::String(echo_id),
         );
-        let original_content = content.clone();
+        let original_content = if pairing { Vec::new() } else { content.clone() };
         let mut final_content = content;
         if final_prompt_text != prompt_text {
             let injected_prefix = final_prompt_text
@@ -239,11 +263,15 @@ impl AcpBackend {
             target_session: None,
             event_id: id.to_string(),
             kind: crate::normalized::session_runtime::QueuedPromptKind::User,
-            text: final_prompt_text,
+            text: if pairing {
+                prompt_text_for_hooks.clone()
+            } else {
+                final_prompt_text
+            },
             prompt_meta,
             original_content,
             content: final_content,
-            display_text: Some(prompt_text_for_hooks),
+            display_text: (!pairing).then_some(prompt_text_for_hooks),
             reclaim: local_user_prompt.then_some(Box::new(
                 crate::normalized::session_runtime::ReclaimRestore {
                     hook_context: inherited_hook_context,

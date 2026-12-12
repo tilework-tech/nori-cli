@@ -1,4 +1,5 @@
 use super::*;
+use nori_harness::TvSetupInput;
 
 fn local_image_content(
     path: &std::path::Path,
@@ -91,6 +92,32 @@ impl ChatWidget {
         }
         let UserMessage { text, image_paths } = user_message;
         if text.is_empty() && image_paths.is_empty() {
+            return;
+        }
+        let tv_setup = if self.cloud_mode {
+            TvSetupInput::from_prompt(&text)
+        } else {
+            None
+        };
+        if tv_setup.is_some() && !image_paths.is_empty() {
+            self.add_error_message("Send the TV setup command without attachments.".to_string());
+            return;
+        }
+        let pairing = tv_setup == Some(TvSetupInput::Pair);
+        if pairing && self.config.acp_proxy.enabled {
+            self.add_error_message(
+                "Disable ACP wire logging before entering a TV pairing code.".to_string(),
+            );
+            return;
+        }
+        if pairing
+            && (!matches!(delivery, crate::follow_up::Delivery::Default)
+                || !self.session_configured_received
+                || !self.has_harness_session())
+        {
+            self.add_error_message(
+                "Wait for the TV setup reply before entering a pairing code.".to_string(),
+            );
             return;
         }
 
@@ -193,7 +220,7 @@ impl ChatWidget {
             return;
         }
 
-        if self.first_prompt_text.is_none() {
+        if !pairing && self.first_prompt_text.is_none() {
             self.first_prompt_text = Some(text.clone());
 
             // Initialize loop mode on the very first prompt.
@@ -238,6 +265,27 @@ impl ChatWidget {
                     return;
                 }
             }
+        }
+
+        if pairing {
+            let Some(handle) = self.harness_handle.clone() else {
+                self.add_error_message("Open TV setup before entering a pairing code.".to_string());
+                return;
+            };
+            let app_event_tx = self.app_event_tx.clone();
+            tokio::spawn(async move {
+                if handle
+                    .prompt_with_meta_if_idle(content, None)
+                    .await
+                    .is_err()
+                {
+                    app_event_tx.send(AppEvent::HarnessActionFailed(
+                        "TV pairing was not submitted. Check that the setup chat is open and idle."
+                            .to_string(),
+                    ));
+                }
+            });
+            return;
         }
 
         // A joined session has no harness to prompt; the host starts the turn.

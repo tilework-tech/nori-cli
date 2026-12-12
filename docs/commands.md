@@ -30,6 +30,7 @@ prints the answer, as `nori exec` does.
 | `exec` | Run one prompt, or serve ACP on stdio |
 | `resume` | Open the TUI on a stored session |
 | `cloud` | Open the TUI on a session machine through Nori Sessions |
+| `setup-tv` | Start guided TV setup in a new Nori cloud chat |
 | `host` | Start, stop, list, or add sessions to the background host |
 | `attach` | Open the TUI on sessions of a running host |
 | `auth` | Show sign-in status and manage saved API keys |
@@ -205,6 +206,23 @@ All [TUI options](#tui-options) are accepted, but the agent is always
   `nori-handroll` on `PATH`. A missing binary fails before the TUI starts.
 - `[cloud] broker_url` is passed to the child as `NORI_BROKER_URL`.
 - The TUI opens the session list first, and does not create a worktree.
+
+## `nori setup-tv`
+
+```text
+nori setup-tv
+```
+
+Start a new cloud chat and run the same `/setup-tv` command as Nori Sessions.
+The command uses the Handroll sign-in and organization selection described
+under [`nori cloud`](#nori-cloud). Sessions provides the setup tools.
+
+Continue with the commands shown in the chat. Enter a pairing code there when
+guided setup asks for it. If ACP wire logging is enabled, turn it off before
+entering a pairing code.
+
+If guided TV setup fails to open, ask your organization admin to update
+Nori Sessions before entering a pairing code.
 
 ## `nori host`
 
@@ -393,7 +411,7 @@ documented in [agents.md](agents.md).
 |---|---|---|
 | `NORI_HOME` | all | Nori home folder. Default `~/.nori/cli`. |
 | `NORI_HOST_STARTED_BY` | `nori host` | `startedBy` in `host.json`. Default `nori-cli`. |
-| `NORI_HANDROLL_BIN` | `nori cloud` | Path of `nori-handroll`. Must name an existing file. |
+| `NORI_HANDROLL_BIN` | `nori cloud`, `nori setup-tv` | Path of `nori-handroll`. Must name an existing file. |
 | `NORI_CREDENTIALS_STORE` | `nori auth`, agent launch | `file` (default) or `keyring`. Any other value is an error. See [auth.md](auth.md). |
 | `NORI_ACP_COMMAND_<SLUG>` | agent launch | Adapter command for one agent. Beats `[acp_adapters]`. See [agents.md](agents.md). |
 | `NORI_SKILLSETS_COMMAND` | TUI skillset picker (skillsets v2) | Command line that launches the skillsets v2 CLI, split with shell rules. Default: `nori-skillsets` on `PATH`. Not used by `nori skillsets`. |

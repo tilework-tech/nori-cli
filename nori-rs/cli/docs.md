@@ -7,9 +7,9 @@ Path: `nori-rs/cli`
 `nori-cli` builds the `nori` binary. It parses the command line, resolves
 configuration through `nori-config`, and sends each mode to its owner: the TUI
 (`nori-tui`), the host commands (`nori host`, `nori attach`, `nori exec`),
-`nori cloud` (a TUI pinned to `nori-handroll cloud-acp`), `nori auth`, and the
-sandbox debug commands. It owns process-level concerns: arg0 dispatch, release
-hardening, the rolling log, which standard streams each mode may touch, and
+`nori cloud` and `nori setup-tv` (the TUI pinned to `nori-handroll cloud-acp`),
+`nori auth`, and the sandbox debug commands. It owns process-level concerns
+such as arg0 dispatch, release hardening, the rolling log, stream usage, and
 the exit message. Every command, flag, environment variable, and exit code is
 owned by [`docs/commands.md`](../../docs/commands.md). Terms follow
 [`GLOSSARY.md`](../../GLOSSARY.md).
@@ -37,7 +37,7 @@ nori argv
    v
 cli_main: MultitoolCli::parse, init $NORI_HOME/log/nori-acp.*
    |
-   +-- (none) / resume / cloud -----> nori_tui::run_main --> OwnedHost (nori-host-runtime)
+   +-- (none) / resume / cloud / setup-tv --> nori_tui::run_main --> OwnedHost (nori-host-runtime)
    +-- -p / exec "prompt" ----------> host::run_one_shot --> running host or in-process host
    +-- exec --acp / host --stdio ---> host::serve_stdio  --> relay or private host
    +-- host [stop|ls|new], attach --> host::run / host::attach --> nori_tui::run_joined_app
@@ -77,8 +77,12 @@ frontend could need in the crate below it; this crate stays a dispatcher.
 - `nori exec` writes only the final agent text to stdout. Diagnostics go to
   stderr. A rejected permission request makes the run fail after the text is
   written.
-- `nori cloud` sets the agent to `nori-cloud` after flag merging, so `--agent`
-  cannot bypass Sessions. All broker logic lives in `nori-handroll`.
+- `nori cloud` and `nori setup-tv` pin the agent to `nori-cloud` after flag
+  merging. Handroll owns cloud authentication, organization selection, and
+  broker transport.
+- `nori setup-tv` starts a fresh conversation and sends a bare `/setup-tv`
+  prompt. The broker owns the setup flow and receives the follow-up slash
+  commands in the same chat. Local MCP configuration stays on the client.
 - An `AnalyticsReporter` is created only for routes that run an agent:
   interactive, cloud, and plaintext exec. Event names are owned by
   `nori-monorepo: docs/analytics.md`.

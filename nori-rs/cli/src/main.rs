@@ -16,6 +16,7 @@ use nori_installed::SessionMode;
 
 use nori_tui::AppExitInfo;
 use nori_tui::Cli as TuiCli;
+use nori_tui::CloudStartup;
 use nori_tui::resume_command_for_conversation;
 use nori_tui::update_action::UpdateAction;
 use owo_colors::OwoColorize;
@@ -94,6 +95,9 @@ enum Subcommand {
 
     /// Run a TUI session backed by a cloud VM via the nori-sessions broker.
     Cloud(CloudCommand),
+
+    /// Start guided TV setup in a new Nori cloud chat.
+    SetupTv,
 
     /// Run a prompt non-interactively or serve the ACP stdio facade.
     Exec(ExecCommand),
@@ -371,7 +375,9 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
                 if !print
                     && matches!(
                         subcommand,
-                        None | Some(Subcommand::Resume(_)) | Some(Subcommand::Cloud(_))
+                        None | Some(
+                            Subcommand::Resume(_) | Subcommand::Cloud(_) | Subcommand::SetupTv
+                        )
                     ) =>
             {
                 interactive.startup_notices.push(message);
@@ -520,7 +526,33 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
             tokio::task::spawn_blocking(move || codex_stdio_to_uds::run(socket_path.as_path()))
                 .await??;
         }
-        Some(Subcommand::Cloud(cloud_cmd)) => {
+        Some(command @ (Subcommand::Cloud(_) | Subcommand::SetupTv)) => {
+            let startup = match command {
+                Subcommand::Cloud(cloud_cmd) => {
+                    merge_interactive_cli_flags(&mut interactive, cloud_cmd.config_overrides);
+                    if cloud_cmd.onboard {
+                        CloudStartup::Onboarding
+                    } else {
+                        CloudStartup::Picker
+                    }
+                }
+                Subcommand::SetupTv => {
+                    if interactive.prompt.is_some()
+                        || interactive.stdin
+                        || !interactive.images.is_empty()
+                    {
+                        anyhow::bail!(
+                            "Run `nori setup-tv` without prompt input, --stdin, or images"
+                        );
+                    }
+                    interactive.prompt = Some(nori_harness::SETUP_TV_COMMAND.to_string());
+                    interactive.startup_notices.push(
+                        "If guided TV setup doesn't open, ask your organization admin to update Nori Sessions before entering a pairing code.".to_string(),
+                    );
+                    CloudStartup::SetupTv
+                }
+                _ => unreachable!("cloud command matched above"),
+            };
             // All Sessions concerns (auth, broker, transport) live in
             // nori-handroll; the CLI only pins the TUI's agent to a
             // `nori-handroll cloud-acp` child. Fail before the TUI starts if
@@ -531,7 +563,6 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
             )?;
             let nori_config = nori_config::NoriConfig::load().unwrap_or_default();
 
-            merge_interactive_cli_flags(&mut interactive, cloud_cmd.config_overrides);
             prepend_config_flags(
                 &mut interactive.config_overrides,
                 root_config_overrides.clone(),
@@ -542,14 +573,9 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
             interactive.extra_agents = vec![nori_cli::cloud::cloud_agent_config(
                 &handroll_bin,
                 nori_config.cloud_broker_url.as_deref(),
-                cloud_cmd.onboard,
+                startup == CloudStartup::Onboarding,
             )];
-            // Cloud entry is picker-first: list live sessions before
-            // anything can claim a VM; creating one is an explicit pick.
-            // `--onboard` skips the picker, resuming a tagged onboarding
-            // session or falling back to the broker's serialized acquisition.
-            interactive.cloud_mode = true;
-            interactive.cloud_onboard = cloud_cmd.onboard;
+            interactive.cloud_startup = Some(startup);
 
             let exit_info = nori_tui::run_main(
                 interactive,
