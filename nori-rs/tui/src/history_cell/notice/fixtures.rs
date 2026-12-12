@@ -75,7 +75,12 @@ impl NoticeSpecimen {
             )
             .expect("fixture has visible text"),
             Self::Invitation => crate::nori::launch_notices::star::star_invitation(false),
-            Self::Tip => crate::nori::launch_notices::tips::notice(&crate::nori::launch_notices::tips::TIPS[0]),
+            Self::Tip => crate::nori::launch_notices::tips::notice(
+                crate::nori::launch_notices::tips::TIPS
+                    .iter()
+                    .find(|tip| tip.id == "sessions")
+                    .expect("the sessions tip"),
+            ),
         }
     }
 }

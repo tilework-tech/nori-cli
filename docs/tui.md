@@ -387,7 +387,9 @@ A notice is an inset note above the prompt, marked by a dim `▎` rail. Nori
 offers two kinds, counted by interactive launch:
 
 - A short feature tip on every even launch that is not a multiple of ten
-  (2, 4, 6, 8, 12, 14, …), each tip once, in a fixed order.
+  (2, 4, 6, 8, 12, 14, …), each tip once, in a fixed order. The first tip,
+  how to set up skillsets with `npx nori-skillsets init`, is offered only
+  while neither `nori-skillsets` nor the legacy `nori-ai` is on `PATH`.
 - An invitation to star the public repository on every fifth launch, until
   you press Esc or Tab on it. Sending a prompt past it does not dismiss it for
   good. When the GitHub CLI (`gh`) is signed in, Tab puts a prompt in the
