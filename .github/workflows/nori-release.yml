@@ -1,6 +1,6 @@
 # Nori Release Workflow
 #
-# This workflow builds and publishes nori-ai-cli releases to npm.
+# This workflow builds and publishes @noriagentic/cli and nori-ai-cli from one build.
 #
 # Triggers:
 #   1. Tag push (nori-v*.*.*) - created via the create_nori_release script
@@ -27,7 +27,7 @@
 #   gh workflow run nori-release.yml -f version=0.2.0 -f dry_run=true -f skip_tests=true
 #
 # For publishing a snapshot directly from GitHub UI:
-#   gh workflow run nori-release.yml -f publish_next=true
+#   gh workflow run nori-release.yml -f publish_next=true -f dry_run=false
 #
 name: Nori Release
 
@@ -66,12 +66,13 @@ on:
 
 concurrency:
   group: nori-release-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  # Let an active run finish both publications before starting another build.
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: "1"
-  NPM_PACKAGE_NAME: "nori-ai-cli"
+  NPM_PACKAGE_NAME: "@noriagentic/cli"
   TAG_PREFIX: "nori-v"
 
 jobs:
@@ -93,13 +94,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: main
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
 
       - name: Validate version and determine refs
         id: validate
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
+          CHECKOUT_REF=$(git rev-parse HEAD)
           IS_TAG_PUSH="false"
           PUBLISH_NEXT="false"
 
@@ -108,7 +111,6 @@ jobs:
             # Extract version from tag name (nori-v0.2.0 -> 0.2.0)
             VERSION="${GITHUB_REF_NAME#${{ env.TAG_PREFIX }}}"
             TAG_NAME="${GITHUB_REF_NAME}"
-            CHECKOUT_REF="${GITHUB_REF}"
           elif [[ ("${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main") || \
                   "${{ inputs.publish_next }}" == "true" ]]; then
             PUBLISH_NEXT="true"
@@ -124,18 +126,15 @@ jobs:
             fi
 
             TAG_NAME="${{ env.TAG_PREFIX }}${VERSION}"
-            CHECKOUT_REF="main"
 
             echo "Auto-determined version: $VERSION"
           else
-            VERSION="${{ inputs.version }}"
+            VERSION="$INPUT_VERSION"
             if [[ -z "$VERSION" ]]; then
               echo "::error::Must specify either 'version' or 'publish_next=true'"
               exit 1
             fi
             TAG_NAME="${{ env.TAG_PREFIX }}${VERSION}"
-            # For dispatch dry run, checkout main branch
-            CHECKOUT_REF="main"
           fi
 
           echo "is_tag_push=$IS_TAG_PUSH" >> "$GITHUB_OUTPUT"
@@ -143,7 +142,7 @@ jobs:
           echo "checkout_ref=$CHECKOUT_REF" >> "$GITHUB_OUTPUT"
 
           # Validate semver format (X.Y.Z or X.Y.Z-alpha.N, X.Y.Z-beta.N, X.Y.Z-next.N, etc.)
-          if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+\.[0-9]+)?$'; then
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z]+\.[0-9]+)?$ ]]; then
             echo "::error::Invalid version format: $VERSION"
             echo "Expected format: X.Y.Z or X.Y.Z-alpha.N"
             exit 1
@@ -381,7 +380,7 @@ jobs:
   # STAGE NPM PACKAGES
   # ============================================================================
   stage-npm:
-    name: Stage npm Package
+    name: Stage npm Packages
     needs: [validate, build-native]
     if: ${{ !failure() && !cancelled() }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -395,12 +394,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.8.1
 
       - name: Download all native artifacts
         uses: actions/download-artifact@v4
@@ -431,58 +424,15 @@ jobs:
           # Restore execute permission on all nori binaries
           find vendor -type f -name "nori" ! -name "*.exe" -exec chmod +x {} \;
 
-      - name: Create npm package
-        run: |
-          # Install tree for directory visualization
-          sudo apt-get update && sudo apt-get install -y tree
-
-          VERSION="${{ needs.validate.outputs.version }}"
-          PACKAGE_NAME="${{ env.NPM_PACKAGE_NAME }}"
-
-          mkdir -p dist/npm
-
-          # Create the package directory
-          STAGING_DIR="dist/staging"
-          mkdir -p "$STAGING_DIR/bin"
-          mkdir -p "$STAGING_DIR/vendor"
-
-          # Copy the CLI launcher and platform module
-          cp nori-cli/bin/nori.js "$STAGING_DIR/bin/"
-          cp nori-cli/bin/platform.js "$STAGING_DIR/bin/"
-
-          # Copy vendor binaries
-          cp -r vendor/* "$STAGING_DIR/vendor/"
-
-          # Copy README
-          cp README.md "$STAGING_DIR/" 2>/dev/null || echo "No README.md found"
-
-          # Copy package.json and update version for release
-          cp nori-cli/package.json "$STAGING_DIR/package.json"
-          cd "$STAGING_DIR"
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
-          cd -
-
-          # Show staging directory contents
-          echo "## Staging Directory Contents" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tree "$STAGING_DIR" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-          # Pack the package
-          cd "$STAGING_DIR"
-          npm pack --pack-destination ../npm
-
-          # List the created package
-          echo "## Created npm Package" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          ls -la ../npm/ >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Pack both npm names from the same build
+        run: python3 scripts/npm_release.py pack "${{ needs.validate.outputs.version }}"
 
       - name: Upload npm package artifact
         uses: actions/upload-artifact@v4
         with:
           name: npm-package
           path: dist/npm/*.tgz
+          if-no-files-found: error
           retention-days: 7
 
   # ============================================================================
@@ -502,7 +452,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          ref: main
+          ref: ${{ needs.validate.outputs.checkout_ref }}
 
       - name: Create synthetic commit and tag
         run: |
@@ -512,8 +462,7 @@ jobs:
 
           echo "Creating synthetic commit for version $VERSION"
 
-          # Get the main branch head SHA
-          BASE_COMMIT=$(gh api repos/${{ github.repository }}/git/refs/heads/main --jq '.object.sha')
+          BASE_COMMIT=$(git rev-parse HEAD)
           echo "Base commit: $BASE_COMMIT"
 
           # Get the tree SHA for the base commit
@@ -558,7 +507,13 @@ jobs:
           echo "Tag SHA: $TAG_SHA"
 
           # Create the tag ref (check if exists first for idempotency on retry)
-          if gh api repos/${{ github.repository }}/git/refs/tags/$TAG_NAME 2>/dev/null; then
+          if gh api repos/${{ github.repository }}/git/refs/tags/$TAG_NAME --silent 2>/dev/null; then
+            TAG_TREE=$(gh api repos/${{ github.repository }}/commits/$TAG_NAME --jq '.commit.tree.sha')
+            if [[ "$TAG_TREE" != "$TREE_SHA" ]]; then
+              echo "::error::$TAG_NAME already refers to a different build"
+              exit 1
+            fi
+            COMMIT_SHA=$(gh api repos/${{ github.repository }}/commits/$TAG_NAME --jq '.sha')
             echo "Tag $TAG_NAME already exists, skipping creation"
           else
             gh api repos/${{ github.repository }}/git/refs -X POST \
@@ -575,14 +530,16 @@ jobs:
           echo "| Commit | \`$COMMIT_SHA\` |" >> "$GITHUB_STEP_SUMMARY"
 
   # ============================================================================
-  # PUBLISH TO NPM (only for tag push, not dry run)
+  # PUBLISH TO NPM (tag pushes and live snapshots)
   # ============================================================================
   publish-npm:
     name: Publish to npm
     needs: [validate, stage-npm, create-next-tag]
-    # Publish for tag pushes OR when publish_next=true and not a dry run
-    # Note: create-next-tag is skipped for tag pushes but we still need the dependency for ordering
-    if: ${{ !failure() && !cancelled() && (needs.validate.outputs.is_tag_push == 'true' || (needs.validate.outputs.publish_next == 'true' && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false))) }}
+    # Tag pushes already have a tag. Only live snapshots create one here.
+    if: ${{ !failure() && !cancelled() && needs.stage-npm.result == 'success' && (needs.validate.outputs.is_tag_push == 'true' || needs.create-next-tag.result == 'success') }}
+    concurrency:
+      group: nori-npm-publish
+      queue: max
     runs-on: ubuntu-24.04
     environment: npm-publish
     permissions:
@@ -598,84 +555,29 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
 
-      - name: Download npm package
+      - name: Use npm with OIDC support for both publish and dist-tag
+        run: npm install --global npm@11.21.0 --ignore-scripts
+
+      - name: Download npm packages
         uses: actions/download-artifact@v4
         with:
           name: npm-package
-          path: dist/
+          path: dist/npm/
 
-      - name: Check if version already published
-        id: check-published
+      - name: Publish both packages and align channels
         run: |
           VERSION="${{ needs.validate.outputs.version }}"
-          PACKAGE_NAME="${{ env.NPM_PACKAGE_NAME }}"
-
-          # Check if this version is already published
-          if npm view "$PACKAGE_NAME@$VERSION" version 2>/dev/null; then
-            echo "::error::Version $VERSION is already published to npm"
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-            exit 1
-          else
-            echo "Version $VERSION is not yet published"
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Publish to npm
-        run: |
-          VERSION="${{ needs.validate.outputs.version }}"
-          IS_PRERELEASE="${{ needs.validate.outputs.is_prerelease }}"
-
-          # Find the tarball - use ./ prefix to force local path resolution
-          TARBALL="./$(ls dist/*.tgz | head -1)"
-
-          if [[ -z "$TARBALL" || "$TARBALL" == "./" ]]; then
-            echo "::error::No tarball found in dist/"
-            exit 1
-          fi
-
-          echo "Publishing $TARBALL"
-
-          # Determine npm tag
-          NPM_TAG="latest"
-          if [[ "$IS_PRERELEASE" == "true" ]]; then
-            NPM_TAG="next"
-          fi
-
-          # Publish via OIDC Trusted Publishing. npm auto-generates a sigstore
-          # provenance attestation, which requires a GitHub-hosted runner --
-          # self-hosted/Blacksmith runners are rejected by the npm registry.
-          npm publish "$TARBALL" --tag "$NPM_TAG" --access public
-
-          echo "## npm Publish Complete" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Published \`${{ env.NPM_PACKAGE_NAME }}@$VERSION\` with tag \`$NPM_TAG\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Install with:" >> "$GITHUB_STEP_SUMMARY"
-          echo '```bash' >> "$GITHUB_STEP_SUMMARY"
-          echo "npm install -g ${{ env.NPM_PACKAGE_NAME }}@$VERSION" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Update @next tag to point to latest
-        if: ${{ needs.validate.outputs.is_prerelease != 'true' }}
-        continue-on-error: true
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          npm dist-tag add "${{ env.NPM_PACKAGE_NAME }}@${{ needs.validate.outputs.version }}" next
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Also updated \`@next\` tag to point to \`${{ needs.validate.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/npm_release.py publish "$VERSION"
+          echo "Verified on npm: \`@noriagentic/cli@$VERSION\` and \`nori-ai-cli@$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
 
   # ============================================================================
-  # CREATE GITHUB RELEASE (only for tag push)
+  # CREATE GITHUB RELEASE
   # ============================================================================
   create-release:
     name: Create GitHub Release
-    needs: [validate, build-native, publish-npm, create-next-tag]
-    # Create release for tag pushes OR when publish_next=true and not a dry run
-    # Note: create-next-tag is skipped for tag pushes but we still need the dependency for ordering
-    if: ${{ !failure() && !cancelled() && (needs.validate.outputs.is_tag_push == 'true' || (needs.validate.outputs.publish_next == 'true' && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false))) }}
+    needs: [validate, build-native, publish-npm]
+    if: ${{ !failure() && !cancelled() && needs.publish-npm.result == 'success' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     permissions:
       contents: write
@@ -693,7 +595,7 @@ jobs:
           pattern: native-*
           path: release-artifacts/
 
-      - name: Download npm package
+      - name: Download npm packages
         uses: actions/download-artifact@v4
         with:
           name: npm-package
@@ -722,8 +624,8 @@ jobs:
             fi
           done
 
-          # Copy npm tarball
-          cp release-artifacts/npm/*.tgz release-assets/ 2>/dev/null || true
+          cp "release-artifacts/npm/noriagentic-cli-$VERSION.tgz" \
+             "release-artifacts/npm/nori-ai-cli-$VERSION.tgz" release-assets/
 
           ls -la release-assets/
 
@@ -758,8 +660,10 @@ jobs:
           echo "## Installation" >> CHANGELOG_RELEASE.md
           echo "" >> CHANGELOG_RELEASE.md
           echo '```bash' >> CHANGELOG_RELEASE.md
-          echo "npm install -g ${{ env.NPM_PACKAGE_NAME }}@$VERSION" >> CHANGELOG_RELEASE.md
+          echo "npm i -g ${{ env.NPM_PACKAGE_NAME }}@$VERSION" >> CHANGELOG_RELEASE.md
           echo '```' >> CHANGELOG_RELEASE.md
+
+          echo 'The legacy package `nori-ai-cli` provides the same commands. Install only one.' >> CHANGELOG_RELEASE.md
 
           cat CHANGELOG_RELEASE.md
 
@@ -771,6 +675,8 @@ jobs:
           body_path: CHANGELOG_RELEASE.md
           draft: false
           prerelease: ${{ needs.validate.outputs.is_prerelease == 'true' }}
+          overwrite_files: false
+          make_latest: legacy
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -786,20 +692,20 @@ jobs:
           echo "|------|-------|" >> "$GITHUB_STEP_SUMMARY"
           echo "| Version | \`$VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Tag | \`$TAG_NAME\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| npm | \`${{ env.NPM_PACKAGE_NAME }}@$VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| npm | \`${{ env.NPM_PACKAGE_NAME }}@$VERSION\`, \`nori-ai-cli@$VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
           echo "| GitHub Release | [$TAG_NAME](https://github.com/${{ github.repository }}/releases/tag/$TAG_NAME) |" >> "$GITHUB_STEP_SUMMARY"
 
   # ============================================================================
-  # DRY RUN SUMMARY (only for workflow_dispatch with dry_run=true)
+  # DRY RUN SUMMARY
   # ============================================================================
   dry-run-summary:
     name: Dry Run Summary
     needs: [validate, stage-npm]
-    # Only show dry run summary when dry_run is true (not when actually publishing)
-    if: ${{ !failure() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+    # An explicit version is always a preview, even with dry_run=false.
+    if: ${{ !failure() && !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.dry_run || !inputs.publish_next) }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
-      - name: Download npm package
+      - name: Download npm packages
         uses: actions/download-artifact@v4
         with:
           name: npm-package
@@ -819,16 +725,18 @@ jobs:
           echo "| Item | Value |" >> "$GITHUB_STEP_SUMMARY"
           echo "|------|-------|" >> "$GITHUB_STEP_SUMMARY"
           echo "| Git Tag | \`$TAG_NAME\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| npm Package | \`${{ env.NPM_PACKAGE_NAME }}@$VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| npm Tag | \`$([ \"$IS_PRERELEASE\" == \"true\" ] && echo \"next\" || echo \"latest\")\` |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| npm Package | \`${{ env.NPM_PACKAGE_NAME }}@$VERSION\`, \`nori-ai-cli@$VERSION\` |" >> "$GITHUB_STEP_SUMMARY"
+          CHANNELS="latest and next"
+          if [[ "$IS_PRERELEASE" == "true" ]]; then CHANNELS="next"; fi
+          echo "| npm tags | $CHANNELS |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Pre-release | $IS_PRERELEASE |" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$PUBLISH_NEXT" == "true" ]]; then
             echo "| Mode | Snapshot (@next) |" >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Staged Package" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Staged Packages" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          ls -la dist/ >> "$GITHUB_STEP_SUMMARY"
+          ls -la "dist/noriagentic-cli-$VERSION.tgz" "dist/nori-ai-cli-$VERSION.tgz" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "To create an actual release:" >> "$GITHUB_STEP_SUMMARY"

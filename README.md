@@ -4,7 +4,7 @@ Nori gives Claude Code, Codex, and other coding agents the same terminal
 interface for chat, approvals, and saved sessions.
 
 ```sh
-npm i -g nori-ai-cli
+npm i -g @noriagentic/cli
 ```
 
 Run `nori` in your project folder. On first launch, choose an agent, sign in,
@@ -24,7 +24,13 @@ keeps its own tools, models, and sign-in.
 ## Requirements
 
 Nori runs on macOS and Linux with Node.js 16 or later, or Bun.
-For a preview built from `main`, install `nori-ai-cli@next`.
+
+For a preview, run `npm i -g @noriagentic/cli@next`.
+
+The legacy install command `npm i -g nori-ai-cli` still works. Both packages
+provide the same `nori` command. Install one at a time. To switch, uninstall
+the current package first. To update a scoped install, repeat the scoped
+install command. The in-app updater still uses the legacy name.
 
 ## Learn more
 
@@ -36,5 +42,5 @@ For a preview built from `main`, install `nori-ai-cli@next`.
 Nori is licensed under [Apache-2.0](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE).
 
 [![CI](https://github.com/tilework-tech/nori-cli/actions/workflows/rust-ci.yml/badge.svg?branch=main)](https://github.com/tilework-tech/nori-cli/actions/workflows/rust-ci.yml)
-[![npm version](https://img.shields.io/npm/v/nori-ai-cli)](https://www.npmjs.com/package/nori-ai-cli)
-[![License](https://img.shields.io/npm/l/nori-ai-cli)](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE)
+[![npm version](https://img.shields.io/npm/v/@noriagentic/cli)](https://www.npmjs.com/package/@noriagentic/cli)
+[![License](https://img.shields.io/npm/l/@noriagentic/cli)](https://github.com/tilework-tech/nori-cli/blob/main/LICENSE)

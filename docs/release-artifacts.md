@@ -4,8 +4,9 @@ This spec defines what a Nori CLI release publishes: version numbers, git
 tags, npm dist-tags, GitHub release assets, and their layout. Other projects
 download and pin these artifacts, so the names and layout are a contract.
 
-Producer: `.github/workflows/nori-release.yml` and
-`scripts/create_nori_release` in this repo.
+The [release workflow](../.github/workflows/nori-release.yml) uses
+[create_nori_release](../scripts/create_nori_release) for version selection
+and [npm_release.py](../scripts/npm_release.py) to pack and publish the CLI.
 
 Consumers:
 
@@ -13,7 +14,7 @@ Consumers:
 |---|---|---|
 | Nori Sessions machine bootstrap (`nori-sessions: broker/server/bootstrap/install-base.sh`) | `nori-<version>-linux-x86_64.tar.gz` from the GitHub release | `NORI_CLI_VERSION` plus the archive's SHA-256 |
 | Nori Native (`nori-sessions: native/nori.lock.json`) | `nori-ai-cli-<version>.tgz` from the npm registry | npm `integrity` (SHA-512) plus each binary's SHA-256 |
-| npm and Bun users | `nori-ai-cli` by dist-tag or version | The package manager |
+| npm and Bun users | `@noriagentic/cli` or `nori-ai-cli` by dist-tag or version | The package manager |
 | The TUI update check (`nori-rs/tui/src/nori/updates.rs`) | GitHub `releases/latest` | Reads the `nori-v` tag name |
 
 How consumers bump their pins:
@@ -51,31 +52,38 @@ Rules:
 - The tag name is `nori-v<version>`, for example `nori-v0.30.0` or
   `nori-v0.30.0-next.6`.
 - The tag is an annotated tag with the message `Nori release <version>`.
-- The tag points to a **synthetic commit**: a commit whose parent is the head of
-  `main` and whose only change sets the first `version = "..."` line of
+- The tag points to a **synthetic commit** whose parent is the selected commit
+  on `main` and whose only change sets the first `version = "..."` line of
   `nori-rs/Cargo.toml`. Its message is `Release <version>`. The commit is on
   no branch.
-- Stable and alpha tags are created by `scripts/create_nori_release`, which
-  calls the GitHub API. Pushing the tag starts the workflow.
-- Snapshot tags are created by the workflow itself, in the `create-next-tag`
-  job.
+- For tags created by `scripts/create_nori_release`, the workflow builds the
+  pushed commit. This includes snapshots created with `--publish-next`.
+- For automatic snapshots, validation pins the pushed SHA. Manual snapshot
+  runs pin the SHA of `main` at validation. The build and npm jobs check out
+  that SHA, and `create-next-tag` uses it as the synthetic commit's parent.
 
 ## Channels and npm dist-tags
 
-The npm package is `nori-ai-cli`.
+Install with `npm i -g @noriagentic/cli`. The legacy name `nori-ai-cli`
+remains available. Choose one per global install directory because both own
+the `nori` and `nori-ai-cli` commands. To update a scoped install, repeat the
+install command. The [TUI updater](../nori-rs/tui/src/nori/update_action.rs)
+still targets `nori-ai-cli@latest`.
 
-| Release | npm dist-tag set at publish | GitHub release |
+| Release | Channels advanced for both packages | GitHub release |
 |---|---|---|
-| Stable | `latest`. Then `next` is moved to the same version. | Normal release. Becomes GitHub's "latest". |
-| Snapshot | `next` | Prerelease |
-| Alpha | `next` | Prerelease |
+| Stable | `latest`, then `next` | Normal release |
+| Prerelease, including snapshots and alphas | `next` only | Prerelease |
 
-- **`latest`** is the stable channel. The TUI update prompt installs
-  `nori-ai-cli@latest`.
-- **`next`** is the snapshot channel. Every push to `main` that touches
-  `nori-rs/`, `nori-cli/`, `scripts/`, or the release workflow publishes a
-  snapshot. Snapshots are a supported channel: consumers may pin a snapshot
-  version. Pinning stable releases is the preferred direction.
+- A push to `main` that touches `nori-rs/`, `nori-cli/`, `scripts/`, or the
+  release workflow triggers a snapshot.
+- Channel order compares major, minor and patch numerically. Within one
+  base version, an alpha precedes stable and a snapshot follows stable.
+  For example, retrying `2.3.0` preserves `next` at `2.3.0-next.10`.
+  Snapshot counters compare numerically.
+- If the target channel has advanced, the workflow publishes a missing
+  older version under `backfill-<version>` and removes that temporary tag.
+  A retry can finish the cleanup without republishing.
 - Dist-tags move. Versions do not. A consumer that needs a fixed build pins a
   version, never a dist-tag.
 - The update check reads GitHub `releases/latest`, which skips prereleases.
@@ -83,14 +91,15 @@ The npm package is `nori-ai-cli`.
 
 ## GitHub release
 
-Each published version has one GitHub release on its tag.
+The workflow creates the GitHub release only after both npm packages and
+their channel updates succeed.
 
 - Name: `Nori <version>`.
 - Prerelease flag: set when the version has a `-` suffix.
 - Body: a changelog (from `git-cliff --latest` when the runner has it,
   otherwise `git log` since the previous tag), then
   `nori-rs/nori-config/data/harness-compat-release-note.md`, then the
-  `npm install -g nori-ai-cli@<version>` line.
+  `npm i -g @noriagentic/cli@<version>` line and the legacy package name.
 
 ### Assets
 
@@ -100,7 +109,8 @@ Each published version has one GitHub release on its tag.
 | `nori-<version>-linux-arm64.tar.gz` | Linux arm64 binary |
 | `nori-<version>-darwin-arm64.tar.gz` | macOS Apple silicon binary |
 | `nori-<version>-darwin-x86_64.tar.gz` | macOS Intel binary |
-| `nori-ai-cli-<version>.tgz` | The npm package, byte for byte the tarball published to npm |
+| `noriagentic-cli-<version>.tgz` | The tarball published as `@noriagentic/cli` |
+| `nori-ai-cli-<version>.tgz` | The tarball published as `nori-ai-cli` |
 
 No other assets are published. There is no checksum file and no signature
 file.
@@ -119,6 +129,10 @@ Consumers extract the archive and install `nori/nori` with mode `0755`. The
 archive does not guarantee the execute bit.
 
 ### npm package layout
+
+Both tarballs come from the same staging directory. Only `name` in
+`package.json` differs. The version, launcher, README, native binaries and
+file modes match.
 
 ```text
 package/
@@ -162,9 +176,13 @@ it would break the shell line at the top.
 
 ## Integrity
 
-- npm records a SHA-512 `integrity` for every version. The package is
-  published with npm Trusted Publishing (OIDC), so npm attaches a provenance
-  attestation that names the workflow run.
+- Each public package has its own SHA-512 `integrity` and provenance
+  attestation. The workflow uses npm trusted publishing (OIDC) for both
+  publication and tag changes.
+- Before writing to npm, the workflow checks both tarball identities and
+  reads both packages' registry metadata. A retry skips an existing version
+  only if its integrity matches that package's staged tarball and npm lists
+  provenance. A mismatch or a failed lookup stops the release.
 - GitHub reports a SHA-256 `digest` for each release asset through its API.
 - Nori publishes no checksum file of its own. A consumer that pins an
   artifact computes or records its own SHA-256 and checks it on download.
@@ -192,9 +210,6 @@ What can change:
 
 - Nothing enforces immutability. The repo has no tag ruleset, so a tag,
   release, or asset can still be deleted or replaced by hand.
-- A snapshot's binaries and its tag can come from different commits. Each job
-  checks out `main` again, and `create-next-tag` tags the head of `main` at
-  the time it runs, not the commit that was built.
 - The release archives store `nori/nori` without the execute bit, because
   workflow artifacts drop file modes and only the npm staging step restores
   them.
