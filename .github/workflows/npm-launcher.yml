@@ -4,6 +4,7 @@ on:
     paths:
       - "nori-cli/**"
       - "scripts/*npm_release.py"
+      - "scripts/snapshot-release.test.js"
       - ".github/workflows/nori-release.yml"
       - ".github/workflows/npm-launcher.yml"
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - "nori-cli/**"
       - "scripts/*npm_release.py"
+      - "scripts/snapshot-release.test.js"
       - ".github/workflows/nori-release.yml"
       - ".github/workflows/npm-launcher.yml"
 
@@ -44,3 +46,6 @@ jobs:
       - name: Test release packaging and retries
         if: runner.os == 'Linux'
         run: python3 scripts/test_npm_release.py
+      - name: Test snapshot manifest and retries offline
+        if: runner.os == 'Linux'
+        run: bun test ./scripts/snapshot-release.test.js

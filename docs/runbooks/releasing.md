@@ -179,6 +179,11 @@ python3 scripts/test_create_nori_release_compatibility.py
 python3 scripts/test_npm_release.py
 ```
 
+Run `bun test ./scripts/snapshot-release.test.js` from the repository root
+with Bun, Bash, Git, `gh`, `jq`, Perl and Python 3.11+ on PATH. This offline
+test sends the real `gh` request to a local server and checks the tagged
+`Cargo.toml` bytes and workspace version in a temporary Git repository.
+
 ## Recover a failed publish
 
 First find the failed job with `gh run view <run-id> -R tilework-tech/nori-cli`.
@@ -188,7 +193,8 @@ Never delete or move a tag, release, or npm version that was published. See
 | Failed job | State | Action |
 |---|---|---|
 | `validate`, `test`, `build-native`, or `stage-npm` on a tag push | Tag exists. Nothing published. | Re-run the failed jobs: `gh run rerun <run-id> --failed`. If the source is broken, fix it on `main` and cut a new version with `--version`. The failed tag still counts as the latest stable for numbering. |
-| Any job before `publish-npm` on a snapshot | Maybe a tag, nothing published. | Do nothing. The next push to `main` publishes the next snapshot. The skipped `N` stays unused. |
+| Before `create-next-tag` on an automatic snapshot | No tag or package created. | Re-run the failed jobs or let the next qualifying push to `main` build a snapshot. |
+| `create-next-tag` | No npm publish. The tag may already exist. | A retry reuses the tag only if its tree matches the versioned checkout and its sole parent is the pinned commit. On a mismatch, leave the tag intact and cut a fresh snapshot. |
 | `publish-npm` | Either package or a channel update may be missing. | Check both packages and correct access or registry failures. Re-run the failed jobs with the original artifacts. |
 | `create-release` | Both packages passed publication. GitHub assets may be missing. | Re-run only the failed jobs. Confirm the six assets before announcing the release. |
 

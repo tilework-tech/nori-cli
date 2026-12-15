@@ -465,57 +465,64 @@ jobs:
           BASE_COMMIT=$(git rev-parse HEAD)
           echo "Base commit: $BASE_COMMIT"
 
-          # Get the tree SHA for the base commit
-          BASE_TREE=$(gh api repos/${{ github.repository }}/git/commits/$BASE_COMMIT --jq '.tree.sha')
-          echo "Base tree: $BASE_TREE"
+          BASE_TREE=$(git rev-parse HEAD^{tree})
+          # Apply the same version edit as build-native to the pinned checkout.
+          perl -i -pe 's/^version = "[^"]*"/version = "'"$VERSION"'"/ && ($done=1) unless $done' "$CARGO_TOML_PATH"
+          python3 - "$CARGO_TOML_PATH" "$VERSION" <<'PY'
+          import sys, tomllib
+          with open(sys.argv[1], "rb") as manifest:
+              if tomllib.load(manifest)["workspace"]["package"]["version"] != sys.argv[2]:
+                  sys.exit("Unexpected snapshot version in Cargo.toml")
+          PY
+          git add -- "$CARGO_TOML_PATH"
+          EXPECTED_TREE=$(git write-tree)
 
-          # Fetch current Cargo.toml contents
-          CARGO_CONTENT=$(gh api repos/${{ github.repository }}/contents/$CARGO_TOML_PATH?ref=$BASE_COMMIT --jq '.content' | base64 -d)
-
-          # Update the version in Cargo.toml
-          UPDATED_CONTENT=$(echo "$CARGO_CONTENT" | perl -pe 's/^version = "[^"]*"/version = "'"$VERSION"'"/ && ($done=1) unless $done')
-
-          # Create a blob with the updated content
-          BLOB_SHA=$(echo "$UPDATED_CONTENT" | gh api repos/${{ github.repository }}/git/blobs -X POST -f content=@- -f encoding=utf-8 --jq '.sha')
-          echo "Blob SHA: $BLOB_SHA"
-
-          # Create a new tree with the updated file
-          TREE_SHA=$(gh api repos/${{ github.repository }}/git/trees -X POST \
-            -f base_tree="$BASE_TREE" \
-            -f "tree[][path]=$CARGO_TOML_PATH" \
-            -f "tree[][mode]=100644" \
-            -f "tree[][type]=blob" \
-            -f "tree[][sha]=$BLOB_SHA" \
-            --jq '.sha')
-          echo "Tree SHA: $TREE_SHA"
-
-          # Create a commit
-          COMMIT_SHA=$(gh api repos/${{ github.repository }}/git/commits -X POST \
-            -f message="Release $VERSION" \
-            -f tree="$TREE_SHA" \
-            -f "parents[]=$BASE_COMMIT" \
-            --jq '.sha')
-          echo "Commit SHA: $COMMIT_SHA"
-
-          # Create an annotated tag
-          TAG_SHA=$(gh api repos/${{ github.repository }}/git/tags -X POST \
-            -f tag="$TAG_NAME" \
-            -f message="Nori release $VERSION" \
-            -f object="$COMMIT_SHA" \
-            -f type="commit" \
-            --jq '.sha')
-          echo "Tag SHA: $TAG_SHA"
-
-          # Create the tag ref (check if exists first for idempotency on retry)
-          if gh api repos/${{ github.repository }}/git/refs/tags/$TAG_NAME --silent 2>/dev/null; then
-            TAG_TREE=$(gh api repos/${{ github.repository }}/commits/$TAG_NAME --jq '.commit.tree.sha')
-            if [[ "$TAG_TREE" != "$TREE_SHA" ]]; then
+          # Reuse only the exact snapshot of this checkout, before any API writes.
+          if gh api repos/${{ github.repository }}/git/ref/tags/$TAG_NAME --silent 2>/dev/null; then
+            TAG_COMMIT=$(gh api repos/${{ github.repository }}/commits/refs/tags/$TAG_NAME)
+            if ! jq -e --arg tree "$EXPECTED_TREE" --arg base "$BASE_COMMIT" \
+              '.commit.tree.sha == $tree and [.parents[].sha] == [$base]' <<< "$TAG_COMMIT" >/dev/null; then
               echo "::error::$TAG_NAME already refers to a different build"
               exit 1
             fi
-            COMMIT_SHA=$(gh api repos/${{ github.repository }}/commits/$TAG_NAME --jq '.sha')
-            echo "Tag $TAG_NAME already exists, skipping creation"
+            COMMIT_SHA=$(jq -er '.sha' <<< "$TAG_COMMIT")
+            echo "Reusing $TAG_NAME at $COMMIT_SHA"
           else
+            # --field reads stdin. Redirect the file to preserve every trailing newline.
+            BLOB_SHA=$(gh api repos/${{ github.repository }}/git/blobs -X POST \
+              -F content=@- -f encoding=utf-8 --jq '.sha' < "$CARGO_TOML_PATH")
+            echo "Blob SHA: $BLOB_SHA"
+
+            # Create a new tree with the updated file
+            TREE_SHA=$(gh api repos/${{ github.repository }}/git/trees -X POST \
+              -f base_tree="$BASE_TREE" \
+              -f "tree[][path]=$CARGO_TOML_PATH" \
+              -f "tree[][mode]=100644" \
+              -f "tree[][type]=blob" \
+              -f "tree[][sha]=$BLOB_SHA" \
+              --jq '.sha')
+            if [[ "$TREE_SHA" != "$EXPECTED_TREE" ]]; then
+              echo "::error::Snapshot tree differs from the versioned checkout"
+              exit 1
+            fi
+
+            # Create a commit
+            COMMIT_SHA=$(gh api repos/${{ github.repository }}/git/commits -X POST \
+              -f message="Release $VERSION" \
+              -f tree="$TREE_SHA" \
+              -f "parents[]=$BASE_COMMIT" \
+              --jq '.sha')
+            echo "Commit SHA: $COMMIT_SHA"
+
+            # Create an annotated tag
+            TAG_SHA=$(gh api repos/${{ github.repository }}/git/tags -X POST \
+              -f tag="$TAG_NAME" \
+              -f message="Nori release $VERSION" \
+              -f object="$COMMIT_SHA" \
+              -f type="commit" \
+              --jq '.sha')
+            echo "Tag SHA: $TAG_SHA"
+
             gh api repos/${{ github.repository }}/git/refs -X POST \
               -f ref="refs/tags/$TAG_NAME" \
               -f sha="$TAG_SHA"
