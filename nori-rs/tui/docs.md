@@ -313,9 +313,11 @@ invitation, and feature tips. The star invitation and the tips are shown today.
   renders the active notice above the status row (`bottom_pane/notices.rs`).
   `ChatWidget::handle_key_event` asks it first, after the queue list. Only on
   an empty, idle prompt (`PromptState`: no running turn, popup, view, paste
-  burst, or vim insert-mode Esc) and an unmodified key press does Tab invoke
-  the active notice's action and Esc dismiss it; every other key passes
-  through. A sent prompt settles every waiting notice into history first.
+  burst, or vim insert-mode Esc) does the notice handle plain Esc or Tab.
+  Esc removes the active notice without adding it to history. If the notice
+  has an action, Tab records the notice in history and invokes the action.
+  Other keys pass through. Sending a prompt adds all waiting notices to
+  history first.
 - Notices belong to the terminal, not the session: `App::install_active_widget`
   and `show_session` move waiting notices to the widget that comes on screen.
 - Actions are ids handled in `chatwidget/notices.rs`. Opening the repo sends

@@ -31,16 +31,18 @@ impl ChatWidget {
         if let Some(id) = notice.id() {
             self.app_event_tx.send(AppEvent::NoticeDismissed(id));
         }
+        let Some(action) = invoked else {
+            return true;
+        };
         self.add_boxed_history(notice);
-        match invoked {
-            Some(star_invitation::OPEN_REPO_ACTION) => self.app_event_tx.send(
+        match action {
+            star_invitation::OPEN_REPO_ACTION => self.app_event_tx.send(
                 AppEvent::OpenUrlInBrowser(star_invitation::REPO_URL.to_string()),
             ),
-            Some(star_invitation::DRAFT_STAR_PROMPT_ACTION) => {
+            star_invitation::DRAFT_STAR_PROMPT_ACTION => {
                 self.set_composer_text(star_invitation::STAR_PROMPT.to_string());
             }
-            Some(other) => tracing::warn!("notice action {other} has no handler"),
-            None => {}
+            other => tracing::warn!("notice action {other} has no handler"),
         }
         true
     }

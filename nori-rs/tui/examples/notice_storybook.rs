@@ -306,8 +306,8 @@ impl Session {
         };
         match self.slot.handle_key(key, prompt) {
             NoticeKey::Settled { invoked, notice } => {
-                self.history.push(Entry::Notice(*notice));
                 if let Some(action) = invoked {
+                    self.history.push(Entry::Notice(*notice));
                     self.history.push(Entry::Mock(format!(
                         "mock action {action} invoked; nothing ran"
                     )));
