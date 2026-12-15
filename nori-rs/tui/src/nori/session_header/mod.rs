@@ -45,12 +45,6 @@ pub(crate) use status_view::local_instruction_files;
 /// Maximum content width for the compact Nori status block.
 const NORI_HEADER_MAX_INNER_WIDTH: usize = 100;
 
-/// Check if either nori-skillsets or nori-ai command is available in PATH.
-/// Prefers nori-skillsets (new installer) over nori-ai (legacy installer).
-fn is_nori_installed() -> bool {
-    which::which("nori-skillsets").is_ok() || which::which("nori-ai").is_ok()
-}
-
 /// Format a directory path for display, relativizing to home if possible.
 fn format_directory(directory: &Path, max_width: Option<usize>) -> String {
     let formatted = if let Some(rel) = relativize_to_home(directory) {
@@ -174,28 +168,10 @@ pub(crate) fn new_nori_session_info(
     face: StartupFace,
 ) -> SessionInfoCell {
     SessionInfoCell::new(if is_first_event {
-        // Header box rendered as history (so it appears at the very top)
         let header = NoriSessionHeaderCell::new(view_model)
             .with_display_mode(DisplayMode::Compact)
             .with_face(face);
-
-        // Help lines below the header
-        let mut help_lines: Vec<Line<'static>> = vec![];
-
-        // Only show install hint if nori-ai is not already installed
-        if !is_nori_installed() {
-            help_lines.push(Line::from(""));
-            help_lines.push(Line::from(vec![
-                "  Run '".dim(),
-                "npx nori-skillsets init".cyan(),
-                "' to set up Nori AI enhancements".dim(),
-            ]));
-        }
-
-        CompositeHistoryCell::new(vec![
-            Box::new(header),
-            Box::new(PlainHistoryCell::new(help_lines)),
-        ])
+        CompositeHistoryCell::new(vec![Box::new(header)])
     } else if config.active_agent == model {
         CompositeHistoryCell::new(vec![])
     } else {

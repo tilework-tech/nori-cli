@@ -1,11 +1,16 @@
 use super::*;
 use pretty_assertions::assert_eq;
 
-/// What each launch offers: "star", "tip <id>", or nothing.
+/// What each launch offers on an install with skillsets set up: "star",
+/// "tip <id>", or nothing.
 fn offers(home: &std::path::Path, launches: i64) -> Vec<String> {
+    offers_with(home, launches, true)
+}
+
+fn offers_with(home: &std::path::Path, launches: i64, skillsets_installed: bool) -> Vec<String> {
     (0..launches)
         .map(|_| {
-            let offers = record_launch(home).expect("record launch");
+            let offers = record_launch(home, || skillsets_installed).expect("record launch");
             let mut parts = Vec::new();
             if offers.star_invitation {
                 parts.push("star".to_string());
@@ -46,6 +51,56 @@ fn tips_land_on_even_launches_and_the_star_on_every_fifth() {
             "star",
             "",
         ]
+    );
+}
+
+#[test]
+fn without_skillsets_the_init_tip_comes_first() {
+    let home = tempfile::tempdir().expect("temp home");
+
+    assert_eq!(
+        offers_with(home.path(), 8, false),
+        vec![
+            "",
+            "tip skillsets",
+            "",
+            "tip sessions",
+            "star",
+            "tip steer-queue",
+            "",
+            "tip agents",
+        ]
+    );
+}
+
+#[test]
+fn the_init_tip_names_the_current_command() {
+    let home = tempfile::tempdir().expect("temp home");
+    offers_with(home.path(), 1, false);
+
+    let tip = record_launch(home.path(), || false)
+        .expect("record launch")
+        .tip
+        .expect("a tip on the second launch");
+
+    assert_eq!(
+        tip,
+        crate::history_cell::notice::Notice::new(
+            "nori",
+            "tip",
+            "Run npx nori-skillsets init to start managing your agent's skills and instructions as skillsets.",
+        )
+    );
+}
+
+#[test]
+fn launches_with_skillsets_set_up_leave_the_init_tip_unseen() {
+    let home = tempfile::tempdir().expect("temp home");
+    offers_with(home.path(), 2, true);
+
+    assert_eq!(
+        offers_with(home.path(), 2, false),
+        vec!["", "tip skillsets"]
     );
 }
 
@@ -98,7 +153,7 @@ fn an_unreadable_file_offers_nothing_and_is_left_alone() {
     let path = home.path().join("notices.json");
     std::fs::write(&path, "not json").expect("write");
 
-    assert!(record_launch(home.path()).is_err());
+    assert!(record_launch(home.path(), || true).is_err());
     assert!(record_dismissal(home.path()).is_err());
     assert_eq!(std::fs::read_to_string(&path).expect("read"), "not json");
 }
@@ -107,7 +162,7 @@ fn an_unreadable_file_offers_nothing_and_is_left_alone() {
 fn a_missing_home_folder_offers_nothing() {
     let home = tempfile::tempdir().expect("temp home");
 
-    assert!(record_launch(&home.path().join("absent")).is_err());
+    assert!(record_launch(&home.path().join("absent"), || true).is_err());
 }
 
 fn tab_action(notice: crate::history_cell::notice::Notice) -> Option<&'static str> {

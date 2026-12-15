@@ -4,7 +4,8 @@
 //! - The star invitation on every fifth launch, until the user presses Esc or
 //!   Tab on it. Sending a prompt past it does not count.
 //! - One feature tip on every even launch that is not a multiple of ten, in
-//!   list order, each tip once.
+//!   list order, each tip once. The skillsets setup tip is skipped, and left
+//!   unseen, while the nori-skillsets CLI is on `PATH`.
 //!
 //! The count, the dismissal, and the tips already shown live only in
 //! `NORI_HOME/notices.json` and are never sent anywhere. A file Nori cannot
@@ -56,22 +57,32 @@ fn write_state(nori_home: &Path, state: &NoticeState) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Whether the nori-skillsets CLI (or its legacy `nori-ai` name) is on `PATH`.
+pub(crate) fn skillsets_installed() -> bool {
+    which::which("nori-skillsets").is_ok() || which::which("nori-ai").is_ok()
+}
+
 /// Count one interactive launch and decide what it offers.
-pub(crate) fn record_launch(nori_home: &Path) -> anyhow::Result<LaunchOffers> {
+/// `skillsets_installed` is asked only on launches that offer a tip.
+pub(crate) fn record_launch(
+    nori_home: &Path,
+    skillsets_installed: impl FnOnce() -> bool,
+) -> anyhow::Result<LaunchOffers> {
     let mut state = read_state(nori_home)?;
     state.launches = state.launches.saturating_add(1);
     let mut offers = LaunchOffers {
         star_invitation: !state.star_invitation_dismissed && state.launches % STAR_EVERY == 0,
         tip: None,
     };
-    if state.launches % TIP_EVERY == 0
-        && state.launches % (TIP_EVERY * STAR_EVERY) != 0
-        && let Some(tip) = tips::TIPS
-            .iter()
-            .find(|tip| !state.tips_shown.iter().any(|shown| shown == tip.id))
-    {
-        state.tips_shown.push(tip.id.to_string());
-        offers.tip = Some(tips::notice(tip));
+    if state.launches % TIP_EVERY == 0 && state.launches % (TIP_EVERY * STAR_EVERY) != 0 {
+        let skillsets_installed = skillsets_installed();
+        if let Some(tip) = tips::TIPS.iter().find(|tip| {
+            (!tip.only_without_skillsets || !skillsets_installed)
+                && !state.tips_shown.iter().any(|shown| shown == tip.id)
+        }) {
+            state.tips_shown.push(tip.id.to_string());
+            offers.tip = Some(tips::notice(tip));
+        }
     }
     write_state(nori_home, &state)?;
     Ok(offers)

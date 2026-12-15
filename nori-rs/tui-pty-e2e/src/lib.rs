@@ -1284,6 +1284,9 @@ pub fn normalize_for_snapshot(contents: String) -> String {
     lines.join("\n")
 }
 
+/// The start of the startup status block's agent row, after its indent.
+const STATUS_AGENT_ROW: &str = "Agent        ";
+
 /// Normalize for input tests - strips header for consistent snapshot regardless of scroll state
 pub fn normalize_for_input_snapshot(contents: String) -> String {
     // Capture if original input has trailing newline before normalize_for_snapshot strips it
@@ -1312,57 +1315,31 @@ pub fn normalize_for_input_snapshot(contents: String) -> String {
     }
     let normalized = filtered_lines.join("\n");
 
-    // Strip startup header block if present (prevents flaky snapshots due to scroll timing)
-    // The header can appear in two forms:
-    // 1. Boxed header with "╭──" border
-    // 2. Plain text "nori CLI" (or the legacy "Nori CLI")
-    // The header ends with either:
-    // - nori-skillsets init command (when nori-skillsets is not installed)
-    // - bottom border "╰──" (when nori-skillsets is already installed)
+    // Strip the startup status block (prevents flaky snapshots due to scroll
+    // timing). It sits at the top of the screen, possibly partly scrolled off:
+    // a title (the wordmark or the startup face), a System row, and the Agent
+    // row that ends it.
     let lines: Vec<&str> = normalized.lines().collect();
-
-    // Detect if header is present (either boxed or plain text form)
-    let has_header = lines.iter().any(|l| {
-        l.contains("╭──")
-            || l.contains("nori CLI")
-            || l.contains("Nori CLI")
-            || l.contains("'npx nori-skillsets init'")
-    });
-
-    let result = if has_header {
-        // Find where the header ends
-        let mut skip_until = 0;
-        for (i, line) in lines.iter().enumerate() {
-            // The nori-skillsets init line marks the end of the command list (if present)
-            if line.contains("'npx nori-skillsets init'") {
-                skip_until = i + 1;
-                break;
-            }
-            // If no install line, use the bottom border as the end marker
-            if line.contains("╰──") {
-                skip_until = i + 1;
-                // Don't break yet - install line may follow
-            }
-        }
-        // Skip empty lines and wrapped tail text after the header block. In
-        // narrow PTYs the install hint can wrap after "Nori AI", leaving a
-        // standalone "enhancements" line after the init command line.
-        while skip_until < lines.len()
-            && (lines[skip_until].trim().is_empty() || lines[skip_until].trim() == "enhancements")
-        {
-            skip_until += 1;
-        }
-        if skip_until > 0 {
-            lines
-                .into_iter()
-                .skip(skip_until)
-                .collect::<Vec<_>>()
-                .join("\n")
-        } else {
-            normalized
-        }
-    } else {
-        normalized
+    let status_block_end = lines
+        .iter()
+        .position(|line| line.trim_start().starts_with(STATUS_AGENT_ROW))
+        .filter(|&end| {
+            lines[..end].iter().all(|line| {
+                let line = line.trim();
+                line.is_empty()
+                    || line.contains("nori CLI")
+                    || line.starts_with("〉_")
+                    || line.starts_with("System ")
+            })
+        });
+    let result = match status_block_end {
+        Some(end) => lines
+            .into_iter()
+            .skip(end + 1)
+            .skip_while(|line| line.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        None => normalized,
     };
 
     // Normalize transcript session info lines which contain dynamic timestamps and session IDs
@@ -1584,27 +1561,63 @@ mod tests {
     }
 
     #[test]
-    fn test_normalize_wrapped_skillset_init_header() {
+    fn test_normalize_strips_plain_status_header() {
         let input = "\
-╭────────────────────────────╮
-│ Nori CLI v0.0.0            │
-╰────────────────────────────╯
+  〉nori CLI v0.0.0
 
-  Run 'npx nori-skillsets init' to set up Nori AI
-enhancements
+  System       /tmp/abc
+  Agent        Mock ACP
 
 〉@ for file mentions
 
   ⎇ master
-  Approvals: Read Only
 ";
         let expected = "\
 〉[DEFAULT_PROMPT]
 
   ⎇ master
-  Approvals: Read Only
 ";
         assert_eq!(normalize_for_input_snapshot(input.to_string()), expected);
+    }
+
+    #[test]
+    fn test_normalize_keeps_a_status_card_below_the_conversation() {
+        let input = "\
+• Finished reading notes.txt
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/abc
+  Agent        Mock ACP
+
+〉@ for file mentions
+";
+        assert_eq!(
+            normalize_for_input_snapshot(input.to_string()),
+            "\
+• Finished reading notes.txt
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/abc
+  Agent        Mock ACP
+
+〉[DEFAULT_PROMPT]
+"
+        );
+    }
+
+    #[test]
+    fn test_normalize_strips_a_partly_scrolled_status_header() {
+        let input = "\
+  Agent        Mock ACP
+
+〉@ for file mentions
+";
+        assert_eq!(
+            normalize_for_input_snapshot(input.to_string()),
+            "〉[DEFAULT_PROMPT]\n"
+        );
     }
 
     #[test]

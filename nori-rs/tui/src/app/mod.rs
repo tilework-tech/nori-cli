@@ -500,7 +500,10 @@ impl App {
             .await?;
         }
 
-        match crate::nori::launch_notices::record_launch(&app.config.nori_home) {
+        match crate::nori::launch_notices::record_launch(
+            &app.config.nori_home,
+            crate::nori::launch_notices::skillsets_installed,
+        ) {
             Ok(offers) => {
                 if let Some(tip) = offers.tip {
                     app.chat_widget.offer_notice(tip);
