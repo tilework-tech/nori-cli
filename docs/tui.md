@@ -415,8 +415,10 @@ While a notice is shown:
 
 - Typing and sending work as usual. Sending a prompt moves the notice into the
   transcript above it.
-- On an empty prompt with no running turn or open menu, Tab runs the notice's
-  action and Esc dismisses it. In vim insert mode, Esc still leaves insert mode.
+- On an empty prompt with no running turn or open menu, Esc dismisses the
+  notice without adding it to the transcript. If the notice offers an action,
+  Tab runs it and adds the notice to the transcript. In vim insert mode, Esc
+  still leaves insert mode.
 - The notice stays on screen when you switch sessions.
 
 The launch count, the dismissal, and the tips already shown are kept in `notices.json` (see [storage.md](storage.md)) and
