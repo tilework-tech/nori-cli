@@ -209,6 +209,13 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   wordmark `〉nori CLI vX`, as do `/status` and the post-compaction header.
   User messages in history echo the composer's `〉` (two cells, like the
   `› ` it replaced); the green `›` stays the selection pointer in lists.
+- Only the foreground widget writes or clears the [OSC 0 tab title](src/terminal_title.rs).
+  On a [session switch](src/app/session_view.rs), the outgoing widget loses
+  ownership before the next one takes over, so dropping the old widget cannot
+  clear the new title. [Activation](src/chatwidget/helpers.rs) resets the title cache
+  and writes the current title. With animations enabled, both local tasks and
+  agent-started turns drive the spinner independently of input and cancellation
+  controls. See [tab title limits](../../docs/tui.md#terminal-tab-title).
 - `ProgramStatusTracker` is a pure fold over one session's `SessionEvent`s.
   It settles a turn from the prompt's own response, matched by request ID.
   Every `ChatWidget`, parked ones included, folds its events, so a session

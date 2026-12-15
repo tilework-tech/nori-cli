@@ -67,6 +67,8 @@ impl ChatWidget {
         common.deferred_spawn = true;
         let analytics = common.analytics.clone();
         let mut widget = Self::new_inner(common);
+        // Activation events arrive while the previous session is still visible.
+        widget.set_foreground(false);
         widget.harness_handle = match (analytics, handle) {
             (Some(reporter), Some(handle)) => Some(reporter.attach(handle)),
             (_, handle) => handle,

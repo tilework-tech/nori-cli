@@ -321,8 +321,8 @@ pub(crate) struct ChatWidget {
     /// status report. Followed while parked so a foreground switch reports
     /// the session's real state at once.
     pub(crate) program_status: crate::program_status::ProgramStatusTracker,
-    /// False while the session is parked behind another one. A parked
-    /// session never writes the terminal title.
+    /// Only the visible session can write or clear the terminal title.
+    /// Parked sessions and pending activations stay in the background.
     foreground: bool,
     /// Lines about other sessions, drawn above the bottom pane so they stay
     /// visible while a view is open. Set by the App.

@@ -69,12 +69,14 @@ impl App {
         let previous = self.chat_widget.session_generation();
         let next = widget.session_generation();
         let mut old = std::mem::replace(&mut self.chat_widget, widget);
+        // A retiring widget must not clear the incoming title when it drops.
+        old.set_foreground(false);
+        self.chat_widget.set_foreground(true);
         for notice in old.take_notices() {
             self.chat_widget.offer_notice(notice);
         }
         match self.retiring_transcript.take() {
             Some(transcript) => {
-                old.set_foreground(false);
                 self.session_deck.park(
                     previous,
                     ParkedSession {

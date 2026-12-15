@@ -91,6 +91,64 @@ fn quit(session: &mut TuiSession) {
 }
 
 #[test]
+fn terminal_title_follows_the_foreground_session_and_only_clears_on_exit() {
+    let home = tempfile::tempdir().unwrap();
+    let project = home.path().join("harbor");
+    std::fs::create_dir(&project).unwrap();
+    std::fs::write(
+        home.path().join("config.toml"),
+        format!("agent = \"mock-model\"\n{ENABLED}"),
+    )
+    .unwrap();
+    let mut session = spawn(enabled().with_cwd(project).with_nori_home(home.path()));
+    let startup = titles(&session);
+    assert_eq!(
+        startup.last().map(String::as_str),
+        Some("harbor"),
+        "{startup:?}"
+    );
+
+    ask(&mut session, "how many high tides");
+    session.wait_for_text(ANSWER, TIMEOUT).unwrap();
+    let named = titles(&session).pop().unwrap();
+    assert!(
+        named.ends_with(" · harbor · how many high tides"),
+        "{named}"
+    );
+
+    session.submit_input("/new").unwrap();
+    wait_for_program_status(&mut session, IDLE);
+    session
+        .wait_for(
+            |screen| {
+                !screen.contains(ANSWER)
+                    && screen.contains("Mock Default Model")
+                    && has_composer_row(screen)
+            },
+            TIMEOUT,
+        )
+        .expect("the new session should replace the previous answer");
+    let fresh = titles(&session);
+    assert_eq!(
+        fresh.last().map(String::as_str),
+        Some("harbor"),
+        "{fresh:?}"
+    );
+
+    session.send_key(Key::Alt(',')).unwrap();
+    wait_for_program_status(&mut session, DONE);
+    assert_eq!(titles(&session).last(), Some(&named));
+    quit(&mut session);
+    let writes = titles(&session);
+    assert_eq!(writes.last().map(String::as_str), Some(""));
+    assert_eq!(
+        writes.iter().filter(|title| title.is_empty()).count(),
+        1,
+        "{writes:?}"
+    );
+}
+
+#[test]
 fn a_turn_through_an_approval_reports_each_state_once_and_clears_on_exit() {
     let mut session = spawn(SessionConfig::new().with_mock_response(ANSWER));
     session

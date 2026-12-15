@@ -1884,6 +1884,62 @@ fn external_state(
     ))
 }
 
+fn assert_spinning_title(chat: &ChatWidget, idle: &str) {
+    let working = chat.last_terminal_title.as_deref().expect("working title");
+    let (frame, name) = working.split_once(' ').expect("spinner before the title");
+    assert!(crate::terminal_title::SPINNER_FRAMES.contains(&frame));
+    assert_eq!(name, idle);
+}
+
+#[test]
+fn terminal_title_spins_only_while_the_external_turn_is_active() {
+    use nori_protocol::ExternalTurnState as State;
+
+    for end in [State::Idle, State::Superseded, State::Cancelled] {
+        let (mut chat, _rx, _) = make_chatwidget_manual();
+        chat.config.animations = true;
+        chat.set_foreground(true);
+        let idle = chat.last_terminal_title.clone().unwrap();
+        let generation = chat.session_generation;
+
+        chat.handle_session_event(generation, external_state("turn-a", State::Working));
+        assert_spinning_title(&chat, &idle);
+
+        chat.handle_session_event(generation, external_state("turn-a", end));
+        assert_eq!(
+            chat.last_terminal_title.as_deref(),
+            Some(idle.as_str()),
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
+fn terminal_title_honors_animations_and_stops_on_disconnect_without_a_turn_id() {
+    let (mut chat, _rx, _) = make_chatwidget_manual();
+    chat.config.animations = false;
+    chat.set_foreground(true);
+    let idle = chat.last_terminal_title.clone().unwrap();
+    let generation = chat.session_generation;
+    chat.handle_session_event(generation, nori_status_update("working"));
+    assert_eq!(chat.last_terminal_title.as_deref(), Some(idle.as_str()));
+    chat.handle_session_event(generation, nori_status_update("idle"));
+
+    chat.config.animations = true;
+    chat.handle_session_event(generation, nori_status_update("working"));
+    assert_spinning_title(&chat, &idle);
+    chat.handle_session_event(
+        generation,
+        nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionEnded(
+            nori_protocol::SessionEnded {
+                reason: nori_protocol::SessionEndReason::ConnectionLost,
+                message: None,
+            },
+        )),
+    );
+    assert_eq!(chat.last_terminal_title.as_deref(), Some(idle.as_str()));
+}
+
 #[test]
 fn external_turn_cancel_tracks_the_displayed_turn_until_confirmation() {
     use nori_protocol::ExternalTurnState as State;
