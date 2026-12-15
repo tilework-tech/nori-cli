@@ -186,13 +186,18 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   delegated children.
 - History from a widget reaches `App` through its session-scoped sender. Do not
   print a parked session's history directly.
+- [Local startup](src/app/host_candidate.rs) checks the prepared agent's
+  catalog for a [replay request](../../docs/agents.md#request-history-replay-at-startup).
+  A match follows the same saved-session path as a picker selection.
+  A held prompt waits for activation. Explicit `/new` and `/resume` during
+  preparation override the agent's request.
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while
   `StartupFace` (`nori/session_header/startup_face.rs`, a pure timeline)
-  animates its title. Readiness is the `SessionStarted` branch for
-  `PickerPurpose::Startup` in `app/event_handling.rs`; the composer, config,
-  and input never wait for the face. The card is written through
+  animates its title. The startup `SessionStarted` branch in
+  [event handling](src/app/event_handling.rs) signals readiness. The composer,
+  config, and input never wait for the face. The card is written through
   `append_history_cell` in the same draw that shrinks the viewport, so rows do
   not move. Other history before readiness freezes the face open and writes
   the card first, so a failed start never winks. History during the finale
@@ -223,7 +228,14 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   Markdown cell goes through `TranscriptCells::replace_tail`, so only the
   replaced cells re-wrap; bumping the transcript generation instead re-wraps
   the whole history and made a long `nori attach` replay crawl.
-- `streaming/controller.rs` renders streamed Markdown only on a commit tick
+- [PendingThought](src/history_cell/thought.rs) keeps consecutive thought
+  chunks in the viewport until other output or turn completion. It retains
+  the text even when hidden, so a [settings change](src/app/thought_setting.rs)
+  can reveal the whole block without writing to scrollback. At the boundary,
+  [ChatWidget](src/chatwidget/event_handlers.rs) commits one visible block
+  or discards the hidden block. [View-only replay](src/app/session_setup.rs)
+  applies the current setting before inserting separators.
+- `streaming/controller.rs` renders streamed answer Markdown only on a commit tick
   or at finalize, where lines become visible; a chunk with a newline just
   marks a line finished. Live output is unchanged (one line per tick, a
   partial line waits for its newline), and a replay burst that finishes a

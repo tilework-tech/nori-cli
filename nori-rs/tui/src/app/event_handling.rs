@@ -238,7 +238,10 @@ impl App {
                 self.new_session_in(folder, tui.frame_requester());
                 tui.frame_requester().schedule_frame();
             }
-            AppEvent::NewSession => {
+            AppEvent::NewSession | AppEvent::StartForInput => {
+                if matches!(event, AppEvent::NewSession) {
+                    self.override_startup_replay(true);
+                }
                 if !matches!(self.candidate_agent, Some(CandidateAgent::Prepared { .. }))
                     && self.chat_widget.has_harness_session()
                     && self.refuse_at_session_cap()
@@ -314,7 +317,15 @@ impl App {
                         self.pending_session_activation = Some(PendingSessionActivation::New);
                         self.begin_agent_preparation(crate::app_event::AgentPrepareIntent::Idle);
                     } else {
-                        self.begin_host_startup();
+                        self.deferred_spawn_pending = false;
+                        let agent = self.config.active_agent.clone();
+                        let name = nori_harness::get_agent_display_name(&agent);
+                        self.begin_host_picker(
+                            agent,
+                            name,
+                            host_candidate::PickerPurpose::FreshStartup,
+                            None,
+                        );
                     }
                     return Ok(true);
                 }
@@ -768,12 +779,12 @@ impl App {
                         else {
                             unreachable!("candidate generation checked above")
                         };
-                        if purpose == host_candidate::PickerPurpose::Startup {
+                        if purpose.is_startup() {
                             self.startup_header_ready(tui);
                         }
                         let (initial_prompt, initial_images) =
                             self.chat_widget.take_initial_input();
-                        let carried = purpose.starts_new().then(|| {
+                        let carried = purpose.starts_immediately().then(|| {
                             (
                                 self.chat_widget.take_composer_draft(),
                                 self.chat_widget.loop_state(),
@@ -782,7 +793,8 @@ impl App {
                         // The startup placeholder never ran a session, so
                         // anything open on it (a picker opened while the agent
                         // started) belongs to the user, not to a session.
-                        let carried_views = (purpose == host_candidate::PickerPurpose::Startup)
+                        let carried_views = purpose
+                            .is_startup()
                             .then(|| self.chat_widget.take_bottom_pane_views());
                         self.shutdown_current_conversation();
                         if resumes {
@@ -837,6 +849,7 @@ impl App {
                             widget.shutdown_harness_session();
                             self.chat_widget.set_login_agent_override(Some(agent_name));
                         }
+                        self.release_held_input();
                         self.chat_widget.add_error_message(message);
                     }
                 } else {

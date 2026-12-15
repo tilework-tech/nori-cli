@@ -96,6 +96,9 @@ pub(crate) enum AppEvent {
     /// Start a new session.
     NewSession,
 
+    /// Hold the first prompt for launch without overriding startup replay.
+    StartForInput,
+
     /// `/new DIR`: start a new session in this existing folder.
     NewSessionIn(std::path::PathBuf),
 

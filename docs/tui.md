@@ -161,11 +161,28 @@ A parked session keeps receiving output. When a top-level parked session needs
 you or finishes, Nori sends a notification, `<title>: <message>`. Terminal and
 OS notifications are settings in `/settings`.
 
+## Agent thoughts
+
+When the agent sends thoughts, Nori shows them as they arrive and leaves the
+completed block expanded. During a turn, `/settings` opens just **Thoughts
+in History**. Turn it off to see only a summary in the working indicator.
+
+The setting takes effect immediately. Turn it back on midstream to see the
+whole block so far. Earlier output stays as printed. When you reopen a
+transcript, including with `/resume-viewonly`, Nori uses the current setting
+for any thoughts in the replay.
+
 ## Resume a session
 
 A resume reopens a conversation in a new session. Nori loads or resumes the
 agent's own session when the agent supports it. Otherwise it starts a new
 session with the transcript as context.
+
+On local startup (`nori` or `nori --agent <id>`), an agent can
+[request automatic replay](agents.md#request-history-replay-at-startup)
+for the current folder. Your first prompt waits for the session to open.
+If the load fails, Nori shows the error and returns the unsent text to the
+composer. Use `/new` to start fresh or `/resume` to choose a session.
 
 From the shell:
 
@@ -429,7 +446,7 @@ Columns:
 | `/model` | no | all | Pick the agent's model, or enter a custom one. Saves it in `[default_models]`. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/config` | no | all | Change the agent's own ACP session options. Only model choices are saved. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/approvals` | no | all | Choose what Nori can do without approval, for this session. See [permissions.md](permissions.md). |
-| `/settings` | no | all | Open the Nori settings, including hotkeys and footer segments. |
+| `/settings` | yes | all | During a turn, toggle [Thoughts in History](#agent-thoughts). When idle, open all Nori settings, including hotkeys and footer segments. |
 | `/vim` | no | all | Choose Vim mode and what Enter does. |
 | `/screen` | yes | all | Switch between the inline and the full-screen view. |
 | `/goal [text\|pause\|resume\|clear\|edit]` | yes | all | Show, set, replace, pause, resume, clear, or edit the session goal. See [turns.md](turns.md). |

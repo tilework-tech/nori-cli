@@ -277,10 +277,132 @@ fn first_prompt_waits_for_preparation_then_activates_once() {
 }
 
 #[test]
+fn marked_session_replays_on_startup_with_the_current_thought_setting() {
+    for enabled in [true, false] {
+        let fake = FakeRemoteHandroll::new();
+        let config = fake
+            .config_with_extra_toml(&format!("[tui]\nthoughts_in_history = {enabled}"))
+            .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
+            .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+            .with_agent_env(
+                "MOCK_AGENT_LIST_SESSIONS_META",
+                r#"{"nori/resumeOnStart":true}"#,
+            )
+            .with_agent_env("MOCK_AGENT_LOAD_THOUGHT", "Saved observation.")
+            .with_agent_env("MOCK_AGENT_LOAD_SESSION_NOTIFICATION_COUNT", "1")
+            .with_mock_response("First prompt done")
+            .with_arg("continue");
+        let mut session = TuiSession::spawn_with_config(32, 100, config).expect("spawn nori");
+        session
+            .wait_for_text("First prompt done", TIMEOUT)
+            .expect("launch prompt delivered");
+        let screen = session.screen_contents();
+        let replay = screen
+            .find("replay chunk 0")
+            .unwrap_or_else(|| panic!("{screen}"));
+        assert!(
+            replay < screen.find("First prompt done").unwrap(),
+            "{screen}"
+        );
+        assert_eq!(
+            screen.matches("Saved observation.").count(),
+            usize::from(enabled),
+            "{screen}"
+        );
+        assert_eq!(
+            fake.read("agent_stderr")
+                .matches("Mock agent: prompt")
+                .count(),
+            1
+        );
+        session.submit_input("/new").unwrap();
+        let stderr = fake.wait_for_stderr("Mock agent: new_session id=", TIMEOUT);
+        assert_eq!(
+            stderr.matches("Mock agent: new_session id=").count(),
+            1,
+            "{stderr}"
+        );
+        assert_eq!(
+            stderr.matches("notifications during load_session").count(),
+            1,
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
+fn startup_does_not_guess_when_replay_is_ambiguous_or_unsupported() {
+    for scenario in ["multiple", "unsupported", "unmarked", "other-folder"] {
+        let fake = FakeRemoteHandroll::new();
+        let mut config = fake
+            .config()
+            .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1");
+        if scenario != "unmarked" {
+            config = config.with_agent_env(
+                "MOCK_AGENT_LIST_SESSIONS_META",
+                r#"{"nori/resumeOnStart":true}"#,
+            );
+        }
+        if scenario != "unsupported" {
+            config = config.with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1");
+        } else {
+            config = config.with_agent_env("MOCK_AGENT_SUPPORT_SESSION_RESUME", "1");
+        }
+        if scenario == "other-folder" {
+            config = config.with_agent_env("MOCK_AGENT_FIRST_SESSION_CWD", "/unrelated");
+        }
+        if scenario == "multiple" {
+            config = config.with_agent_env("MOCK_AGENT_MARK_SECOND_SESSION", "1");
+        }
+        let _session = TuiSession::spawn_with_config(24, 90, config).expect("spawn nori");
+        let stderr = fake.wait_for_stderr("Mock agent: new_session id=", TIMEOUT);
+        assert_eq!(
+            stderr.matches("Mock agent: new_session id=").count(),
+            1,
+            "{stderr}"
+        );
+    }
+}
+
+#[test]
+fn failed_startup_replay_returns_the_launch_prompt_unsent() {
+    let fake = FakeRemoteHandroll::new();
+    let config = fake
+        .config()
+        .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
+        .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+        .with_agent_env(
+            "MOCK_AGENT_LIST_SESSIONS_META",
+            r#"{"nori/resumeOnStart":true}"#,
+        )
+        .with_agent_env("MOCK_AGENT_LOAD_SESSION_FAIL", "1")
+        .with_agent_env("MOCK_AGENT_LOAD_DELAY_MS", "1800")
+        .with_arg("pending draft");
+    let mut session = TuiSession::spawn_with_config(28, 110, config).expect("spawn nori");
+    session.wait_for_composer().unwrap();
+    session.type_input("newer edit").unwrap();
+    session
+        .wait_for_text("load_session failure", TIMEOUT)
+        .expect("load error");
+    session
+        .wait_for_text("〉pending draft", TIMEOUT)
+        .expect("unsent input");
+    assert!(session.screen_contents().contains("newer edit"));
+    let stderr = fake.read("agent_stderr");
+    assert!(!stderr.contains("Mock agent: prompt"), "{stderr}");
+    assert!(!stderr.contains("Mock agent: new_session"), "{stderr}");
+}
+
+#[test]
 fn slash_new_reuses_in_flight_preparation() {
     let fake = FakeRemoteHandroll::new();
     let config = fake
         .config()
+        .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+        .with_agent_env(
+            "MOCK_AGENT_LIST_SESSIONS_META",
+            r#"{"nori/resumeOnStart":true}"#,
+        )
         .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
         .with_agent_env("MOCK_AGENT_STARTUP_DELAY_MS", "1200");
     let mut session = TuiSession::spawn_with_config(24, 90, config).expect("spawn nori");
@@ -308,6 +430,10 @@ fn slash_resume_reuses_in_flight_preparation_catalog() {
     let fake = FakeRemoteHandroll::new();
     let config = fake
         .config()
+        .with_agent_env(
+            "MOCK_AGENT_LIST_SESSIONS_META",
+            r#"{"nori/resumeOnStart":true}"#,
+        )
         .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
         .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
         .with_agent_env("MOCK_AGENT_LOAD_SESSION_NOTIFICATION_COUNT", "1")
@@ -630,4 +756,32 @@ fn both_foreground_launchers_own_one_inline_session_until_quit() {
             "adapter survived {binary}"
         );
     }
+}
+
+#[test]
+fn slash_new_supersedes_a_pending_startup_load() {
+    let fake = FakeRemoteHandroll::new();
+    let config = fake
+        .config()
+        .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
+        .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+        .with_agent_env(
+            "MOCK_AGENT_LIST_SESSIONS_META",
+            r#"{"nori/resumeOnStart":true}"#,
+        )
+        .with_agent_env("MOCK_AGENT_LOAD_DELAY_MS", "1800")
+        .with_agent_env("MOCK_AGENT_LOAD_SESSION_NOTIFICATION_COUNT", "1")
+        .with_mock_response("Fresh answer");
+    let mut session = TuiSession::spawn_with_config(24, 100, config).expect("spawn nori");
+    session.wait_for_composer().unwrap();
+    let loading = "Mock agent: loading saved history";
+    assert!(fake.wait_for_stderr(loading, TIMEOUT).contains(loading));
+    session.submit_input("/new").unwrap();
+    session.submit_input("fresh prompt").unwrap();
+    session.wait_for_text("Fresh answer", TIMEOUT).unwrap();
+    assert!(!session.screen_contents().contains("replay chunk 0"));
+    assert!(
+        fake.read("agent_stderr")
+            .contains("Mock agent: new_session id=")
+    );
 }

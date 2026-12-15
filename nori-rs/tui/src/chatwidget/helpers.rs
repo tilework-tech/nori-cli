@@ -255,6 +255,24 @@ impl ChatWidget {
         (Some(text).filter(|text| !text.is_empty()), image_paths)
     }
 
+    /// A failed launch must leave both the original prompt and any newer edit available.
+    pub(crate) fn reclaim_initial_input(&mut self) {
+        let (text, images) = self.take_initial_input();
+        if let Some(text) = text
+            && !self.bottom_pane.prepend_reclaimed_text(&text)
+        {
+            self.add_info_message(format!("Unsent prompt:\n{text}"), None);
+        }
+        for path in images {
+            match image::image_dimensions(&path) {
+                Ok((width, height)) => self.attach_image(path, width, height, "image"),
+                Err(err) => {
+                    self.add_error_message(format!("Could not restore {}: {err}", path.display()))
+                }
+            }
+        }
+    }
+
     /// A prompt submitted before any session existed waits for one.
     pub(crate) fn holds_initial_input(&self) -> bool {
         self.initial_user_message.is_some()
@@ -577,7 +595,24 @@ impl ChatWidget {
 
     /// Replace the runtime config snapshot after an in-TUI edit.
     pub(crate) fn set_config(&mut self, config: Config) {
+        self.set_thoughts_in_history(config.thoughts_in_history);
         self.config = config;
+    }
+
+    pub(crate) fn set_thoughts_in_history(&mut self, enabled: bool) {
+        if self.config.thoughts_in_history == enabled {
+            return;
+        }
+        self.config.thoughts_in_history = enabled;
+        if enabled {
+            self.set_status_header(crate::status_indicator_widget::pick_status_message(
+                self.config.custom_working_messages,
+                &self.config.custom_working_message_list,
+            ));
+        } else if let Some(header) = thought_status_header(&self.thought_status_text) {
+            self.set_status_header(header);
+        }
+        self.request_redraw();
     }
 
     /// Forward MCP auth statuses to the active bottom pane view.
@@ -608,6 +643,12 @@ impl ChatWidget {
         };
         let mut flex = FlexRenderable::new();
         flex.push(1, active_cell_renderable);
+        if self.config.thoughts_in_history && !self.pending_thought.is_empty() {
+            flex.push(
+                1,
+                RenderableItem::Borrowed(&self.pending_thought).inset(Insets::tlbr(1, 0, 0, 0)),
+            );
+        }
         // Pinned plan drawer: renders the latest plan state between the active
         // cell and the bottom pane. When no plan has been received yet, the
         // guard on `pinned_plan` being `Some` means the drawer contributes

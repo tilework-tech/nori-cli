@@ -206,6 +206,19 @@ distribution = { uvx = { package = "kimi-cli", args = ["--acp"] } }
 model_override = { arg = "--model" }
 ```
 
+## Request history replay at startup
+
+A long-running ACP agent can ask the local TUI to reopen a saved conversation
+on launch. Advertise `sessionCapabilities.list` and `loadSession: true` in
+`agentCapabilities`. In the `session/list` response, set
+`_meta["nori/resumeOnStart"]` to the boolean `true` on one row whose `cwd`
+matches the requested folder and whose `sessionId` is nonblank.
+
+Nori calls `session/load` on that connection. Replay the saved messages,
+including any available thought chunks, before returning the load response.
+If no row matches, several match, or the agent supports only live resume,
+Nori starts fresh. See [Resume a session](tui.md#resume-a-session).
+
 ## Models
 
 ### Default model per agent

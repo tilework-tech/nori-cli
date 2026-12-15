@@ -15,6 +15,7 @@ impl App {
         if self.chat_widget.has_harness_session() && self.refuse_at_session_cap() {
             return;
         }
+        self.override_startup_replay(false);
         if self.new_session_return.is_some() || self.host_start_holds_input() {
             self.chat_widget.add_info_message(
                 "A session is already starting; run /new again once it is on screen.".into(),
@@ -33,7 +34,7 @@ impl App {
             self.begin_host_picker(
                 agent_name,
                 display_name,
-                PickerPurpose::Startup,
+                PickerPurpose::FreshStartup,
                 Some(folder),
             );
         }

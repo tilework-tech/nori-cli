@@ -34,6 +34,8 @@ fn tool_call(id: &str, title: &str) -> nori_protocol::SessionEvent {
 }
 
 fn start_prompt(chat: &mut ChatWidget) {
+    // The working indicator summarizes thoughts only in indicator-only mode.
+    chat.config.thoughts_in_history = false;
     let generation = chat.session_generation;
     chat.handle_session_event(
         generation,
