@@ -364,6 +364,20 @@ conversation on the Nori Sessions broker. Differences from plain `nori`:
 Handroll must be on `PATH`, or named by `NORI_HANDROLL_BIN`. Handroll's own
 contract lives in the Handroll repo.
 
+## Terminal tab title
+
+On launch and after `/new`, an untitled session shows its project folder in
+the tab, or the agent name if the folder has no name. Once a session has a
+title or a prompt, the tab reads `agent · project · session`. The agent and
+project labels take up to 12 and 16 terminal columns respectively.
+
+The session label uses the first nonblank line of the agent's title (up to
+60 columns). Until the agent supplies one, Nori previews the first nonblank
+line of your first prompt (up to 24 columns, including the ellipsis).
+
+The title follows the foreground session. With animations enabled, a spinner
+appears before the title during turns started by you or the agent.
+
 ## Terminal status
 
 Unless `[tui] program_status = false`, Nori tells the terminal what the
@@ -388,7 +402,7 @@ Nori does not probe for support.
   title instead. The title is made single-line and cut to 2048 bytes.
 - Only the foreground session reports. Switching sessions reports the new one
   at once. `/screen` does not change the report.
-- The tab title keeps naming the agent. Reports never set a title.
+- The `program_status` setting is independent of the [tab title](#terminal-tab-title).
 - `nori attach` reports the selected session the same way, in controller and
   watcher terminals.
 - Nori clears the report on exit, on a `nori cloud` detach, on detach from

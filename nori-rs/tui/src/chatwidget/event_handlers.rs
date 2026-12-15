@@ -236,6 +236,7 @@ impl ChatWidget {
         self.record_proactive_assistant_message();
         self.proactive_turn_active = false;
         self.flush_answer_stream_with_separator();
+        self.refresh_terminal_title();
     }
 
     pub(super) fn complete_proactive_turn(&mut self) {
@@ -313,7 +314,7 @@ impl ChatWidget {
             }
             nori_protocol::NoriEvent::SessionEnded(ended) => {
                 let pending = self.external_cancel_status().is_some();
-                if self.external_turn.take().is_some() {
+                if self.external_turn.take().is_some() || self.proactive_turn_active {
                     self.separate_proactive_turn();
                     self.bottom_pane.hide_status_indicator();
                     if pending {
