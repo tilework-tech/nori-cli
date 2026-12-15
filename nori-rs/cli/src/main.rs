@@ -679,10 +679,10 @@ async fn run_exec(
         },
     )
     .await?;
-    {
+    if let Some(output) = outcome.output {
         let mut stdout = std::io::stdout().lock();
-        stdout.write_all(outcome.output.as_bytes())?;
-        if !outcome.output.ends_with('\n') {
+        stdout.write_all(output.as_bytes())?;
+        if !output.ends_with('\n') {
             stdout.write_all(b"\n")?;
         }
         stdout.flush()?;

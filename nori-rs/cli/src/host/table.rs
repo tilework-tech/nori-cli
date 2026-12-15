@@ -257,7 +257,11 @@ fn terminal_table(
         // A session waiting on the user shows what it asks for.
         let reply = clean("waiting_request")
             .filter(|_| row["status"] == "waiting_on_you")
-            .or_else(|| clean("reply_preview"))
+            .or_else(|| {
+                clean("reply_preview")
+                    .map(|text| nori_protocol::visible_reply(&text, false).to_owned())
+                    .filter(|text| !text.is_empty())
+            })
             .unwrap_or_else(|| session_table::NO_REPLY.into());
         let reply = session_table::folder_and_reply(
             clean("cwd").as_deref().map(std::path::Path::new),
