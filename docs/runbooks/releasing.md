@@ -194,7 +194,7 @@ Never delete or move a tag, release, or npm version that was published. See
 |---|---|---|
 | `validate`, `test`, `build-native`, or `stage-npm` on a tag push | Tag exists. Nothing published. | Re-run the failed jobs: `gh run rerun <run-id> --failed`. If the source is broken, fix it on `main` and cut a new version with `--version`. The failed tag still counts as the latest stable for numbering. |
 | Before `create-next-tag` on an automatic snapshot | No tag or package created. | Re-run the failed jobs or let the next qualifying push to `main` build a snapshot. |
-| `create-next-tag` | No npm publish. The tag may already exist. | A retry reuses the tag only if its tree matches the versioned checkout and its sole parent is the pinned commit. On a mismatch, leave the tag intact and cut a fresh snapshot. |
+| `create-next-tag` | No npm publish. The tag may already exist. | The job creates a tag only after HTTP 404 and stops before any writes on other lookup errors. A retry reuses the tag only if its tree matches the versioned checkout and its sole parent is the pinned commit. On a mismatch, leave the tag intact and cut a fresh snapshot. |
 | `publish-npm` | Either package or a channel update may be missing. | Check both packages and correct access or registry failures. Re-run the failed jobs with the original artifacts. |
 | `create-release` | Both packages passed publication. GitHub assets may be missing. | Re-run only the failed jobs. Confirm the six assets before announcing the release. |
 

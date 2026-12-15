@@ -42,6 +42,7 @@ test("snapshot tag contains the versioned manifest and retries require the same 
   let content, target, tagged;
   const writes = [];
   let corrupt = false;
+  let lookupStatus = 404;
 
   // Let gh serialize the actual requests. Store blobs, trees and commits in
   // the temporary repository. The annotated tag and ref stay in memory.
@@ -105,15 +106,23 @@ test("snapshot tag contains the versioned manifest and retries require the same 
         tagged = target;
         return Response.json({ ref: body.ref });
       }
-      if (path === `git/ref/tags/${tag}` && tagged)
-        return Response.json({ object: { sha: "annotated" } });
+      if (path === `git/ref/tags/${tag}` && req.method === "GET") {
+        if (tagged) return Response.json({ object: { sha: "annotated" } });
+        // Only the lookup loses its connection. Any subsequent writes still reach us.
+        if (lookupStatus === "disconnect")
+          return Response.redirect("http://127.0.0.1:0/", 307);
+        return Response.json(
+          { message: "fixture 404" },
+          { status: lookupStatus },
+        );
+      }
       if (path === `commits/refs/tags/${tag}` && tagged)
         return Response.json({
           sha: tagged,
           commit: { tree: { sha: git("rev-parse", tagged + "^{tree}") } },
           parents: [{ sha: git("rev-parse", tagged + "^") }],
         });
-      return new Response("Not found", { status: 404 });
+      return new Response("Unexpected request", { status: 500 });
     },
   });
   try {
@@ -145,6 +154,12 @@ test("snapshot tag contains the versioned manifest and retries require the same 
         (await new Response(proc.stderr).text());
       return { code, log };
     }
+    for (lookupStatus of [403, 503, "disconnect"]) {
+      const failed = await run();
+      expect(writes, `lookup ${lookupStatus}`).toEqual([]);
+      expect(failed.code, failed.log).not.toBe(0);
+    }
+    lookupStatus = 404;
     const first = await run();
     expect(content).toBe(expected);
     expect(first.code, first.log).toBe(0);

@@ -478,7 +478,7 @@ jobs:
           EXPECTED_TREE=$(git write-tree)
 
           # Reuse only the exact snapshot of this checkout, before any API writes.
-          if gh api repos/${{ github.repository }}/git/ref/tags/$TAG_NAME --silent 2>/dev/null; then
+          if TAG_HEADERS=$(gh api repos/${{ github.repository }}/git/ref/tags/$TAG_NAME --include --silent); then
             TAG_COMMIT=$(gh api repos/${{ github.repository }}/commits/refs/tags/$TAG_NAME)
             if ! jq -e --arg tree "$EXPECTED_TREE" --arg base "$BASE_COMMIT" \
               '.commit.tree.sha == $tree and [.parents[].sha] == [$base]' <<< "$TAG_COMMIT" >/dev/null; then
@@ -487,7 +487,7 @@ jobs:
             fi
             COMMIT_SHA=$(jq -er '.sha' <<< "$TAG_COMMIT")
             echo "Reusing $TAG_NAME at $COMMIT_SHA"
-          else
+          elif [[ "$TAG_HEADERS" =~ ^HTTP/[0-9.]+[[:space:]]404[[:space:]] ]]; then
             # --field reads stdin. Redirect the file to preserve every trailing newline.
             BLOB_SHA=$(gh api repos/${{ github.repository }}/git/blobs -X POST \
               -F content=@- -f encoding=utf-8 --jq '.sha' < "$CARGO_TOML_PATH")
@@ -526,6 +526,9 @@ jobs:
             gh api repos/${{ github.repository }}/git/refs -X POST \
               -f ref="refs/tags/$TAG_NAME" \
               -f sha="$TAG_SHA"
+          else
+            echo "::error::Could not determine whether $TAG_NAME exists"
+            exit 1
           fi
 
           echo "## Tag Created" >> "$GITHUB_STEP_SUMMARY"
