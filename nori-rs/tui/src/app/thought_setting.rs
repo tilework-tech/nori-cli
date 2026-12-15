@@ -6,7 +6,7 @@ use nori_config::NoriConfigEdits as ConfigEditsBuilder;
 
 impl App {
     /// Saves `tui.thoughts_in_history`. Thought blocks that already reached
-    /// history stay; the setting applies to thoughts that arrive afterwards.
+    /// history stay. The pending block follows the new value immediately.
     pub(super) async fn persist_thoughts_in_history_setting(&mut self, enabled: bool) {
         if let Err(err) = ConfigEditsBuilder::new(&self.config.nori_home)
             .set_path(&["tui", "thoughts_in_history"], enabled)
@@ -19,13 +19,15 @@ impl App {
             return;
         }
         self.config.thoughts_in_history = enabled;
-        self.sync_runtime_config();
-        let status = if enabled {
-            "Thoughts now appear in history."
-        } else {
-            "Thoughts now appear only in the working indicator."
-        };
-        self.chat_widget.add_info_message(status.to_string(), None);
+        self.chat_widget.set_thoughts_in_history(enabled);
+        for (_, parked) in self.session_deck.parked_sessions_mut() {
+            parked.widget.set_thoughts_in_history(enabled);
+        }
+        if let Some(CandidateAgent::Activating { widget, .. }) = &mut self.candidate_agent {
+            widget.set_thoughts_in_history(enabled);
+        }
+        // Reopening shows the new value without inserting a history cell,
+        // which would prematurely commit the thought in progress.
         self.chat_widget
             .reopen_settings_focused(SettingsItem::ThoughtsInHistory);
     }

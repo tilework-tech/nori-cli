@@ -551,3 +551,57 @@ async fn a_running_session_that_ends_after_its_history_closes() {
 
     assert!(told_to_close(&mut events));
 }
+
+#[tokio::test]
+async fn reopening_a_view_only_transcript_uses_the_current_thought_setting() {
+    use crate::viewonly_transcript::ViewonlyEntry;
+    let home = tempfile::tempdir().unwrap();
+    let (mut app, mut events) = joined_app_with_events(&home, None);
+    let entries = vec![
+        ViewonlyEntry::Thinking {
+            content: "Checking inputs.".into(),
+        },
+        ViewonlyEntry::Assistant {
+            content: "Result ready.".into(),
+        },
+    ];
+    for enabled in [false, true] {
+        app.persist_thoughts_in_history_setting(enabled).await;
+        let _ = printed(&mut events);
+        app.display_viewonly_transcript(entries.clone());
+        let text = printed(&mut events);
+        assert_eq!(
+            text.matches("Checking inputs.").count(),
+            usize::from(enabled),
+            "{text}"
+        );
+        assert_eq!(text.contains("│ Checking inputs."), enabled, "{text}");
+        assert!(text.contains("Result ready."), "{text}");
+    }
+}
+
+#[tokio::test]
+async fn saving_the_thought_setting_does_not_split_a_live_block() {
+    use crate::presentation::ClientEvent;
+    use crate::presentation::MessageDelta;
+    use crate::presentation::MessageStream;
+    let home = tempfile::tempdir().unwrap();
+    let (mut app, mut events) = joined_app_with_events(&home, None);
+    let delta = |stream, text: &str| {
+        ClientEvent::MessageDelta(MessageDelta {
+            stream,
+            message_id: None,
+            delta: text.into(),
+        })
+    };
+    app.chat_widget
+        .handle_client_event(delta(MessageStream::Reasoning, "One"));
+    app.persist_thoughts_in_history_setting(false).await;
+    app.chat_widget
+        .handle_client_event(delta(MessageStream::Reasoning, " block"));
+    app.persist_thoughts_in_history_setting(true).await;
+    assert!(!printed(&mut events).contains("│ One"));
+    app.chat_widget
+        .handle_client_event(delta(MessageStream::Answer, "Done."));
+    assert!(printed(&mut events).contains("│ One block"));
+}

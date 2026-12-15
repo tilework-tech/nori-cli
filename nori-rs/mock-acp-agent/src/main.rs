@@ -2028,6 +2028,22 @@ fn mock_agent() -> impl ConnectTo<Client> {
                         .or_insert_with(default_session_config)
                         .clone();
 
+                    if let Ok(delay) = std::env::var("MOCK_AGENT_LOAD_DELAY_MS")
+                        && let Ok(delay) = delay.parse::<u64>()
+                    {
+                        eprintln!("Mock agent: loading saved history");
+                        sleep(Duration::from_millis(delay)).await;
+                    }
+                    if let Ok(thought) = std::env::var("MOCK_AGENT_LOAD_THOUGHT") {
+                        MockAgent { cx: cx.clone(), state: state.clone() }
+                            .send_update(
+                                arguments.session_id.clone(),
+                                acp::SessionUpdate::AgentThoughtChunk(acp::ContentChunk::new(
+                                    acp::ContentBlock::Text(acp::TextContent::new(thought)),
+                                )),
+                            )
+                            .await?;
+                    }
                     // Send configurable number of notifications during load_session
                     // to simulate history replay. Uses the session_id from the request
                     // so notifications are routed to the correct update channel.
@@ -2183,7 +2199,9 @@ fn mock_agent() -> impl ConnectTo<Client> {
                 let cwd = arguments
                     .cwd
                     .unwrap_or_else(|| PathBuf::from("/mock/session/cwd"));
-                let mut first = acp::SessionInfo::new("mock-session-1", cwd.clone())
+                let first_cwd = std::env::var_os("MOCK_AGENT_FIRST_SESSION_CWD")
+                    .map(PathBuf::from).unwrap_or_else(|| cwd.clone());
+                let mut first = acp::SessionInfo::new("mock-session-1", first_cwd)
                     .title("First mock session")
                     .updated_at("2026-01-02T03:04:05Z");
                 // MOCK_AGENT_LIST_SESSIONS_META, when set to a JSON object,
@@ -2195,7 +2213,11 @@ fn mock_agent() -> impl ConnectTo<Client> {
                 {
                     first = first.meta(meta);
                 }
-                let sessions = vec![first, acp::SessionInfo::new("mock-session-2", cwd)];
+                let mut second = acp::SessionInfo::new("mock-session-2", cwd);
+                if std::env::var("MOCK_AGENT_MARK_SECOND_SESSION").is_ok() {
+                    second.meta.clone_from(&first.meta);
+                }
+                let sessions = vec![first, second];
                 responder.respond(acp::ListSessionsResponse::new(sessions))
             },
             agent_client_protocol::on_receive_request!(),

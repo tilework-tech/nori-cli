@@ -44,6 +44,27 @@ pub(crate) enum SettingsItem {
     FileManager,
 }
 
+fn thought_toggle(enabled: bool, tx: AppEventSender) -> SelectionItem {
+    build_toggle_item(
+        "Thoughts in History",
+        "Show agent thoughts in history, not only in the working indicator",
+        enabled,
+        move || tx.send(AppEvent::SetConfigThoughtsInHistory(!enabled)),
+    )
+}
+
+/// Only the thought display can be changed while the agent is working.
+pub(crate) fn active_turn_settings(enabled: bool, tx: AppEventSender) -> SelectionViewParams {
+    SelectionViewParams {
+        title: Some("Configuration".into()),
+        subtitle: Some("Other settings are available after this turn.".into()),
+        footer_hint: Some(standard_popup_hint_line()),
+        items: vec![thought_toggle(enabled, tx)],
+        ..Default::default()
+    }
+    .picker()
+}
+
 /// Create selection view parameters for the config picker.
 ///
 /// # Arguments
@@ -60,7 +81,6 @@ pub fn config_picker_params(
         config.terminal_notifications == TerminalNotifications::Enabled;
     let os_notifications_enabled = config.os_notifications == OsNotifications::Enabled;
     let pinned_plan_drawer_enabled = config.pinned_plan_drawer;
-    let thoughts_in_history_enabled = config.thoughts_in_history;
     let resize_reflow_enabled = config.resize_reflow;
     let custom_working_messages_enabled = config.custom_working_messages;
     let custom_working_messages_description = if config.custom_working_message_list.is_empty() {
@@ -90,18 +110,7 @@ pub fn config_picker_params(
         ),
         (
             SettingsItem::ThoughtsInHistory,
-            build_toggle_item(
-                "Thoughts in History",
-                "Show agent thoughts in history, not only in the working indicator",
-                thoughts_in_history_enabled,
-                {
-                    let tx = app_event_tx.clone();
-                    let new_value = !thoughts_in_history_enabled;
-                    move || {
-                        tx.send(AppEvent::SetConfigThoughtsInHistory(new_value));
-                    }
-                },
-            ),
+            thought_toggle(config.thoughts_in_history, app_event_tx.clone()),
         ),
         (
             SettingsItem::ResizeReflow,

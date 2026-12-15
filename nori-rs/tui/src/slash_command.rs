@@ -120,7 +120,6 @@ impl SlashCommand {
             | SlashCommand::Model
             | SlashCommand::Config
             | SlashCommand::Approvals
-            | SlashCommand::Settings
             | SlashCommand::Vim
             | SlashCommand::Mcp
             | SlashCommand::Login
@@ -131,6 +130,7 @@ impl SlashCommand {
             | SlashCommand::Close
             | SlashCommand::Browser => false,
             SlashCommand::Browse
+            | SlashCommand::Settings
             | SlashCommand::Sessions
             | SlashCommand::Delegate
             | SlashCommand::Diff
@@ -321,11 +321,8 @@ mod tests {
     }
 
     #[test]
-    fn settings_not_available_during_task() {
-        assert!(
-            !SlashCommand::Settings.available_during_task(),
-            "/settings should not be available while task is running"
-        );
+    fn thought_settings_available_during_task() {
+        assert!(SlashCommand::Settings.available_during_task());
     }
 
     #[test]

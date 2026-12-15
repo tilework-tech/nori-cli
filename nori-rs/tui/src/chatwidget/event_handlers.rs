@@ -617,49 +617,31 @@ impl ChatWidget {
         self.handle_streaming_delta(delta);
     }
 
-    fn end_thought_block(&mut self) {
-        self.reasoning_buffer.clear();
-        self.thought_status_text.clear();
-    }
-
     pub(super) fn on_agent_reasoning_delta(&mut self, delta: String) {
         self.flush_answer_stream_with_separator();
-
-        // Thought text is not streamed to history. The working indicator shows
-        // the current thought block's header; any other agent output ends the
-        // block, so the next thought replaces it.
-        // `reasoning_buffer` keeps the agent's text exactly. The indicator's
-        // copy also breaks the line before a whole `**subject**\ndescription`
-        // thought, because Gemini sends those with no separator.
+        self.pending_thought.push(&delta);
+        // Gemini can send whole heading/description pairs without separators.
+        // Only the indicator's copy needs a break between them.
         if is_whole_heading_thought(&delta)
             && !self.thought_status_text.is_empty()
             && !self.thought_status_text.ends_with('\n')
         {
             self.thought_status_text.push('\n');
         }
-        self.reasoning_buffer.push_str(&delta);
         self.thought_status_text.push_str(&delta);
-        // The block's supplied text goes to history unchanged once it ends.
-        self.push_thought_text(&delta);
-
-        if let Some(header) = thought_status_header(&self.thought_status_text) {
+        if !self.config.thoughts_in_history
+            && let Some(header) = thought_status_header(&self.thought_status_text)
+        {
             self.set_status_header(header);
         }
         self.request_redraw();
     }
 
-    /// Adds thought text to the block that goes to history when it ends,
-    /// unless thoughts stay in the working indicator only.
-    fn push_thought_text(&mut self, text: &str) {
-        if self.config.thoughts_in_history {
-            self.full_reasoning_buffer.push_str(text);
-        }
-    }
-
-    /// Ends the current thought block, adding it to history once.
     pub(super) fn flush_thought_block(&mut self) {
-        let text = std::mem::take(&mut self.full_reasoning_buffer);
-        if let Some(cell) = history_cell::ThoughtCell::new(text) {
+        self.thought_status_text.clear();
+        if let Some(cell) = self.pending_thought.finish()
+            && self.config.thoughts_in_history
+        {
             self.add_to_history(cell);
         }
     }
@@ -682,7 +664,6 @@ impl ChatWidget {
             &self.config.custom_working_message_list,
         ));
         self.flush_thought_block();
-        self.end_thought_block();
         self.completed_client_tool_calls.clear();
         self.assistant_stream_seen_for_stats = false;
         self.request_redraw();
@@ -990,7 +971,6 @@ impl ChatWidget {
         match event {
             crate::presentation::ClientEvent::ApprovalRequest(_) => {}
             crate::presentation::ClientEvent::ToolSnapshot(tool_snapshot) => {
-                self.end_thought_block();
                 self.flush_thought_block();
                 self.handle_client_tool_snapshot(tool_snapshot);
             }
@@ -1109,7 +1089,6 @@ impl ChatWidget {
                 self.request_redraw();
             }
             crate::presentation::MessageStream::Answer => {
-                self.end_thought_block();
                 self.flush_thought_block();
                 self.assistant_stream_seen_for_stats = true;
                 self.on_agent_message_delta(message_delta.delta)
@@ -1297,7 +1276,7 @@ impl ChatWidget {
                 self.flush_answer_stream_with_separator();
             }
             crate::presentation::ReplayEntry::ReasoningMessage { text } => {
-                self.push_thought_text(&text);
+                self.pending_thought.push(&text);
             }
             crate::presentation::ReplayEntry::PlanSnapshot { snapshot } => {
                 self.add_to_history(history_cell::new_plan_update(

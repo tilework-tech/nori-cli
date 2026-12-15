@@ -117,8 +117,10 @@ fn follow_only_attachment_keeps_messages_in_the_composer_but_allows_agent_switch
         "This must stay local[follow-only-draft.png 32x16]"
     );
     assert!(
-        std::iter::from_fn(|| rx.try_recv().ok())
-            .all(|event| !matches!(event, AppEvent::NewSession | AppEvent::HarnessAction(_))),
+        std::iter::from_fn(|| rx.try_recv().ok()).all(|event| !matches!(
+            event,
+            AppEvent::NewSession | AppEvent::StartForInput | AppEvent::HarnessAction(_)
+        )),
         "follow-only input must not start or mutate an ACP session"
     );
 
@@ -158,8 +160,10 @@ fn follow_only_attachment_blocks_init_prompt_submission() {
     chat.dispatch_command(SlashCommand::Init);
 
     assert!(
-        std::iter::from_fn(|| rx.try_recv().ok())
-            .all(|event| !matches!(event, AppEvent::NewSession | AppEvent::HarnessAction(_))),
+        std::iter::from_fn(|| rx.try_recv().ok()).all(|event| !matches!(
+            event,
+            AppEvent::NewSession | AppEvent::StartForInput | AppEvent::HarnessAction(_)
+        )),
         "follow-only commands must not submit prompts to the ACP session"
     );
 }

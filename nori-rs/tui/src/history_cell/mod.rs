@@ -24,6 +24,7 @@ use unicode_width::UnicodeWidthStr;
 
 pub(crate) mod notice;
 mod thought;
+pub(crate) use thought::PendingThought;
 pub(crate) use thought::ThoughtCell;
 
 /// Represents an event to display in the conversation history. Returns its

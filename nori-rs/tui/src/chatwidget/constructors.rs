@@ -196,9 +196,8 @@ impl ChatWidget {
             client_event_normalizer: Default::default(),
             replay_source: None,
             replay_message: None,
-            reasoning_buffer: String::new(),
+            pending_thought: Default::default(),
             thought_status_text: String::new(),
-            full_reasoning_buffer: String::new(),
             current_status_header: crate::status_indicator_widget::pick_status_message(
                 config.custom_working_messages,
                 &config.custom_working_message_list,
@@ -392,9 +391,8 @@ impl ChatWidget {
             client_event_normalizer: Default::default(),
             replay_source: None,
             replay_message: None,
-            reasoning_buffer: String::new(),
+            pending_thought: Default::default(),
             thought_status_text: String::new(),
-            full_reasoning_buffer: String::new(),
             current_status_header: crate::status_indicator_widget::pick_status_message(
                 config.custom_working_messages,
                 &config.custom_working_message_list,

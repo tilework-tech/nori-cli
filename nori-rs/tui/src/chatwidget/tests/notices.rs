@@ -67,7 +67,7 @@ fn typing_and_sending_settles_the_notice_and_sends_the_draft_once() {
             AppEvent::InsertHistoryCell(cell) => {
                 history.push(lines_to_single_string(&cell.display_lines(80)));
             }
-            AppEvent::NewSession => session_requests += 1,
+            AppEvent::NewSession | AppEvent::StartForInput => session_requests += 1,
             _ => {}
         }
     }
@@ -211,7 +211,10 @@ fn the_agent_variant_drafts_the_star_prompt_without_sending_it() {
     );
     let mut sent = 0;
     while let Ok(event) = rx.try_recv() {
-        if matches!(event, AppEvent::NewSession | AppEvent::OpenUrlInBrowser(_)) {
+        if matches!(
+            event,
+            AppEvent::NewSession | AppEvent::StartForInput | AppEvent::OpenUrlInBrowser(_)
+        ) {
             sent += 1;
         }
     }
