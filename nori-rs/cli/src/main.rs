@@ -149,7 +149,7 @@ struct ExecCommand {
     acp: bool,
 
     /// Agent to run: claude-code, codex, gemini (Antigravity), grok-build, opencode, cursor, hermes, pi, or a configured agent.
-    #[arg(long)]
+    #[arg(long, short = 'a')]
     agent: Option<String>,
 
     /// Working directory for the execution.
@@ -979,6 +979,18 @@ mod tests {
             help.contains("completions"),
             "Help should show 'completions' subcommand, got: {help}"
         );
+    }
+
+    #[test]
+    fn exec_accepts_short_and_long_agent_flags() {
+        for flag in ["--agent", "-a"] {
+            let cli = MultitoolCli::try_parse_from(["nori", "exec", flag, "mock-model", "hello"])
+                .expect("parse exec agent");
+            let Some(Subcommand::Exec(cmd)) = cli.subcommand else {
+                panic!("expected exec subcommand");
+            };
+            assert_eq!(cmd.agent.as_deref(), Some("mock-model"));
+        }
     }
 
     /// "completions bash" should be parsed as the Completions subcommand, not a prompt
