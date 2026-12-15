@@ -10,7 +10,7 @@ npm i -g nori-ai-cli
 Run `nori` in your project folder. On first launch, choose an agent, sign in,
 and decide how much it can do without asking.
 
-<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/main/assets/nori-chat.gif" width="720"
+<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/beb5d10579c038c87221c4fd83968195923c2113/assets/nori-chat.gif" width="720"
   alt="In a sample Nori chat, a developer asks why tidepool crashes on startup. A demo agent reads cli.py and stations.py and finds that load_station always raises NotImplementedError on line 2 of stations.py.">
 
 ## Supported agents
