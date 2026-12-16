@@ -145,7 +145,7 @@ nori exec --acp [OPTIONS]
 | `PROMPT` | | text | none | Prompt to send. See [Prompt sources](#prompt-sources). Conflicts with `--acp`. |
 | `--stdin` | | flag | off | Append piped stdin to `PROMPT`. Conflicts with `--acp`. |
 | `--acp` | | flag | off | Serve ACP on stdin and stdout instead of running one prompt. |
-| `--agent` | | slug | root `--agent`, then `agent` key | Agent for the session. |
+| `--agent` | `-a` | slug | root `--agent`, then `agent` key | Agent for the session. |
 | `--cwd` | `-C` | `DIR` | root `--cd`, then current directory | Working folder. Canonicalized when it exists. |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Approve every permission request. The root `--yolo` has the same effect. |
 | `-c` | | `key=value` | none | Config override, applied after the root `-c` values. |
