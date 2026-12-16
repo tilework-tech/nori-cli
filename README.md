@@ -10,8 +10,8 @@ npm i -g @noriagentic/cli
 Run `nori` in your project folder. On first launch, choose an agent, sign in,
 and decide how much it can do without asking.
 
-<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/beb5d10579c038c87221c4fd83968195923c2113/assets/nori-chat.gif" width="720"
-  alt="In a sample Nori chat, a developer asks why tidepool crashes on startup. A demo agent reads cli.py and stations.py and finds that load_station always raises NotImplementedError on line 2 of stations.py.">
+<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/dcdbb70add9862f5f562e90d8bd0a446ca9833d6/assets/nori-chat.gif"
+  alt="In a sample Nori chat in a nori-cli checkout, a developer asks a demo agent to rewrite the project in Rust. The agent reads nori-rs/Cargo.toml and declines because the project is already a workspace of 36 Rust crates. While it works, the developer queues a follow-up asking what the JavaScript is for. Nori sends it next, and the agent reads nori-cli/bin/nori.js and explains that it is the npm launcher that starts the prebuilt binary.">
 
 ## Supported agents
 
