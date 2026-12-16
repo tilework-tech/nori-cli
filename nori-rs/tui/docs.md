@@ -61,6 +61,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
 
 ## Invariants
 
+- The [update prompt](src/nori/update_prompt.rs) displays the same
+  [update action](src/nori/update_action.rs) that the [CLI](../cli/src/main.rs)
+  runs on exit. Both packages share executable aliases, so the
+  [launcher](../../nori-cli/bin/nori.js) supplies the package name from its
+  manifest. Only a recognized package and manager select an install command.
+  Other installations get a link to GitHub releases.
 - Never construct a `SessionManager` here. Sessions belong to the owned host,
   so they end when it stops.
 - Only `run_main` builds an `OwnedHost`. A joined App never holds the

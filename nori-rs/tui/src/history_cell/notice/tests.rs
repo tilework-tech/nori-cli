@@ -104,7 +104,12 @@ fn every_row_keeps_the_rail_and_fits_down_to_24_columns() {
 
 #[test]
 fn commands_are_never_split_at_their_hyphens() {
-    let mut slot = slot_with(&[NoticeSpecimen::CliUpdate]);
+    let mut slot = NoticeSlot::default();
+    slot.offer(
+        NoticeSpecimen::CliUpdate
+            .notice()
+            .with_later("To update later, run npm install -g nori-ai-cli@latest"),
+    );
     let settled = text(&slot.on_submit()[0].display_lines(32));
 
     assert!(

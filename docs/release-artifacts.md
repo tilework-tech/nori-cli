@@ -66,9 +66,9 @@ Rules:
 
 Install with `npm i -g @noriagentic/cli`. The legacy name `nori-ai-cli`
 remains available. Choose one per global install directory because both own
-the `nori` and `nori-ai-cli` commands. To update a scoped install, repeat the
-install command. The [TUI updater](../nori-rs/tui/src/nori/update_action.rs)
-still targets `nori-ai-cli@latest`.
+the `nori` and `nori-ai-cli` commands. The
+[TUI updater](../nori-rs/tui/src/nori/update_action.rs) targets `@latest`
+for the package that launched the CLI, regardless of the command used.
 
 | Release | Channels advanced for both packages | GitHub release |
 |---|---|---|
@@ -147,12 +147,16 @@ package/
 `node` is on `PATH`, else with `bun`. When neither is on `PATH`, it prints
 `nori: node or bun is required on PATH` and exits with code 127.
 
-`bin/nori.js` resolves `vendor/<target-triple>/nori/nori` for the running
-platform and runs it with the same arguments. It adds
-`vendor/<target-triple>/path/` to `PATH` when that folder exists. It sets
-`NORI_MANAGED_BY_BUN=1` when it runs under Bun or Bun installed the package,
-and `NORI_MANAGED_BY_NPM=1` otherwise. It forwards `SIGINT`, `SIGTERM`, and
-`SIGHUP` to the binary and exits with the binary's exit code or signal.
+The [launcher](../nori-cli/bin/nori.js) reads `name` from its own
+`package.json` and passes it to the binary as `NORI_NPM_PACKAGE`. It checks
+the global install location before using runtime and environment hints to
+identify the package manager. It clears inherited manager flags and sets
+either `NORI_MANAGED_BY_BUN=1` or `NORI_MANAGED_BY_NPM=1`.
+
+The launcher runs `vendor/<target-triple>/nori/nori` with the same arguments.
+It adds `vendor/<target-triple>/path/` to `PATH` when that folder exists.
+It forwards `SIGINT`, `SIGTERM`, and `SIGHUP` to the binary and exits with the
+binary's exit code or signal.
 
 The launcher tests run with `node --test bin/*.test.js` from `nori-cli/`. CI
 runs them on Linux and macOS with Node and Bun installed

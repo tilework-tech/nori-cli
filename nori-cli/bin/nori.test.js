@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -63,7 +64,7 @@ describe("nori launcher", () => {
     chmodSync(path.join(pkgBin, "nori.js"), 0o755);
     writeFileSync(
       path.join(root, "pkg", "package.json"),
-      JSON.stringify({ type: "module" }),
+      JSON.stringify({ type: "module", name: "@noriagentic/cli" }),
     );
 
     const triple = getTargetTriple(process.platform, process.arch);
@@ -72,7 +73,7 @@ describe("nori launcher", () => {
     const nativeBinary = path.join(nativeDir, "nori");
     writeFileSync(
       nativeBinary,
-      '#!/bin/sh\necho "bun=${NORI_MANAGED_BY_BUN:-} npm=${NORI_MANAGED_BY_NPM:-}"\nprintf \'%s\\n\' "$@"\n',
+      '#!/bin/sh\necho "bun=${NORI_MANAGED_BY_BUN:-} npm=${NORI_MANAGED_BY_NPM:-} package=${NORI_NPM_PACKAGE:-}"\nprintf \'%s\\n\' "$@"\n',
     );
     chmodSync(nativeBinary, 0o755);
 
@@ -97,11 +98,13 @@ describe("nori launcher", () => {
   it("runs the native binary through node when node is on PATH", () => {
     const output = runLauncher(["--version"], {
       PATH: `${nodeDir}:${emptyDir}`,
+      NORI_MANAGED_BY_BUN: "1",
+      NORI_NPM_PACKAGE: "nori-ai-cli",
     });
 
     assert.deepStrictEqual(output, {
       status: 0,
-      stdout: "bun= npm=1\n--version\n",
+      stdout: "bun= npm=1 package=@noriagentic/cli\n--version\n",
       stderr: "",
     });
   });
@@ -113,19 +116,41 @@ describe("nori launcher", () => {
 
     assert.deepStrictEqual(output, {
       status: 0,
-      stdout: "bun= npm=1\n--version\n",
+      stdout: "bun= npm=1 package=@noriagentic/cli\n--version\n",
       stderr: "",
     });
+  });
+
+  it("recognizes a Bun global install even when Node runs it", () => {
+    const globalDir = path.join(root, ".bun", "install", "global");
+    const scopedDir = path.join(globalDir, "node_modules", "@noriagentic");
+    mkdirSync(scopedDir, { recursive: true });
+    const install = path.join(scopedDir, "cli");
+    cpSync(path.join(root, "pkg"), install, { recursive: true });
+    const output = execFileSync(
+      path.join(install, "bin", "nori.js"),
+      ["--version"],
+      {
+        encoding: "utf8",
+        env: { HOME: realpathSync(root), PATH: nodeDir },
+      },
+    );
+    assert.strictEqual(
+      output,
+      "bun=1 npm= package=@noriagentic/cli\n--version\n",
+    );
   });
 
   it("falls back to bun when node is not on PATH", skipWithoutBun, () => {
     const output = runLauncher(["exec", "hi there", ""], {
       PATH: bunOnlyDir,
+      NORI_MANAGED_BY_NPM: "1",
+      NORI_NPM_PACKAGE: "nori-ai-cli",
     });
 
     assert.deepStrictEqual(output, {
       status: 0,
-      stdout: "bun=1 npm=\nexec\nhi there\n\n",
+      stdout: "bun=1 npm= package=@noriagentic/cli\nexec\nhi there\n\n",
       stderr: "",
     });
   });

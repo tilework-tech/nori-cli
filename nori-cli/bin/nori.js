@@ -5,7 +5,8 @@
 // JS reads line 2 as a string expression followed by a comment.
 
 import { spawn } from "node:child_process";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
+import { homedir } from "node:os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { getTargetTriple } from "./platform.js";
@@ -48,6 +49,22 @@ function getUpdatedPath(newDirs) {
  * in order to give the user a hint about how to update it.
  */
 function detectPackageManager() {
+  // A global package can run under a different runtime from its installer.
+  const bunRoot = process.env.BUN_INSTALL || path.join(homedir(), ".bun");
+  const bunGlobal =
+    process.env.BUN_INSTALL_GLOBAL_DIR ||
+    path.join(bunRoot, "install", "global");
+  if (
+    __dirname.startsWith(path.resolve(bunGlobal, "node_modules") + path.sep)
+  ) {
+    return "bun";
+  }
+  if (
+    __dirname.includes(path.sep + path.join("lib", "node_modules") + path.sep)
+  ) {
+    return "npm";
+  }
+
   if (process.versions.bun) {
     return "bun";
   }
@@ -81,6 +98,14 @@ if (existsSync(pathDir)) {
 const updatedPath = getUpdatedPath(additionalDirs);
 
 const env = { ...process.env, PATH: updatedPath };
+// Both distributions expose both command aliases. Only the installed
+// manifest identifies which package the updater should replace.
+const manifest = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+);
+env.NORI_NPM_PACKAGE = manifest.name;
+delete env.NORI_MANAGED_BY_NPM;
+delete env.NORI_MANAGED_BY_BUN;
 const packageManagerEnvVar =
   detectPackageManager() === "bun"
     ? "NORI_MANAGED_BY_BUN"
