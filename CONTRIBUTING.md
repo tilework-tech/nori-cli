@@ -70,7 +70,7 @@ Example:
 
 > **Title:** Queued message is lost after pressing Esc twice
 >
-> **Version:** `nori-ai-cli 0.30.0`
+> **Version:** `nori 0.32.1`
 >
 > **Platform:** Ubuntu 24.04, x86_64, GNOME Terminal 3.52
 >

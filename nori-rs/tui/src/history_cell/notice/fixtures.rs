@@ -51,7 +51,7 @@ impl NoticeSpecimen {
                         "update when you exit",
                         "Nori will update when you exit.",
                     ))
-                    .with_later("To update later, run npm install -g nori-ai-cli@latest")
+                    .with_later("To update later, run npm install -g @noriagentic/cli@latest")
             }
             Self::AdapterUpdate => Notice::new(
                 "Claude Code adapter",

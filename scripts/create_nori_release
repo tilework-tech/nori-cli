@@ -174,7 +174,7 @@ def main(argv: list[str]) -> int:
         print("The nori-release workflow will now automatically:")
         print("  1. Run tests")
         print("  2. Build native binaries for all platforms")
-        print("  3. Publish to npm as nori-ai-cli")
+        print("  3. Publish to npm as @noriagentic/cli and nori-ai-cli")
         print("  4. Create GitHub Release")
         print("=" * 60)
 

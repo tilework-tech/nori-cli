@@ -27,10 +27,12 @@ Nori runs on macOS and Linux with Node.js 16 or later, or Bun.
 
 For a preview, run `npm i -g @noriagentic/cli@next`.
 
-The legacy install command `npm i -g nori-ai-cli` still works. Both packages
-provide the same `nori` command. Install one at a time. To switch, uninstall
-the current package first. To update a scoped install, repeat the scoped
-install command. The in-app updater still uses the legacy name.
+The in-app updater keeps your package name and package manager. If you
+installed `@noriagentic/cli@0.31.0`, run `npm i -g @noriagentic/cli@latest`
+once (or `bun install -g @noriagentic/cli@latest` with Bun) to get the new updater.
+
+The legacy package `nori-ai-cli` still works. Both packages provide the same
+`nori` command, so uninstall one before switching to the other.
 
 ## Learn more
 

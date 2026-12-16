@@ -41,7 +41,7 @@ class ReleaseTest(unittest.TestCase):
         ):
             binary = Path("vendor") / target / "nori/nori"
             binary.parent.mkdir(parents=True)
-            binary.write_text('#!/bin/sh\necho "test nori $1"\n')
+            binary.write_text('#!/bin/sh\necho "$NORI_NPM_PACKAGE $NORI_MANAGED_BY_NPM $1"\n')
             binary.chmod(0o755)
         for version in (STABLE, SNAPSHOT, "2.4.0-alpha.1"):
             subprocess.run(
@@ -85,9 +85,15 @@ class ReleaseTest(unittest.TestCase):
             trees.append((manifest, payload))
             for command in ("nori", "nori-ai-cli"):
                 result = subprocess.check_output(
-                    [prefix / "bin" / command, "--version"]
+                    [prefix / "bin" / command, "--version"],
+                    env={
+                        **os.environ,
+                        "NORI_NPM_PACKAGE": "unrelated-package",
+                        "BUN_INSTALL": str(prefix / ".bun"),
+                    },
+                    text=True,
                 )
-                self.assertEqual(result, b"test nori --version\n")
+                self.assertEqual(result, f"{name} 1 --version\n")
         self.assertEqual(*trees)
 
     def setUp(self):

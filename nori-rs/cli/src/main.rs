@@ -34,7 +34,7 @@ mod wsl_paths;
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]
 #[clap(
-    name = "nori-ai-cli",
+    name = "nori",
     author,
     version,
     // If a sub‑command is given, ignore requirements of the default args.
@@ -764,6 +764,16 @@ mod tests {
     use nori_harness::ConversationId;
     use nori_tui::TokenUsage;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn version_uses_the_command_name() {
+        let version = MultitoolCli::try_parse_from(["nori", "--version"]).unwrap_err();
+        assert_eq!(version.kind(), clap::error::ErrorKind::DisplayVersion);
+        assert_eq!(
+            version.to_string(),
+            format!("nori {}\n", env!("CARGO_PKG_VERSION"))
+        );
+    }
 
     fn finalize_resume_from_args(args: &[&str]) -> TuiCli {
         let cli = MultitoolCli::try_parse_from(args).expect("parse");

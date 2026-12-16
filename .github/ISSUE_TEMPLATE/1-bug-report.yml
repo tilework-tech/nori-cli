@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version
       description: The output of `nori --version`
-      placeholder: nori-ai-cli 0.30.0
+      placeholder: nori 0.32.1
     validations:
       required: true
   - type: input

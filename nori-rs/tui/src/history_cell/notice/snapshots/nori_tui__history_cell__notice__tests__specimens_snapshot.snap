@@ -13,7 +13,7 @@ expression: out
 ── CLI update · width 80 · after a prompt
   ▎ nori CLI · update
   ▎ Version 0.31.0 is ready. You have 0.30.2.
-  ▎ To update later, run npm install -g nori-ai-cli@latest
+  ▎ To update later, run npm install -g @noriagentic/cli@latest
 ── ACP adapter update · width 80 · active
   ▎ Claude Code adapter · update
   ▎ claude-agent-acp 0.14.0 is out. This project pins 0.12.3.
@@ -82,7 +82,7 @@ expression: out
   ▎ Version 0.31.0 is ready. You have
   ▎ 0.30.2.
   ▎ To update later, run npm install -g
-  ▎ nori-ai-cli@latest
+  ▎ @noriagentic/cli@latest
 ── ACP adapter update · width 40 · active
   ▎ Claude Code adapter · update
   ▎ claude-agent-acp 0.14.0 is out. This
@@ -180,8 +180,9 @@ expression: out
   ▎ ready. You have
   ▎ 0.30.2.
   ▎ To update later,
-  ▎ run npm install -g
-  ▎ nori-ai-cli@latest
+  ▎ run npm install
+  ▎ -g @noriagentic/
+  ▎ cli@latest
 ── ACP adapter update · width 24 · active
   ▎ Claude Code adapter
   ▎ · update
