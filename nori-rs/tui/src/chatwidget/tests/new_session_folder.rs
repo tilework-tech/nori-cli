@@ -61,7 +61,10 @@ fn new_with_a_missing_folder_is_refused_and_keeps_the_text() {
     assert!(
         events.iter().all(|event| !matches!(
             event,
-            AppEvent::NewSessionIn(_) | AppEvent::NewSession | AppEvent::HostRequest { .. }
+            AppEvent::NewSessionIn(_)
+                | AppEvent::NewSession
+                | AppEvent::StartForInput
+                | AppEvent::HostRequest { .. }
         )),
         "{events:?}"
     );

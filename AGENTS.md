@@ -98,12 +98,15 @@ every CLI doc across repos.
 
 | Doc | Owns |
 |---|---|
-| `README.md` | Install, update, platforms, quick start (also the npm page) |
+| `README.md` | What Nori is, the one-command install, links to the other docs (also the npm page, so links must be absolute GitHub URLs) |
+| `ROADMAP.md` | Shipped work, agreed next work, candidates |
+| `CONTRIBUTING.md` | What outside people can send (bug reports, feature requests, prompt requests) and the issue templates |
 | `GLOSSARY.md` | Terms used inside the CLI |
 | `docs/turns.md` | Turns, the prompt queue, steering, follow-ups, goals, compaction, delegation |
 | `docs/permissions.md` | Permission modes, `/approvals`, `--yolo`, unattended `nori exec`, sandboxing |
 | `docs/agents.md` | Built-in agents, adapters, `[acp_adapters]`, custom `[[agents]]`, models |
 | `docs/auth.md` | `nori auth`, saved keys, credential stores, token providers |
+| `docs/acp-support.md` | ACP spec status vs Nori client/host/adapter support, with evidence and gaps |
 | `docs/mcp.md` | MCP servers, MCP OAuth, the `nori-client` MCP server |
 | `docs/commands.md` | Every subcommand, flag, environment variable, exit code |
 | `docs/configuration.md` | Every `config.toml` key |

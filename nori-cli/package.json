@@ -1,5 +1,5 @@
 {
-  "name": "nori-ai-cli",
+  "name": "@noriagentic/cli",
   "version": "0.0.0-dev",
   "description": "Nori AI CLI - An AI-powered coding assistant",
   "license": "Apache-2.0",

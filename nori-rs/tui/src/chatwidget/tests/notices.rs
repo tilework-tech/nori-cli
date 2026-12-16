@@ -1,6 +1,7 @@
 use super::*;
 use crate::history_cell::notice::Notice;
 use crate::history_cell::notice::NoticeAction;
+use crate::history_cell::notice::fixtures::NoticeSpecimen;
 use pretty_assertions::assert_eq;
 
 fn invitation() -> Notice {
@@ -67,7 +68,7 @@ fn typing_and_sending_settles_the_notice_and_sends_the_draft_once() {
             AppEvent::InsertHistoryCell(cell) => {
                 history.push(lines_to_single_string(&cell.display_lines(80)));
             }
-            AppEvent::NewSession => session_requests += 1,
+            AppEvent::NewSession | AppEvent::StartForInput => session_requests += 1,
             _ => {}
         }
     }
@@ -130,18 +131,30 @@ fn esc_during_a_running_turn_keeps_the_notice() {
 }
 
 #[test]
-fn esc_on_an_idle_empty_prompt_dismisses_into_history() {
+fn esc_on_an_idle_empty_prompt_clears_the_invitation_without_adding_history() {
     let (mut chat, mut rx, _ops) = make_chatwidget_manual();
     chat.offer_notice(invitation());
 
     press(&mut chat, KeyCode::Esc);
 
     assert!(chat.bottom_pane.active_notice().is_none());
-    assert!(
-        history_text(&mut rx)
-            .iter()
-            .any(|cell| cell.contains("Star the repo.") && cell.contains("github.com/example/repo"))
-    );
+    assert_eq!(history_text(&mut rx), Vec::<String>::new());
+}
+
+#[test]
+fn esc_skips_the_tip_and_tab_records_only_the_next_invitation() {
+    let (mut chat, mut rx, _ops) = make_chatwidget_manual();
+    chat.offer_notice(NoticeSpecimen::Tip.notice());
+    chat.offer_notice(invitation());
+
+    press(&mut chat, KeyCode::Esc);
+    press(&mut chat, KeyCode::Tab);
+
+    insta::assert_snapshot!(history_text(&mut rx).join(""), @r"
+      ▎ nori · invitation
+      ▎ Star the repo.
+      ▎ ✓ Opening the repo.
+    ");
 }
 
 #[test]
@@ -211,7 +224,10 @@ fn the_agent_variant_drafts_the_star_prompt_without_sending_it() {
     );
     let mut sent = 0;
     while let Ok(event) = rx.try_recv() {
-        if matches!(event, AppEvent::NewSession | AppEvent::OpenUrlInBrowser(_)) {
+        if matches!(
+            event,
+            AppEvent::NewSession | AppEvent::StartForInput | AppEvent::OpenUrlInBrowser(_)
+        ) {
             sent += 1;
         }
     }

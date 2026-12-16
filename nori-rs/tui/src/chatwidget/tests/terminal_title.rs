@@ -88,6 +88,27 @@ fn without_an_agent_title_the_first_prompt_names_the_session() {
 }
 
 #[test]
+fn a_long_prompt_gets_a_short_preview_until_the_agent_names_the_session() {
+    let mut chat = chat_in("harbor", "Pi");
+    let generation = chat.session_generation;
+    let prompt = "Investigate the failing checkout tests before lunch";
+    type_text(&mut chat, prompt);
+    chat.handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    chat.handle_session_event(generation, title_update(None));
+    insta::assert_snapshot!(shown_title(&chat).unwrap(), @"Pi · harbor · Investigate the failing…");
+
+    chat.handle_session_event(
+        generation,
+        title_update(Some("Checkout integration test failures")),
+    );
+    assert_eq!(
+        shown_title(&chat),
+        Some("Pi · harbor · Checkout integration test failures")
+    );
+    assert_eq!(chat.first_prompt_text().as_deref(), Some(prompt));
+}
+
+#[test]
 fn a_parked_session_leaves_the_title_until_it_returns() {
     let mut chat = chat_in("harbor-ledger", "Codex");
     let generation = chat.session_generation;

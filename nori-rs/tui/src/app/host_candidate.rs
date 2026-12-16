@@ -34,16 +34,21 @@ pub(crate) enum PickerPurpose {
     Restore,
     /// `/new`: start a session on the current agent without a picker.
     New,
-    /// The terminal's first session, or the next one when none is open:
-    /// start a session on the current agent without a picker.
+    /// Local launch may honor a saved session explicitly marked by the agent.
     Startup,
+    /// Explicit fresh start with no active session, including /new during launch.
+    FreshStartup,
 }
 
 impl PickerPurpose {
+    pub(super) fn is_startup(self) -> bool {
+        matches!(self, Self::Startup | Self::FreshStartup)
+    }
+
     /// Starts a session at once instead of offering saved ones; its
     /// composer draft and loop state move to that session.
-    pub(super) fn starts_new(self) -> bool {
-        matches!(self, Self::New | Self::Startup)
+    pub(super) fn starts_immediately(self) -> bool {
+        self == Self::New || self.is_startup()
     }
 }
 
@@ -61,6 +66,34 @@ pub(crate) struct PreparedCatalog {
     sessions: Vec<nori_protocol::acp::v1::SessionInfo>,
     /// The server can list saved sessions and load or resume one.
     can_restore: bool,
+    /// Live-only resume cannot replay the transcript.
+    can_load: bool,
+}
+
+impl PreparedCatalog {
+    fn startup_session(&self) -> Option<SavedSession> {
+        if !self.can_load {
+            return None;
+        }
+        let mut marked = self.sessions.iter().filter(|session| {
+            session.cwd == self.selection.cwd
+                && session
+                    .meta
+                    .as_ref()
+                    .and_then(|meta| meta.get("nori/resumeOnStart"))
+                    .and_then(serde_json::Value::as_bool)
+                    == Some(true)
+        });
+        let session = marked.next()?;
+        let id = session.session_id.to_string();
+        if marked.next().is_some() || id.trim().is_empty() {
+            return None;
+        }
+        Some(SavedSession {
+            id,
+            title: session.title.clone().filter(|title| !title.is_empty()),
+        })
+    }
 }
 
 fn host_message(error: anyhow::Error) -> String {
@@ -99,6 +132,37 @@ impl App {
         self.begin_host_picker(agent_name, display_name, PickerPurpose::Startup, None);
     }
 
+    /// An explicit /new wins even after the host started loading history.
+    /// Reuse the preparation only while it still has no selected session.
+    pub(super) fn override_startup_replay(&mut self, same_folder: bool) {
+        match &mut self.candidate_agent {
+            Some(CandidateAgent::Preparing { purpose, .. })
+                if purpose.is_startup() && same_folder =>
+            {
+                *purpose = PickerPurpose::FreshStartup;
+            }
+            Some(
+                CandidateAgent::Preparing {
+                    purpose: PickerPurpose::Startup,
+                    ..
+                }
+                | CandidateAgent::Requested {
+                    purpose: PickerPurpose::Startup,
+                    saved: Some(_),
+                    ..
+                }
+                | CandidateAgent::Activating {
+                    purpose: PickerPurpose::Startup,
+                    resumes: true,
+                    ..
+                },
+            ) => {
+                self.discard_candidate();
+            }
+            _ => {}
+        }
+    }
+
     /// Whether a prompt or `/new` with no live session waits for the session
     /// the host is starting, instead of starting another: always for the
     /// terminal's own startup session, and for a typed prompt while any
@@ -116,7 +180,7 @@ impl App {
             // A picker is open; a prompt typed past it starts afresh.
             Some(CandidateAgent::Prepared { .. }) | None => return false,
         };
-        purpose == PickerPurpose::Startup || self.chat_widget.holds_initial_input()
+        purpose.is_startup() || self.chat_widget.holds_initial_input()
     }
 
     /// A start that held input failed or was dismissed with no session
@@ -125,9 +189,7 @@ impl App {
         if self.chat_widget.has_harness_session() {
             return;
         }
-        if let (Some(text), _images) = self.chat_widget.take_initial_input() {
-            self.chat_widget.set_composer_text(text);
-        }
+        self.chat_widget.reclaim_initial_input();
     }
 
     /// `/resume` while the host still prepares the terminal's first server:
@@ -136,7 +198,7 @@ impl App {
         let Some(CandidateAgent::Preparing { purpose, .. }) = &mut self.candidate_agent else {
             return false;
         };
-        if *purpose != PickerPurpose::Startup {
+        if !purpose.is_startup() {
             return false;
         }
         *purpose = PickerPurpose::Restore;
@@ -222,19 +284,25 @@ impl App {
                 self.discard_selection(selection);
                 self.chat_widget.open_local_resume_session_picker();
             }
-            Ok(PreparedCatalog {
-                selection,
-                sessions,
-                ..
-            }) => {
+            Ok(catalog) => {
+                let saved = if purpose == PickerPurpose::Startup {
+                    catalog.startup_session()
+                } else {
+                    None
+                };
+                let PreparedCatalog {
+                    selection,
+                    sessions,
+                    ..
+                } = catalog;
                 self.candidate_agent = Some(CandidateAgent::Prepared {
                     agent_name,
                     display_name,
                     selection,
                     purpose,
                 });
-                if purpose.starts_new() {
-                    self.activate_host_candidate(None);
+                if purpose.starts_immediately() {
+                    self.activate_host_candidate(saved);
                 } else {
                     self.chat_widget
                         .show_acp_resume_session_picker(sessions, true);
@@ -249,7 +317,7 @@ impl App {
                 self.chat_widget
                     .add_error_message(format!("Couldn't prepare {display_name}: {error}"));
                 self.hint_when_sessionless();
-                if purpose == PickerPurpose::Startup {
+                if purpose.is_startup() {
                     self.chat_widget.open_agent_recovery_popup(&error);
                 }
             }
@@ -357,6 +425,7 @@ impl App {
                     session_id: id.to_string(),
                 }));
                 self.return_from_refused_new();
+                self.release_held_input();
                 self.chat_widget.add_error_message(message);
                 return;
             }
@@ -482,13 +551,15 @@ async fn prepare_and_list(
             capabilities.session_capabilities.list.is_some()
                 && (capabilities.load_session
                     || capabilities.session_capabilities.resume.is_some()),
+            capabilities.load_session && capabilities.session_capabilities.list.is_some(),
         ))
     });
     match catalog {
-        Ok((sessions, can_restore)) => Ok(PreparedCatalog {
+        Ok((sessions, can_restore, can_load)) => Ok(PreparedCatalog {
             selection: HostSelection { id, cwd },
             sessions,
             can_restore,
+            can_load,
         }),
         Err(error) => {
             drop(tx.host_receipt(HostCall::DiscardPrepared { selection: id }));

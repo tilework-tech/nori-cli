@@ -165,7 +165,7 @@ impl Notice {
         self
     }
 
-    /// A line kept in history when the notice is dismissed, usually the
+    /// A line kept in history when a prompt is sent past the notice, usually the
     /// command that does the same thing later.
     #[must_use]
     pub fn with_later(mut self, later: &str) -> Self {
@@ -268,8 +268,8 @@ pub struct PromptState {
 pub enum NoticeKey {
     /// The key belongs to the prompt.
     PassThrough,
-    /// The active notice settled. `invoked` names the action the caller
-    /// must run, if any; `notice` goes into history.
+    /// Tab names an action to run and puts the notice in history.
+    /// Esc returns no action and dismisses the notice without adding history.
     Settled {
         invoked: Option<&'static str>,
         notice: Box<Notice>,

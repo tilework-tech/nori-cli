@@ -159,7 +159,7 @@ async fn a_joined_controller_sends_its_prompt_to_the_host_session() {
     assert!(
         !events.iter().any(|event| matches!(
             event,
-            AppEvent::NewSession | AppEvent::HarnessActionFailed(_)
+            AppEvent::NewSession | AppEvent::StartForInput | AppEvent::HarnessActionFailed(_)
         )),
         "{events:?}"
     );

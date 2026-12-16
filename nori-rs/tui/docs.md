@@ -61,6 +61,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
 
 ## Invariants
 
+- The [update prompt](src/nori/update_prompt.rs) displays the same
+  [update action](src/nori/update_action.rs) that the [CLI](../cli/src/main.rs)
+  runs on exit. Both packages share executable aliases, so the
+  [launcher](../../nori-cli/bin/nori.js) supplies the package name from its
+  manifest. Only a recognized package and manager select an install command.
+  Other installations get a link to GitHub releases.
 - Never construct a `SessionManager` here. Sessions belong to the owned host,
   so they end when it stops.
 - Only `run_main` builds an `OwnedHost`. A joined App never holds the
@@ -186,13 +192,18 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   delegated children.
 - History from a widget reaches `App` through its session-scoped sender. Do not
   print a parked session's history directly.
+- [Local startup](src/app/host_candidate.rs) checks the prepared agent's
+  catalog for a [replay request](../../docs/agents.md#request-history-replay-at-startup).
+  A match follows the same saved-session path as a picker selection.
+  A held prompt waits for activation. Explicit `/new` and `/resume` during
+  preparation override the agent's request.
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while
   `StartupFace` (`nori/session_header/startup_face.rs`, a pure timeline)
-  animates its title. Readiness is the `SessionStarted` branch for
-  `PickerPurpose::Startup` in `app/event_handling.rs`; the composer, config,
-  and input never wait for the face. The card is written through
+  animates its title. The startup `SessionStarted` branch in
+  [event handling](src/app/event_handling.rs) signals readiness. The composer,
+  config, and input never wait for the face. The card is written through
   `append_history_cell` in the same draw that shrinks the viewport, so rows do
   not move. Other history before readiness freezes the face open and writes
   the card first, so a failed start never winks. History during the finale
@@ -204,6 +215,13 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   wordmark `〉nori CLI vX`, as do `/status` and the post-compaction header.
   User messages in history echo the composer's `〉` (two cells, like the
   `› ` it replaced); the green `›` stays the selection pointer in lists.
+- Only the foreground widget writes or clears the [OSC 0 tab title](src/terminal_title.rs).
+  On a [session switch](src/app/session_view.rs), the outgoing widget loses
+  ownership before the next one takes over, so dropping the old widget cannot
+  clear the new title. [Activation](src/chatwidget/helpers.rs) resets the title cache
+  and writes the current title. With animations enabled, both local tasks and
+  agent-started turns drive the spinner independently of input and cancellation
+  controls. See [tab title limits](../../docs/tui.md#terminal-tab-title).
 - `ProgramStatusTracker` is a pure fold over one session's `SessionEvent`s.
   It settles a turn from the prompt's own response, matched by request ID.
   Every `ChatWidget`, parked ones included, folds its events, so a session
@@ -223,7 +241,14 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   Markdown cell goes through `TranscriptCells::replace_tail`, so only the
   replaced cells re-wrap; bumping the transcript generation instead re-wraps
   the whole history and made a long `nori attach` replay crawl.
-- `streaming/controller.rs` renders streamed Markdown only on a commit tick
+- [PendingThought](src/history_cell/thought.rs) keeps consecutive thought
+  chunks in the viewport until other output or turn completion. It retains
+  the text even when hidden, so a [settings change](src/app/thought_setting.rs)
+  can reveal the whole block without writing to scrollback. At the boundary,
+  [ChatWidget](src/chatwidget/event_handlers.rs) commits one visible block
+  or discards the hidden block. [View-only replay](src/app/session_setup.rs)
+  applies the current setting before inserting separators.
+- `streaming/controller.rs` renders streamed answer Markdown only on a commit tick
   or at finalize, where lines become visible; a chunk with a newline just
   marks a line finished. Live output is unchanged (one line per tick, a
   partial line waits for its newline), and a replay burst that finishes a
@@ -301,9 +326,11 @@ invitation, and feature tips. The star invitation and the tips are shown today.
   renders the active notice above the status row (`bottom_pane/notices.rs`).
   `ChatWidget::handle_key_event` asks it first, after the queue list. Only on
   an empty, idle prompt (`PromptState`: no running turn, popup, view, paste
-  burst, or vim insert-mode Esc) and an unmodified key press does Tab invoke
-  the active notice's action and Esc dismiss it; every other key passes
-  through. A sent prompt settles every waiting notice into history first.
+  burst, or vim insert-mode Esc) does the notice handle plain Esc or Tab.
+  Esc removes the active notice without adding it to history. If the notice
+  has an action, Tab records the notice in history and invokes the action.
+  Other keys pass through. Sending a prompt adds all waiting notices to
+  history first.
 - Notices belong to the terminal, not the session: `App::install_active_widget`
   and `show_session` move waiting notices to the widget that comes on screen.
 - Actions are ids handled in `chatwidget/notices.rs`. Opening the repo sends
@@ -314,7 +341,11 @@ invitation, and feature tips. The star invitation and the tips are shown today.
   invitation (`star.rs`) on every fifth launch until the user presses Esc or
   Tab on it (`AppEvent::NoticeDismissed`, which the app records), and the
   next unseen feature tip (`tips.rs`) on every even launch that is not a
-  multiple of ten. An unreadable file is left alone and nothing is offered.
+  multiple of ten. A tip marked `only_without_skillsets` (the
+  `npx nori-skillsets init` setup tip) is skipped and stays unseen while
+  `skillsets_installed()` finds `nori-skillsets` or `nori-ai` on `PATH`; the
+  welcome header itself carries no setup hint. An unreadable file is left
+  alone and nothing is offered.
   The tip is offered at once; for the invitation the app checks
   `gh auth token` off the UI thread and then sends `AppEvent::OfferNotice`.
   With `gh` signed in, Tab drafts `STAR_PROMPT` into the composer for the user

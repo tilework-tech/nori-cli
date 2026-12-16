@@ -173,12 +173,9 @@ pub(crate) struct ChatWidget {
     client_event_normalizer: crate::presentation::ClientEventNormalizer,
     replay_source: Option<nori_protocol::ReplaySource>,
     replay_message: Option<ReplayMessage>,
-    // Accumulates the current reasoning block text to extract a header
-    reasoning_buffer: String,
-    /// The current thought block as the working indicator reads it.
+    /// The exact text destined for history and its indicator-only summary source.
+    pending_thought: history_cell::PendingThought,
     thought_status_text: String,
-    // The thought block that goes to history when other output ends it.
-    full_reasoning_buffer: String,
     // Current status header shown in the status indicator.
     current_status_header: String,
     // Previous status header to restore after a transient stream retry.
@@ -324,8 +321,8 @@ pub(crate) struct ChatWidget {
     /// status report. Followed while parked so a foreground switch reports
     /// the session's real state at once.
     pub(crate) program_status: crate::program_status::ProgramStatusTracker,
-    /// False while the session is parked behind another one. A parked
-    /// session never writes the terminal title.
+    /// Only the visible session can write or clear the terminal title.
+    /// Parked sessions and pending activations stay in the background.
     foreground: bool,
     /// Lines about other sessions, drawn above the bottom pane so they stay
     /// visible while a view is open. Set by the App.

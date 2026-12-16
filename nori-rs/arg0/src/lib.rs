@@ -107,12 +107,7 @@ where
     })
 }
 
-const ILLEGAL_ENV_VAR_PREFIX: &str = "CODEX_";
-
 /// Load env vars from the Nori home `.env` file.
-///
-/// Security: Do not allow `.env` files to create or modify any variables
-/// with names starting with `CODEX_`.
 fn load_dotenv() {
     if let Ok(nori_home) = nori_config::find_nori_home()
         && let Ok(iter) = dotenvy::from_path_iter(nori_home.join(".env"))
@@ -121,13 +116,22 @@ fn load_dotenv() {
     }
 }
 
-/// Helper to set vars from a dotenvy iterator while filtering out `CODEX_` keys.
+// The launcher identifies the running installation before dotenv is loaded.
+fn dotenv_key_allowed(key: &str) -> bool {
+    let key = key.to_ascii_uppercase();
+    !key.starts_with("CODEX_")
+        && !matches!(
+            key.as_str(),
+            "NORI_NPM_PACKAGE" | "NORI_MANAGED_BY_BUN" | "NORI_MANAGED_BY_NPM"
+        )
+}
+
 fn set_filtered<I>(iter: I)
 where
     I: IntoIterator<Item = Result<(String, String), dotenvy::Error>>,
 {
     for (key, value) in iter.into_iter().flatten() {
-        if !key.to_ascii_uppercase().starts_with(ILLEGAL_ENV_VAR_PREFIX) {
+        if dotenv_key_allowed(&key) {
             // It is safe to call set_var() because our process is
             // single-threaded at this point in its execution.
             unsafe { std::env::set_var(&key, &value) };
@@ -202,4 +206,20 @@ pub fn prepend_path_entry_for_codex_aliases() -> std::io::Result<TempDir> {
     }
 
     Ok(temp_dir)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn dotenv_cannot_redirect_the_installed_package_or_manager() {
+        for key in [
+            "NORI_NPM_PACKAGE",
+            "NORI_MANAGED_BY_BUN",
+            "NORI_MANAGED_BY_NPM",
+            "codex_home",
+        ] {
+            assert!(!super::dotenv_key_allowed(key), "{key}");
+        }
+        assert!(super::dotenv_key_allowed("NORI_SKILLSETS_COMMAND"));
+    }
 }

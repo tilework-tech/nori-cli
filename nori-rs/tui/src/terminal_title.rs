@@ -34,6 +34,9 @@ const MAX_PROJECT_COLUMNS: usize = 16;
 /// Widest the session title may be in the title, in terminal columns.
 const MAX_SESSION_COLUMNS: usize = 60;
 
+/// A prompt preview stands in for a missing session title.
+const MAX_PROMPT_COLUMNS: usize = 24;
+
 /// Separator between the agent, project and session parts.
 const PART_SEPARATOR: &str = " · ";
 
@@ -139,21 +142,28 @@ pub(crate) struct TitleParts<'a> {
     pub(crate) project: &'a str,
     /// The session title, if the session has one yet.
     pub(crate) session: Option<&'a str>,
+    /// The first prompt, used only when the agent hasn't supplied a title.
+    pub(crate) first_prompt: Option<&'a str>,
 }
 
 /// Compose the terminal title string.
 ///
-/// A titled session reads `agent · project · session`. Until the session has
-/// a title, only the project is shown (the agent when there is no project).
+/// A titled session reads `agent · project · session`. A short prompt preview
+/// stands in for a missing title. With neither, show the project or agent.
 /// Each part is sanitized and shortened to its own column limit, and
 /// `spinner_frame`, when present, leads the title.
 pub(crate) fn compose_title(parts: &TitleParts<'_>, spinner_frame: Option<&str>) -> String {
     let agent = shorten(&sanitize_terminal_title(parts.agent), MAX_AGENT_COLUMNS);
     let project = shorten(&sanitize_terminal_title(parts.project), MAX_PROJECT_COLUMNS);
-    let session = parts
-        .session
-        .map(|session| shorten(&sanitize_terminal_title(session), MAX_SESSION_COLUMNS))
-        .filter(|session| !session.is_empty());
+    let session = [
+        (parts.session, MAX_SESSION_COLUMNS),
+        (parts.first_prompt, MAX_PROMPT_COLUMNS),
+    ]
+    .into_iter()
+    .find_map(|(text, limit)| {
+        let clean = sanitize_terminal_title(text?);
+        (!clean.is_empty()).then(|| shorten(&clean, limit))
+    });
 
     let named: Vec<&str> = match &session {
         Some(session) => vec![&agent, &project, session],
@@ -294,6 +304,7 @@ mod tests {
             agent,
             project,
             session,
+            first_prompt: None,
         }
     }
 

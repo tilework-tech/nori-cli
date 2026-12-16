@@ -1,4 +1,9 @@
-//! Authenticated product analytics for meaningful Nori agent sessions.
+//! Product analytics for meaningful Nori agent sessions.
+//!
+//! A signed-in human reports under their verified Firebase identity. Anyone
+//! else who left usage stats on reports under the install's anonymous
+//! `client_id`. Broker-managed `nori-service:*` identities, CI, and opted-out
+//! installs send nothing.
 
 use std::path::Path;
 use std::path::PathBuf;
@@ -15,6 +20,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use uuid::Uuid;
 
+use crate::ensure_install_state;
 use crate::read_install_state;
 
 pub const ANALYTICS_OPT_OUT_ENV: &str = "NORI_NO_ANALYTICS";
@@ -23,7 +29,12 @@ const ANALYTICS_URL_ENV: &str = "NORI_ANALYTICS_URL";
 const DEFAULT_ANALYTICS_URL: &str = "https://login.norisessions.com/api/analytics/v1/events";
 const FIREBASE_TOKEN_URL: &str =
     "https://securetoken.googleapis.com/v1/token?key=AIzaSyC54HqlGrkyANVFKGDQi3LobO5moDOuafk";
-const REQUEST_DEADLINE: Duration = Duration::from_millis(250);
+/// Whole send budget, token refresh included. The send runs on its own
+/// thread, so this never delays an interactive session.
+const SEND_DEADLINE: Duration = Duration::from_secs(3);
+/// The most a short-lived command (`nori exec`) waits for pending sends
+/// before exiting.
+const FLUSH_DEADLINE: Duration = Duration::from_millis(750);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionMode {
@@ -99,7 +110,7 @@ impl AnalyticsReporter {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .drain(..)
             .collect::<Vec<_>>();
-        let deadline = Instant::now() + REQUEST_DEADLINE;
+        let deadline = Instant::now() + FLUSH_DEADLINE;
         for receiver in receivers {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() || receiver.recv_timeout(remaining).is_err() {
@@ -125,7 +136,7 @@ impl AnalyticsReporter {
                 if let Ok(runtime) = runtime {
                     let _ = runtime.block_on(async {
                         tokio::time::timeout(
-                            REQUEST_DEADLINE,
+                            SEND_DEADLINE,
                             send_session_started(
                                 mode,
                                 &nori_home,
@@ -195,6 +206,8 @@ struct AnalyticsEnvelope<'a> {
     surface: &'static str,
     app_version: &'static str,
     properties: SessionProperties<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    client_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -211,35 +224,26 @@ async fn send_session_started(
     if should_skip_analytics(nori_home) {
         return Ok(());
     }
-    let Some(config_root) = config_root else {
-        return Ok(());
-    };
-    let raw = tokio::fs::read_to_string(config_root.join(".nori-config.json")).await?;
-    let Some(auth) = serde_json::from_str::<ConfigFile>(&raw)?.effective_auth() else {
-        return Ok(());
-    };
-    let username = auth.username.as_deref().map(str::trim).unwrap_or_default();
-    if !is_human_username(username) {
-        return Ok(());
-    }
-
     let client = reqwest13::Client::builder()
-        .timeout(REQUEST_DEADLINE)
+        .timeout(SEND_DEADLINE)
         .build()?;
-    let token = match fresh_id_token(&auth) {
-        Some(token) => token.to_string(),
-        None => {
-            let Some(refresh_token) = auth
-                .refresh_token
-                .as_deref()
-                .filter(|token| !token.is_empty())
-            else {
+    let identity = match read_auth(config_root).await {
+        Some(auth) => {
+            let username = auth.username.as_deref().map(str::trim).unwrap_or_default();
+            if is_service_username(username) {
+                // The broker attributes managed sessions to their human.
                 return Ok(());
-            };
-            refresh_id_token(&client, refresh_token, FIREBASE_TOKEN_URL).await?
+            }
+            if is_human_username(username) {
+                authenticated_token(&client, &auth).await
+            } else {
+                None
+            }
         }
+        None => None,
     };
-    let envelope = AnalyticsEnvelope {
+
+    let mut envelope = AnalyticsEnvelope {
         schema_version: 1,
         event: "nori_agent_session_started",
         activity_id: Uuid::new_v4(),
@@ -250,14 +254,47 @@ async fn send_session_started(
         properties: SessionProperties {
             session_mode: mode.as_str(),
         },
+        client_id: None,
     };
-    let _ = client
-        .post(endpoint)
-        .bearer_auth(token)
-        .json(&envelope)
-        .send()
-        .await?;
+    let request = match identity {
+        Some(token) => client.post(endpoint).bearer_auth(token),
+        None => {
+            let Some(state) = ensure_install_state(nori_home) else {
+                return Ok(());
+            };
+            if state.opt_out {
+                return Ok(());
+            }
+            envelope.client_id = Some(state.client_id);
+            client.post(endpoint)
+        }
+    };
+    let _ = request.json(&envelope).send().await?;
     Ok(())
+}
+
+async fn read_auth(config_root: Option<&Path>) -> Option<AuthSection> {
+    let raw = tokio::fs::read_to_string(config_root?.join(".nori-config.json"))
+        .await
+        .ok()?;
+    serde_json::from_str::<ConfigFile>(&raw)
+        .ok()?
+        .effective_auth()
+}
+
+/// A usable Firebase ID token, or `None` when the stored sign-in cannot
+/// produce one; the caller then reports anonymously.
+async fn authenticated_token(client: &reqwest13::Client, auth: &AuthSection) -> Option<String> {
+    if let Some(token) = fresh_id_token(auth) {
+        return Some(token.to_string());
+    }
+    let refresh_token = auth
+        .refresh_token
+        .as_deref()
+        .filter(|token| !token.is_empty())?;
+    refresh_id_token(client, refresh_token, FIREBASE_TOKEN_URL)
+        .await
+        .ok()
 }
 
 fn analytics_endpoint() -> Option<String> {
@@ -283,8 +320,12 @@ fn should_skip_analytics(nori_home: &Path) -> bool {
     is_ci_env() && std::env::var_os(ANALYTICS_URL_ENV).is_none()
 }
 
+fn is_service_username(username: &str) -> bool {
+    username.to_ascii_lowercase().starts_with("nori-service:")
+}
+
 fn is_human_username(username: &str) -> bool {
-    username.contains('@') && !username.to_ascii_lowercase().starts_with("nori-service:")
+    username.contains('@') && !is_service_username(username)
 }
 
 fn fresh_id_token(auth: &AuthSection) -> Option<&str> {

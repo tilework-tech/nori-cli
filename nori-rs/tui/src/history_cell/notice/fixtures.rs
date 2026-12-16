@@ -51,7 +51,7 @@ impl NoticeSpecimen {
                         "update when you exit",
                         "Nori will update when you exit.",
                     ))
-                    .with_later("To update later, run npm install -g nori-ai-cli@latest")
+                    .with_later("To update later, run npm install -g @noriagentic/cli@latest")
             }
             Self::AdapterUpdate => Notice::new(
                 "Claude Code adapter",
@@ -75,7 +75,12 @@ impl NoticeSpecimen {
             )
             .expect("fixture has visible text"),
             Self::Invitation => crate::nori::launch_notices::star::star_invitation(false),
-            Self::Tip => crate::nori::launch_notices::tips::notice(&crate::nori::launch_notices::tips::TIPS[0]),
+            Self::Tip => crate::nori::launch_notices::tips::notice(
+                crate::nori::launch_notices::tips::TIPS
+                    .iter()
+                    .find(|tip| tip.id == "sessions")
+                    .expect("the sessions tip"),
+            ),
         }
     }
 }

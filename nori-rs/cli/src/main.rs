@@ -35,7 +35,7 @@ mod wsl_paths;
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]
 #[clap(
-    name = "nori-ai-cli",
+    name = "nori",
     author,
     version,
     // If a sub‑command is given, ignore requirements of the default args.
@@ -153,7 +153,7 @@ struct ExecCommand {
     acp: bool,
 
     /// Agent to run: claude-code, codex, gemini (Antigravity), grok-build, opencode, cursor, hermes, pi, or a configured agent.
-    #[arg(long)]
+    #[arg(long, short = 'a')]
     agent: Option<String>,
 
     /// Working directory for the execution.
@@ -705,10 +705,10 @@ async fn run_exec(
         },
     )
     .await?;
-    {
+    if let Some(output) = outcome.output {
         let mut stdout = std::io::stdout().lock();
-        stdout.write_all(outcome.output.as_bytes())?;
-        if !outcome.output.ends_with('\n') {
+        stdout.write_all(output.as_bytes())?;
+        if !output.ends_with('\n') {
             stdout.write_all(b"\n")?;
         }
         stdout.flush()?;
@@ -790,6 +790,16 @@ mod tests {
     use nori_harness::ConversationId;
     use nori_tui::TokenUsage;
     use pretty_assertions::assert_eq;
+
+    #[test]
+    fn version_uses_the_command_name() {
+        let version = MultitoolCli::try_parse_from(["nori", "--version"]).unwrap_err();
+        assert_eq!(version.kind(), clap::error::ErrorKind::DisplayVersion);
+        assert_eq!(
+            version.to_string(),
+            format!("nori {}\n", env!("CARGO_PKG_VERSION"))
+        );
+    }
 
     fn finalize_resume_from_args(args: &[&str]) -> TuiCli {
         let cli = MultitoolCli::try_parse_from(args).expect("parse");
@@ -1005,6 +1015,18 @@ mod tests {
             help.contains("completions"),
             "Help should show 'completions' subcommand, got: {help}"
         );
+    }
+
+    #[test]
+    fn exec_accepts_short_and_long_agent_flags() {
+        for flag in ["--agent", "-a"] {
+            let cli = MultitoolCli::try_parse_from(["nori", "exec", flag, "mock-model", "hello"])
+                .expect("parse exec agent");
+            let Some(Subcommand::Exec(cmd)) = cli.subcommand else {
+                panic!("expected exec subcommand");
+            };
+            assert_eq!(cmd.agent.as_deref(), Some("mock-model"));
+        }
     }
 
     /// "completions bash" should be parsed as the Completions subcommand, not a prompt

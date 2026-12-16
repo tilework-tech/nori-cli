@@ -119,7 +119,7 @@ pub(crate) fn log_inbound_app_event(event: &AppEvent) {
     }
 
     match event {
-        AppEvent::NewSession => {
+        AppEvent::NewSession | AppEvent::StartForInput => {
             let value = json!({
                 "ts": now_ts(),
                 "dir": "to_tui",

@@ -49,7 +49,7 @@ These options belong to the root command. Put them before the subcommand.
 |---|---|---|---|---|
 | `--config` | `-c` | `key=value` | none | Override one `config.toml` key. Repeatable. See [configuration.md](configuration.md#command-line-overrides). |
 | `--print` | `-p` | flag | off | Run `PROMPT` without the TUI, print the answer, and exit. Same as `nori exec`. |
-| `--version` | `-V` | flag | | Print `nori-ai-cli <version>` and exit. |
+| `--version` | `-V` | flag | | Print `nori <version>` and exit. |
 | `--help` | `-h` | flag | | Print help and exit. |
 
 ### TUI options
@@ -118,8 +118,10 @@ output is the command to resume it, on its own so a triple-click selects it:
 nori resume <conversation-id>
 ```
 
-When the TUI exits with a pending update, `nori` runs the update command, then
-prints "Update ran successfully! Please restart Nori."
+When you accept an update, `nori` runs the command shown in the prompt
+after the TUI exits. It installs the latest stable version of the same
+package with npm or Bun. If it cannot identify the package or manager,
+it directs you to the GitHub releases page for a manual update.
 
 ### `-p`, `--print`
 
@@ -146,7 +148,7 @@ nori exec --acp [OPTIONS]
 | `PROMPT` | | text | none | Prompt to send. See [Prompt sources](#prompt-sources). Conflicts with `--acp`. |
 | `--stdin` | | flag | off | Append piped stdin to `PROMPT`. Conflicts with `--acp`. |
 | `--acp` | | flag | off | Serve ACP on stdin and stdout instead of running one prompt. |
-| `--agent` | | slug | root `--agent`, then `agent` key | Agent for the session. |
+| `--agent` | `-a` | slug | root `--agent`, then `agent` key | Agent for the session. |
 | `--cwd` | `-C` | `DIR` | root `--cd`, then current directory | Working folder. Canonicalized when it exists. |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Approve every permission request. The root `--yolo` has the same effect. |
 | `-c` | | `key=value` | none | Config override, applied after the root `-c` values. |
@@ -415,7 +417,8 @@ documented in [agents.md](agents.md).
 | `NORI_CREDENTIALS_STORE` | `nori auth`, agent launch | `file` (default) or `keyring`. Any other value is an error. See [auth.md](auth.md). |
 | `NORI_ACP_COMMAND_<SLUG>` | agent launch | Adapter command for one agent. Beats `[acp_adapters]`. See [agents.md](agents.md). |
 | `NORI_SKILLSETS_COMMAND` | TUI skillset picker (skillsets v2) | Command line that launches the skillsets v2 CLI, split with shell rules. Default: `nori-skillsets` on `PATH`. Not used by `nori skillsets`. |
-| `NORI_MANAGED_BY_BUN`, `NORI_MANAGED_BY_NPM` | TUI, agent launch | Set by the npm wrapper. Select the update command, the recorded install source, and `bunx` or `npx` for adapters. |
+| `NORI_MANAGED_BY_BUN`, `NORI_MANAGED_BY_NPM` | TUI, agent launch | The launcher sets one flag to `1`. It selects the update manager, the recorded install source, and `bunx` or `npx` for adapters. |
+| `NORI_NPM_PACKAGE` | TUI | The launcher passes the installed package name. The updater accepts only `@noriagentic/cli` and `nori-ai-cli`. |
 | `NORI_NO_ANALYTICS` | TUI, `exec` | `1` turns off product analytics. See `nori-monorepo: docs/analytics.md`. |
 | `NORI_ANALYTICS_URL` | TUI, `exec` | Analytics endpoint. Also re-enables analytics when `CI` is set. |
 | `CI` | TUI, `exec` | Any value other than empty or `0` turns off analytics unless `NORI_ANALYTICS_URL` is set. |
@@ -435,9 +438,10 @@ tests.
 
 ### `$NORI_HOME/.env`
 
-At startup, before any thread starts, `nori` loads `$NORI_HOME/.env` into its
-environment. Names that start with `CODEX_` (any case) are skipped. A missing
-or unreadable file is ignored.
+Before starting any threads, `nori` loads `$NORI_HOME/.env` if it can read
+the file. It skips names that start with `CODEX_` (any case). It also skips
+`NORI_NPM_PACKAGE`, `NORI_MANAGED_BY_BUN`, and `NORI_MANAGED_BY_NPM` so the
+file cannot override the package or manager identified by the launcher.
 
 ## Exit codes
 

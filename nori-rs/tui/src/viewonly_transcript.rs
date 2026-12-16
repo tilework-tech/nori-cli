@@ -163,7 +163,18 @@ pub fn transcript_to_entries(transcript: &Transcript) -> Vec<ViewonlyEntry> {
     }
 
     flush_raw_message(&mut entries, &mut pending_raw_message);
-
+    entries.retain_mut(|entry| {
+        if let ViewonlyEntry::Assistant { content } = entry {
+            let visible = nori_protocol::visible_reply(content, false);
+            if visible.len() != content.len() {
+                if visible.is_empty() {
+                    return false;
+                }
+                content.truncate(visible.len());
+            }
+        }
+        true
+    });
     entries
 }
 

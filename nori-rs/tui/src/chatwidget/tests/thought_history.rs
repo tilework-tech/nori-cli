@@ -361,3 +361,83 @@ fn thought_block_snapshot() {
         .expect("draw");
     insta::assert_snapshot!(terminal.backend());
 }
+
+fn live_screen(chat: &ChatWidget) -> String {
+    let area = Rect::new(0, 0, 80, chat.desired_height(80).min(16));
+    let mut buffer = Buffer::empty(area);
+    chat.render(area, &mut buffer);
+    buffer
+        .content
+        .chunks(80)
+        .map(|row| {
+            row.iter()
+                .map(ratatui::buffer::Cell::symbol)
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn thought_stream_follows_the_setting_until_it_is_committed() {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    start_prompt(&mut chat);
+    send(&mut chat, vec![thought("Checking inputs.\n\nPartial")]);
+    let screen = live_screen(&chat);
+    assert_eq!(screen.matches("Checking inputs.").count(), 1, "{screen}");
+    assert!(screen.contains("│ Partial"), "{screen}");
+    let mut config = chat.config.clone();
+    config.thoughts_in_history = false;
+    chat.set_config(config.clone());
+    send(&mut chat, vec![thought(" results")]);
+    assert!(!live_screen(&chat).contains("Partial"));
+    config.thoughts_in_history = true;
+    chat.set_config(config);
+    let screen = live_screen(&chat);
+    assert_eq!(screen.matches("Checking inputs.").count(), 1, "{screen}");
+    let block = screen
+        .lines()
+        .filter(|line| line.starts_with('│'))
+        .collect::<Vec<_>>()
+        .join("\n");
+    insta::assert_snapshot!(block, @r"
+    │ Checking inputs.
+    │
+    │ Partial results
+    ");
+    assert!(thought_cells(&history_cells(&mut rx)).is_empty());
+    complete_prompt(&mut chat);
+    assert!(!live_screen(&chat).contains("Partial results"));
+    assert_eq!(
+        thought_cells(&history_cells(&mut rx)),
+        [format!("{block}\n")]
+    );
+}
+
+#[test]
+fn disabling_thoughts_before_completion_hides_the_whole_pending_block() {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    start_prompt(&mut chat);
+    send(&mut chat, vec![thought("First part")]);
+    let mut config = chat.config.clone();
+    config.thoughts_in_history = false;
+    chat.set_config(config);
+    send(&mut chat, vec![thought(" and last part."), answer("Done.")]);
+    complete_prompt(&mut chat);
+    assert!(thought_cells(&history_cells(&mut rx)).is_empty());
+}
+
+#[test]
+fn long_stream_keeps_the_newest_lines_and_the_prompt_visible() {
+    let (mut chat, _rx, _op_rx) = make_chatwidget_manual();
+    start_prompt(&mut chat);
+    send(
+        &mut chat,
+        vec![thought(&"Earlier.\n\n".repeat(30)), thought("Newest.")],
+    );
+    let screen = live_screen(&chat);
+    assert!(screen.contains("│ Newest."), "{screen}");
+    assert!(screen.contains("esc to interrupt"), "{screen}");
+}

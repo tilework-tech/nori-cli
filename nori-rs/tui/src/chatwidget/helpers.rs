@@ -255,6 +255,24 @@ impl ChatWidget {
         (Some(text).filter(|text| !text.is_empty()), image_paths)
     }
 
+    /// A failed launch must leave both the original prompt and any newer edit available.
+    pub(crate) fn reclaim_initial_input(&mut self) {
+        let (text, images) = self.take_initial_input();
+        if let Some(text) = text
+            && !self.bottom_pane.prepend_reclaimed_text(&text)
+        {
+            self.add_info_message(format!("Unsent prompt:\n{text}"), None);
+        }
+        for path in images {
+            match image::image_dimensions(&path) {
+                Ok((width, height)) => self.attach_image(path, width, height, "image"),
+                Err(err) => {
+                    self.add_error_message(format!("Could not restore {}: {err}", path.display()))
+                }
+            }
+        }
+    }
+
     /// A prompt submitted before any session existed waits for one.
     pub(crate) fn holds_initial_input(&self) -> bool {
         self.initial_user_message.is_some()
@@ -577,7 +595,24 @@ impl ChatWidget {
 
     /// Replace the runtime config snapshot after an in-TUI edit.
     pub(crate) fn set_config(&mut self, config: Config) {
+        self.set_thoughts_in_history(config.thoughts_in_history);
         self.config = config;
+    }
+
+    pub(crate) fn set_thoughts_in_history(&mut self, enabled: bool) {
+        if self.config.thoughts_in_history == enabled {
+            return;
+        }
+        self.config.thoughts_in_history = enabled;
+        if enabled {
+            self.set_status_header(crate::status_indicator_widget::pick_status_message(
+                self.config.custom_working_messages,
+                &self.config.custom_working_message_list,
+            ));
+        } else if let Some(header) = thought_status_header(&self.thought_status_text) {
+            self.set_status_header(header);
+        }
+        self.request_redraw();
     }
 
     /// Forward MCP auth statuses to the active bottom pane view.
@@ -608,6 +643,12 @@ impl ChatWidget {
         };
         let mut flex = FlexRenderable::new();
         flex.push(1, active_cell_renderable);
+        if self.config.thoughts_in_history && !self.pending_thought.is_empty() {
+            flex.push(
+                1,
+                RenderableItem::Borrowed(&self.pending_thought).inset(Insets::tlbr(1, 0, 0, 0)),
+            );
+        }
         // Pinned plan drawer: renders the latest plan state between the active
         // cell and the bottom pane. When no plan has been received yet, the
         // guard on `pinned_plan` being `Some` means the drawer contributes
@@ -663,32 +704,18 @@ impl ChatWidget {
             .unwrap_or_default()
     }
 
-    /// The session's name in the terminal title: the first non-blank line of
-    /// the title the agent gave it, else of the first prompt.
-    fn terminal_session_title(&self) -> Option<String> {
-        [
-            self.session_info_state.title(),
-            self.first_prompt_text.as_deref(),
-        ]
-        .into_iter()
-        .flatten()
-        .find_map(|title| title.lines().map(str::trim).find(|line| !line.is_empty()))
-        .map(str::to_string)
-    }
-
     /// Whether the terminal title spinner should animate right now.
     pub(crate) fn should_animate_terminal_title_spinner(&self) -> bool {
-        self.config.animations && self.terminal_title_has_active_progress()
-    }
-
-    /// Whether there is active progress that warrants showing the spinner.
-    fn terminal_title_has_active_progress(&self) -> bool {
-        self.bottom_pane.is_task_running()
+        self.config.animations && (self.bottom_pane.is_task_running() || self.proactive_turn_active)
     }
 
     /// Recompute and write the terminal title. Schedules the next animation
     /// frame if the spinner is active.
     pub(crate) fn refresh_terminal_title(&mut self) {
+        fn first_line(text: &str) -> Option<&str> {
+            text.lines().map(str::trim).find(|line| !line.is_empty())
+        }
+
         if !self.foreground {
             return;
         }
@@ -703,12 +730,12 @@ impl ChatWidget {
         };
 
         let project = self.project_name();
-        let session = self.terminal_session_title();
         let title = crate::terminal_title::compose_title(
             &crate::terminal_title::TitleParts {
                 agent: self.bottom_pane.agent_display_name(),
                 project: &project,
-                session: session.as_deref(),
+                session: self.session_info_state.title().and_then(first_line),
+                first_prompt: self.first_prompt_text.as_deref().and_then(first_line),
             },
             spinner_frame,
         );

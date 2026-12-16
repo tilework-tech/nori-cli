@@ -161,11 +161,28 @@ A parked session keeps receiving output. When a top-level parked session needs
 you or finishes, Nori sends a notification, `<title>: <message>`. Terminal and
 OS notifications are settings in `/settings`.
 
+## Agent thoughts
+
+When the agent sends thoughts, Nori shows them as they arrive and leaves the
+completed block expanded. During a turn, `/settings` opens just **Thoughts
+in History**. Turn it off to see only a summary in the working indicator.
+
+The setting takes effect immediately. Turn it back on midstream to see the
+whole block so far. Earlier output stays as printed. When you reopen a
+transcript, including with `/resume-viewonly`, Nori uses the current setting
+for any thoughts in the replay.
+
 ## Resume a session
 
 A resume reopens a conversation in a new session. Nori loads or resumes the
 agent's own session when the agent supports it. Otherwise it starts a new
 session with the transcript as context.
+
+On local startup (`nori` or `nori --agent <id>`), an agent can
+[request automatic replay](agents.md#request-history-replay-at-startup)
+for the current folder. Your first prompt waits for the session to open.
+If the load fails, Nori shows the error and returns the unsent text to the
+composer. Use `/new` to start fresh or `/resume` to choose a session.
 
 From the shell:
 
@@ -347,6 +364,20 @@ conversation on the Nori Sessions broker. Differences from plain `nori`:
 Handroll must be on `PATH`, or named by `NORI_HANDROLL_BIN`. Handroll's own
 contract lives in the Handroll repo.
 
+## Terminal tab title
+
+On launch and after `/new`, an untitled session shows its project folder in
+the tab, or the agent name if the folder has no name. Once a session has a
+title or a prompt, the tab reads `agent · project · session`. The agent and
+project labels take up to 12 and 16 terminal columns respectively.
+
+The session label uses the first nonblank line of the agent's title (up to
+60 columns). Until the agent supplies one, Nori previews the first nonblank
+line of your first prompt (up to 24 columns, including the ellipsis).
+
+The title follows the foreground session. With animations enabled, a spinner
+appears before the title during turns started by you or the agent.
+
 ## Terminal status
 
 Unless `[tui] program_status = false`, Nori tells the terminal what the
@@ -371,7 +402,7 @@ Nori does not probe for support.
   title instead. The title is made single-line and cut to 2048 bytes.
 - Only the foreground session reports. Switching sessions reports the new one
   at once. `/screen` does not change the report.
-- The tab title keeps naming the agent. Reports never set a title.
+- The `program_status` setting is independent of the [tab title](#terminal-tab-title).
 - `nori attach` reports the selected session the same way, in controller and
   watcher terminals.
 - Nori clears the report on exit, on a `nori cloud` detach, on detach from
@@ -387,7 +418,9 @@ A notice is an inset note above the prompt, marked by a dim `▎` rail. Nori
 offers two kinds, counted by interactive launch:
 
 - A short feature tip on every even launch that is not a multiple of ten
-  (2, 4, 6, 8, 12, 14, …), each tip once, in a fixed order.
+  (2, 4, 6, 8, 12, 14, …), each tip once, in a fixed order. The first tip,
+  how to set up skillsets with `npx nori-skillsets init`, is offered only
+  while neither `nori-skillsets` nor the legacy `nori-ai` is on `PATH`.
 - An invitation to star the public repository on every fifth launch, until
   you press Esc or Tab on it. Sending a prompt past it does not dismiss it for
   good. When the GitHub CLI (`gh`) is signed in, Tab puts a prompt in the
@@ -398,8 +431,10 @@ While a notice is shown:
 
 - Typing and sending work as usual. Sending a prompt moves the notice into the
   transcript above it.
-- On an empty prompt with no running turn or open menu, Tab runs the notice's
-  action and Esc dismisses it. In vim insert mode, Esc still leaves insert mode.
+- On an empty prompt with no running turn or open menu, Esc dismisses the
+  notice without adding it to the transcript. If the notice offers an action,
+  Tab runs it and adds the notice to the transcript. In vim insert mode, Esc
+  still leaves insert mode.
 - The notice stays on screen when you switch sessions.
 
 The launch count, the dismissal, and the tips already shown are kept in `notices.json` (see [storage.md](storage.md)) and
@@ -429,7 +464,7 @@ Columns:
 | `/model` | no | all | Pick the agent's model, or enter a custom one. Saves it in `[default_models]`. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/config` | no | all | Change the agent's own ACP session options. Only model choices are saved. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/approvals` | no | all | Choose what Nori can do without approval, for this session. See [permissions.md](permissions.md). |
-| `/settings` | no | all | Open the Nori settings, including hotkeys and footer segments. |
+| `/settings` | yes | all | During a turn, toggle [Thoughts in History](#agent-thoughts). When idle, open all Nori settings, including hotkeys and footer segments. |
 | `/vim` | no | all | Choose Vim mode and what Enter does. |
 | `/screen` | yes | all | Switch between the inline and the full-screen view. |
 | `/goal [text\|pause\|resume\|clear\|edit]` | yes | all | Show, set, replace, pause, resume, clear, or edit the session goal. See [turns.md](turns.md). |

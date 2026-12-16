@@ -292,6 +292,14 @@ impl ChatWidget {
         &mut self,
         focus: Option<crate::nori::config_picker::SettingsItem>,
     ) {
+        if self.bottom_pane.is_task_running() {
+            self.bottom_pane
+                .show_selection_view(crate::nori::config_picker::active_turn_settings(
+                    self.config.thoughts_in_history,
+                    self.app_event_tx.clone(),
+                ));
+            return;
+        }
         let mut config = self.config.clone();
         if let Some(overridden) = self.loop_count_override {
             config.loop_count = overridden;

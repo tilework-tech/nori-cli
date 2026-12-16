@@ -67,6 +67,8 @@ impl ChatWidget {
         common.deferred_spawn = true;
         let analytics = common.analytics.clone();
         let mut widget = Self::new_inner(common);
+        // Activation events arrive while the previous session is still visible.
+        widget.set_foreground(false);
         widget.harness_handle = match (analytics, handle) {
             (Some(reporter), Some(handle)) => Some(reporter.attach(handle)),
             (_, handle) => handle,
@@ -196,9 +198,8 @@ impl ChatWidget {
             client_event_normalizer: Default::default(),
             replay_source: None,
             replay_message: None,
-            reasoning_buffer: String::new(),
+            pending_thought: Default::default(),
             thought_status_text: String::new(),
-            full_reasoning_buffer: String::new(),
             current_status_header: crate::status_indicator_widget::pick_status_message(
                 config.custom_working_messages,
                 &config.custom_working_message_list,
@@ -392,9 +393,8 @@ impl ChatWidget {
             client_event_normalizer: Default::default(),
             replay_source: None,
             replay_message: None,
-            reasoning_buffer: String::new(),
+            pending_thought: Default::default(),
             thought_status_text: String::new(),
-            full_reasoning_buffer: String::new(),
             current_status_header: crate::status_indicator_widget::pick_status_message(
                 config.custom_working_messages,
                 &config.custom_working_message_list,

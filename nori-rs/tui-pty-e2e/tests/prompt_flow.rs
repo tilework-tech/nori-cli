@@ -76,3 +76,17 @@ fn test_multiline_input() {
         .join("\n");
     assert_snapshot!("multiline_input", composer);
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn quiet_reply_keeps_the_answer_and_hides_the_streamed_marker() {
+    let config = SessionConfig::new()
+        .with_mock_response_streamed("Visible answer.\n<no-response emoji=\"wave\"/>\n", 2);
+    let mut session = TuiSession::spawn_with_config(18, 80, config).expect("Failed to spawn");
+    session.wait_until_ready().unwrap();
+    session.submit_input("Hello").unwrap();
+    session.wait_for_text("Visible answer.", TIMEOUT).unwrap();
+    session.wait_for_text("⎇", TIMEOUT).unwrap();
+    let screen = session.settled_screen();
+    assert!(!screen.contains("no-response"), "{screen}");
+}

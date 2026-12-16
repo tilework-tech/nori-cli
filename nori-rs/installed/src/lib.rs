@@ -153,8 +153,12 @@ pub fn track_launch_sync(nori_home: &Path) -> anyhow::Result<LaunchEvent> {
     Ok(events.last().cloned().unwrap_or(LaunchEvent::SessionStart))
 }
 
+/// An RFC 9562 UUID (versions 1-8), the only shape the analytics ingress
+/// accepts as a `client_id`. Older installs stored raw hash bytes.
 fn is_valid_uuid(value: &str) -> bool {
-    Uuid::parse_str(value).is_ok()
+    Uuid::parse_str(value).is_ok_and(|uuid| {
+        uuid.get_variant() == uuid::Variant::RFC4122 && (1..=8).contains(&uuid.get_version_num())
+    })
 }
 
 fn should_rotate_client_id(value: &str) -> bool {
@@ -170,24 +174,45 @@ fn is_resurrected(state: &InstallState, now: chrono::DateTime<Utc>) -> bool {
     diff > Duration::days(30)
 }
 
+/// Read the install state, writing a fresh one (with a new anonymous
+/// `client_id`) when none exists yet or its id is not a UUID. `nori exec`
+/// never runs launch tracking, so its first session lands here.
+pub(crate) fn ensure_install_state(nori_home: &Path) -> Option<InstallState> {
+    match read_install_state(nori_home) {
+        Some(state) if !should_rotate_client_id(&state.client_id) => Some(state),
+        existing => {
+            let mut state = existing.unwrap_or_else(new_install_state);
+            state.client_id = generate_client_id();
+            write_install_state_blocking(nori_home, &state).ok()?;
+            Some(state)
+        }
+    }
+}
+
+fn new_install_state() -> InstallState {
+    InstallState::new_first_install(
+        generate_client_id(),
+        CLI_VERSION.to_string(),
+        detect_install_source(),
+        Utc::now(),
+    )
+}
+
 /// Turn product analytics off (or back on) durably, creating the install
 /// state if launch tracking has not written it yet.
 pub fn set_opt_out(nori_home: &Path, opt_out: bool) -> anyhow::Result<()> {
-    let mut state = read_install_state(nori_home).unwrap_or_else(|| {
-        InstallState::new_first_install(
-            generate_client_id(),
-            CLI_VERSION.to_string(),
-            detect_install_source(),
-            Utc::now(),
-        )
-    });
+    let mut state = read_install_state(nori_home).unwrap_or_else(new_install_state);
     state.opt_out = opt_out;
+    write_install_state_blocking(nori_home, &state)
+}
+
+fn write_install_state_blocking(nori_home: &Path, state: &InstallState) -> anyhow::Result<()> {
     let path = state::install_state_path(nori_home);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, format!("{}\n", serde_json::to_string_pretty(&state)?))?;
+    std::fs::write(&tmp, format!("{}\n", serde_json::to_string_pretty(state)?))?;
     std::fs::rename(&tmp, &path)?;
     Ok(())
 }
