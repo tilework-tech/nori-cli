@@ -1,0 +1,14 @@
+agent = "sample"
+check_for_update_on_startup = false
+
+[[agents]]
+name = "Sample"
+slug = "sample"
+
+[agents.distribution.local]
+command = "python3"
+args = ["-I", "$REC/agent/sample_agent.py"]
+env = { SAMPLE_GO_FILE = "$REC/go" }
+
+[projects."$REC/home/nori-cli"]
+trust_level = "trusted"
