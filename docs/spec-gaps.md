@@ -289,16 +289,6 @@ question in the item.
 
 ## Release
 
-### G20. Snapshot tag and binaries from one commit (S)
-
-- **Rule:** a tag and every asset of its release come from the same commit.
-  (`docs/release-artifacts.md`.)
-- **Today:** each job in `.github/workflows/nori-release.yml` checks out
-  `main` again, and `create-next-tag` tags whatever `main` points to when it
-  runs.
-- **Done when:** the first job records the SHA and every later job and the tag
-  use it.
-
 ### G21. Release archives keep the execute bit (S)
 
 - **Rule:** `nori/nori` in each archive is executable. (`docs/release-artifacts.md`.)
@@ -316,16 +306,6 @@ question in the item.
 - **Done when:** a tag ruleset blocks deleting and moving release tags, and
   releases are immutable. This is a GitHub settings change: a repo admin must
   apply it.
-
-### G23. npm dist-tags match the channels (S)
-
-- **Rule:** `@next` carries snapshots; `latest` carries stable releases.
-  (`docs/release-artifacts.md`.)
-- **Today:** any version with a `-` suffix, alphas included, goes to `next`; a
-  stable release also moves `next` to itself in a step that may fail and uses
-  `NPM_TOKEN` instead of OIDC (`.github/workflows/nori-release.yml`).
-- **Done when:** the owner's intended mapping for alphas is applied (confirm
-  first), and every publish step uses OIDC.
 
 ### G24. npm package lists only shipped platforms (S)
 
