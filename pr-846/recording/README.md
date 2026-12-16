@@ -11,9 +11,12 @@ Records the published CLI with a scripted local ACP agent, then renders a GIF.
    trusts the folder. `run-nori.sh` starts `nori` there with a clean env.
 3. `./record.sh` (tmux 80x22, asciinema inside). It resets `notices.json`
    so no tip shows. Tab queues the follow-up.
-4. `FPS=20 HOLD_LAST=0.6 ./render.sh out/raw.cast out/agg.gif <cut> 0.1`:
+4. `FPS=20 HOLD_LAST=5 ./render.sh raw.cast out/agg.gif 20 0.1`:
    strips OSC (agg drops output after ESC-\ terminated OSC), merges
-   synchronized-output blocks, renders.
+   synchronized-output blocks, renders. `raw.cast` is the take in the PR;
+   the cut (20 s) drops the exit after the last answer. `HOLD_LAST` is how
+   long the final answer stays up before the loop restarts.
 5. `palette.py` re-encodes with one exact global palette; `verify.py` checks
    every frame's composer fill and right edge; `gifcheck.py` reports tables
-   and loop.
+   and loop; `endhold.py GIF [BASE]` fails unless the last frame shows for
+   at least 5 s (and, with BASE, earlier frames match it).
