@@ -70,7 +70,8 @@ pub(super) fn latest_split(
     })?;
 
     let mut before = Vec::new();
-    markdown::append_markdown_with_cwd(&source[..offset], width, cwd, &mut before);
+    let before_source = super::settled::render_source(&source[..offset], inside_paragraph);
+    markdown::append_markdown_with_cwd(&before_source, width, cwd, &mut before);
     let mut after = Vec::new();
     markdown::append_markdown_with_cwd(&source[offset..], width, cwd, &mut after);
     if before.is_empty() || after.is_empty() {

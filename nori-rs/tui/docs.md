@@ -266,9 +266,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   (`markdown_stream/settled.rs`). The last 8 lines of the trailing
   paragraph, tight list item or quote wait (a later line could close an
   emphasis, code span or link they open, or underline them into a setext
-  heading), and so does a line ending in a backslash, until a blank line or
-  a new block closes it. Earlier lines of a longer paragraph settle as they
-  arrive, whatever they hold, so streaming stays incremental and linear.
+  heading), until a blank line or a new block closes it. Earlier lines of a
+  longer paragraph settle as they arrive, whatever they hold, so streaming
+  stays incremental and linear. An emphasis, code span or link whose closer
+  has already arrived settles whole, from the line it opens on. A line
+  ending in a hard-break backslash settles once the next line continues the
+  paragraph, and is rendered without the backslash, as in the final render.
   Waiting lines show below the history (`StreamController::preview`, at
   most the newest 10 rows) once every settled line is out. A cell from
   outside the answer (a hook's output, a warning) first drains the settled

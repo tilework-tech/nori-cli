@@ -34,9 +34,11 @@ impl WholeBufferCollector {
         };
         let source = &self.buffer[..=last_newline_idx];
         let source = &source[..committable_prefix_len(source)];
-        let source = &source[..super::settled::settled_prefix_len(source)];
+        let settled = super::settled::settled_prefix(source);
+        let source =
+            super::settled::render_source(&source[..settled.len], settled.ends_in_hard_break);
         let mut rendered = Vec::new();
-        markdown::append_markdown(source, self.width, &mut rendered);
+        markdown::append_markdown(&source, self.width, &mut rendered);
         let mut complete_line_count = rendered.len();
         if complete_line_count > 0
             && crate::render::line_utils::is_blank_line_spaces_only(
@@ -425,18 +427,24 @@ fn streaming_cost_grows_linearly_with_message_length() {
 }
 
 /// A paragraph whose first line holds something that could open an inline
-/// construct (an intraword `_`, arithmetic `*`, an emphasis never closed)
-/// streams at the same linear cost as plain text.
+/// construct (an intraword `_`, arithmetic `*`, an emphasis never closed), or
+/// whose every line ends in a hard break, streams at the same linear cost as
+/// plain text.
 #[test]
 fn streaming_cost_stays_linear_when_a_long_paragraph_opens_with_a_marker() {
     for first_line in [
         "the pallet_count field\n",
         "a total of 4*6 boxes\n",
         "an *unclosed emphasis\n",
+        "a hard break\\\n",
     ] {
+        let hard_breaks = first_line.ends_with("\\\n");
         let lines = |count: i64| {
             std::iter::once(first_line.to_string())
-                .chain((1..count).map(|index| format!("synthetic reply {index}\n")))
+                .chain((1..count).map(|index| {
+                    let end = if hard_breaks { "\\" } else { "" };
+                    format!("synthetic reply {index}{end}\n")
+                }))
                 .collect::<Vec<_>>()
         };
         let (single_lines, double_lines) = (lines(4_000), lines(8_000));

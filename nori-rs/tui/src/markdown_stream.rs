@@ -142,8 +142,10 @@ impl MarkdownStreamCollector {
         self.revalidate_checkpoint(&source);
         let tail = &source[self.checkpoint.offset..=last_newline_idx];
         let full_tail = &tail[..committable_prefix_len(tail)];
-        let tail = &full_tail[..settled::settled_prefix_len(full_tail)];
-        let (first_index, rendered) = self.render_after_checkpoint(tail);
+        let settled = settled::settled_prefix(full_tail);
+        let tail = &full_tail[..settled.len];
+        let render_tail = settled::render_source(tail, settled.ends_in_hard_break);
+        let (first_index, rendered) = self.render_after_checkpoint(&render_tail);
         let mut complete_line_count = first_index + rendered.len();
         if rendered
             .last()
@@ -172,7 +174,7 @@ impl MarkdownStreamCollector {
         let joint_len = usize::from(self.checkpoint.blank_after && !rendered.is_empty());
         if self.incremental
             && let Some(split) = split::latest_split(
-                tail,
+                &render_tail,
                 &rendered[joint_len..],
                 self.width,
                 self.cwd.as_deref(),

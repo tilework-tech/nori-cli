@@ -183,6 +183,73 @@ fn a_long_paragraph_with_an_unclosed_marker_still_streams_before_it_ends() {
     }
 }
 
+/// A long paragraph whose short emphasis and code span each close on the
+/// next line, so the held window slides past their first line while their
+/// closer has already arrived.
+const SHORT_SPANS_IN_A_LONG_PARAGRAPH: &str = "Restock plan for the synthetic depot
+row two of the restock plan text
+row three starts *a brief highlight that
+ends on row four* just after it and
+row five starts `a quick code note that
+ends on row six` right after that
+row seven of the restock plan text
+row eight of the restock plan text
+row nine of the restock plan text
+row ten of the restock plan text
+row eleven of the restock plan text
+row twelve of the restock plan text
+row thirteen of the restock plan text
+row fourteen closes the restock plan.
+";
+
+#[test]
+fn a_short_span_crossing_the_held_window_streams_like_the_final_render() {
+    let lines: Vec<&str> = SHORT_SPANS_IN_A_LONG_PARAGRAPH
+        .split_inclusive('\n')
+        .collect();
+    for width in [None, Some(24), Some(40)] {
+        assert_streams_like_final(&lines, width);
+        for seed in 0..10 {
+            assert_streams_like_final(&chunks_for(SHORT_SPANS_IN_A_LONG_PARAGRAPH, seed), width);
+        }
+    }
+}
+
+fn hard_break_rows(count: usize) -> String {
+    (0..count)
+        .map(|n| format!("pallet {n:03} checked in\\\n"))
+        .chain(std::iter::once("all pallets counted.\n".to_string()))
+        .collect()
+}
+
+#[test]
+fn a_long_run_of_hard_breaks_streams_like_the_final_render() {
+    let source = hard_break_rows(30);
+    let lines: Vec<&str> = source.split_inclusive('\n').collect();
+    for width in [None, Some(16), Some(40)] {
+        assert_streams_like_final(&lines, width);
+        for seed in 0..10 {
+            assert_streams_like_final(&chunks_for(&source, seed), width);
+        }
+    }
+}
+
+#[test]
+fn a_long_run_of_hard_breaks_reaches_history_while_it_streams() {
+    let source = hard_break_rows(40);
+    let mut collector = MarkdownStreamCollector::new(Some(40));
+    let mut committed = Vec::new();
+    for line in source.split_inclusive('\n').take(40) {
+        collector.push_delta(line);
+        committed.extend(collector.commit_complete_lines());
+    }
+    assert!(
+        plain(&committed).contains(&"pallet 000 checked in".to_string()),
+        "early hard-break lines are committed, without their backslash, while the run streams: {:?}",
+        plain(&committed)
+    );
+}
+
 /// Streamed lines are never rewritten, so text that uses a reference before
 /// its definition arrives stays literal in the scrollback, and at a narrow
 /// width, where the resolved link takes more rows, a later line is committed
