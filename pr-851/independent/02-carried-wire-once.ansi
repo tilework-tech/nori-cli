@@ -1,0 +1,21 @@
+[1;32mWire (ElizACP stdin): record sent once with prompt #1; none in #2; no reasoning or tool output[0m
+
+--- session/prompt #1 ---
+[Nori fork record]
+(header: reconstructed, no reasoning/tool output/approvals, permissions start fresh)
+
+[Turn 1]
+User: First synthetic question about the orchid parser
+  (earlier tool call, completed: Run the test suite)
+Agent: Orchid answer: the parser keeps tokens
+[End of the fork record. The user's next message follows.]
+
+
+
+
+Child synthetic message one
+
+--- session/prompt #2 ---
+Child synthetic message two
+
+grep PRIVATE-THOUGHT: 0 | grep 'test result': 0

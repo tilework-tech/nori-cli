@@ -1,0 +1,14 @@
+[1;32mFINDING: native child transcript keeps seeded history AND session/load replay; later carried record glues them[0m
+
+
+
+[Turn 1]
+User: Native synthetic question one
+Agent: Native parent answerreplay chunk 0replay chunk 1
+
+[Turn 2]
+User: Native child question
+Agent: Native child answer
+[End of the fork record. The user's next message follows.]
+
+

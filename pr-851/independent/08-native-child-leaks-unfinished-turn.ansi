@@ -1,0 +1,18 @@
+[1;32mFINDING: native child of a busy parent -> carried grandchild record (Turn 2 was unfinished in the parent)[0m
+
+
+
+[Turn 1]
+User: Finished synthetic question about kites
+Agent: Kite answer streams slowly herePermission granted with option: allow
+
+[Turn 2]
+User: Unfinished synthetic question about balloons
+Agent: Kite answer streams slowly here
+
+[Turn 3]
+User: Native child while parent busy
+Agent: Native active child answer
+[End of the fork record. The user's next message follows.]
+
+
