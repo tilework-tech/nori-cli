@@ -121,7 +121,7 @@ impl StreamController {
 }
 
 /// Rows of held lines shown at most; a longer held paragraph shows its end.
-const MAX_PREVIEW_ROWS: u16 = 6;
+const MAX_PREVIEW_ROWS: u16 = 10;
 
 struct HeldPreview(Box<dyn HistoryCell>);
 
@@ -285,28 +285,28 @@ mod tests {
     }
 
     #[test]
-    fn each_tick_shows_the_next_finished_line_and_finalize_shows_the_rest_once() {
+    fn each_tick_shows_the_next_settled_line_and_finalize_shows_the_rest_once() {
         let mut controller = StreamController::new(None);
-        controller.push("first synthetic line\nsecond synthetic line\n");
-        controller.push("third synthetic ");
+        controller.push("first synthetic line\n\nsecond synthetic line\n\nthird synthetic ");
         assert_eq!(
             plain(controller.on_commit_tick().0),
             vec!["first synthetic line"]
         );
-        controller.push("line\nfourth");
+        controller.push("line\n\nfourth");
+        let mut shown = Vec::new();
+        loop {
+            let (cell, idle) = controller.on_commit_tick();
+            shown.extend(plain(cell));
+            if idle {
+                break;
+            }
+        }
         assert_eq!(
-            plain(controller.on_commit_tick().0),
-            vec!["second synthetic line"]
+            shown,
+            vec!["", "second synthetic line", "", "third synthetic line"],
+            "one settled line per tick; the unfinished line waits for its newline"
         );
-        let (idle_cell, idle) = controller.on_commit_tick();
-        assert!(
-            idle_cell.is_none() && idle,
-            "the paragraph's last line waits: an underline could still follow it"
-        );
-        assert_eq!(
-            plain(controller.finalize().0),
-            vec!["third synthetic line", "fourth"]
-        );
+        assert_eq!(plain(controller.finalize().0), vec!["", "fourth"]);
     }
 
     #[test]

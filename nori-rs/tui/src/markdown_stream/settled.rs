@@ -4,18 +4,20 @@
 //! While a paragraph is the last block, its next line may continue it
 //! (closing an emphasis, a code span or a link opened on an earlier line, or
 //! turning a trailing backslash into a hard break) or underline it into a
-//! setext heading. So its last line waits, and so does everything from the
+//! setext heading. So its last lines wait, and so does everything from the
 //! first line holding a character that could open an inline construct or
 //! ending in a backslash. The same holds for the text of the last tight list
 //! item and the last paragraph in a quote. Once a blank line or a new block
 //! follows, the paragraph is closed and everything before it is final.
 //!
-//! An underline after a paragraph of several plain lines still turns the
-//! earlier, already committed lines into a heading; those lines stay as they
-//! were committed until the message is reflowed.
+//! The last [`SETEXT_LINES`] lines of an open paragraph wait, so an underline
+//! can still make them a heading. A paragraph longer than that keeps
+//! streaming: its earlier plain lines settle, and an underline after it would
+//! leave them plain until the message is reflowed.
 //!
-//! Link reference definitions can still change text anywhere; the collector
-//! re-renders from the start once one may appear.
+//! A link reference definition can change text anywhere before it. Lines
+//! already committed are not rewritten, so a `[label]` used before its
+//! definition arrives stays literal until the message is reflowed.
 
 use pulldown_cmark::Event;
 use pulldown_cmark::Options;
@@ -96,18 +98,21 @@ fn open_paragraph_cut(source: &str) -> usize {
     };
     // Earlier lines of the open paragraph are settled when nothing before
     // them could be closed later: no inline opener and no trailing backslash.
-    // The last line always waits, since an underline could follow it.
+    // The last SETEXT_LINES lines always wait, since an underline could turn
+    // them, with the rest of the paragraph, into a heading.
     let paragraph_start = source[..content_start]
         .rfind('\n')
         .map_or(0, |newline| newline + 1);
+    let paragraph_lines = source[paragraph_start..].split_inclusive('\n').count();
+    let settled_lines = paragraph_lines.saturating_sub(SETEXT_LINES);
     let mut cut = paragraph_start;
     let mut text_start = content_start;
-    for line in source[paragraph_start..].split_inclusive('\n') {
+    for line in source[paragraph_start..]
+        .split_inclusive('\n')
+        .take(settled_lines)
+    {
         let line_start = cut;
         let line_end = line_start + line.len();
-        if line_end >= source.len() {
-            break;
-        }
         let text = source[text_start.max(line_start)..line_end].trim_end_matches('\n');
         if text.contains(INLINE_OPENERS) || text.ends_with('\\') {
             break;
@@ -117,6 +122,11 @@ fn open_paragraph_cut(source: &str) -> usize {
     }
     cut
 }
+
+/// Lines at the end of an open paragraph that wait for a possible setext
+/// underline. A heading written over more lines than this streams as plain
+/// lines; it is shown as a heading once the reply is reflowed.
+pub(super) const SETEXT_LINES: usize = 8;
 
 /// Characters that can open an inline construct a later line could close.
 /// A trailing backslash (a hard break) is checked on its own.
@@ -142,7 +152,11 @@ mod tests {
     fn only_the_last_tight_list_item_waits() {
         assert_eq!(settled("- one\n- two\n"), "- one\n");
         assert_eq!(settled("- a\n  - b\n"), "- a\n");
-        assert_eq!(settled("* one\n  two\n"), "* one\n");
+        assert_eq!(
+            settled("* one\n  two\n"),
+            "",
+            "the item's lines could be underlined"
+        );
     }
 
     #[test]
@@ -154,8 +168,10 @@ mod tests {
 
     #[test]
     fn plain_lines_of_a_long_paragraph_settle_before_its_last_line() {
-        assert_eq!(settled("one\ntwo\nthree\n"), "one\ntwo\n");
-        assert_eq!(settled("one\ntwo *x\nthree\n"), "one\n");
+        let plain: String = (1..=12).map(|n| format!("line {n}\n")).collect();
+        let settled_part: String = (1..=4).map(|n| format!("line {n}\n")).collect();
+        assert_eq!(settled(&plain), settled_part);
+        assert_eq!(settled("one\ntwo\nthree\n"), "");
         assert_eq!(settled("one\\\ntwo\n"), "");
     }
 

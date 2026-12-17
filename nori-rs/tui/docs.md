@@ -263,15 +263,19 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   partial line waits for its newline), and a replay burst that finishes a
   reply between ticks renders it once instead of once per chunk.
 - Streamed lines reach history only once later text cannot change them
-  (`markdown_stream/settled.rs`). The last line of the trailing paragraph,
-  tight list item or quote waits, and so does the paragraph from its first
-  line with a possible inline opener (`*`, `` ` ``, `[`, …) or a trailing
-  backslash, until a blank line or a new block closes it. Waiting lines show
-  below the history (`StreamController::preview`, at most the newest 6 rows)
-  once every settled line is out. A cell from outside the answer (a hook's output, a warning) first
-  drains the settled lines, so it lands between paragraphs. An underline
-  after a paragraph of several plain lines, and link reference definitions,
-  can still change lines already in history until the reply is reflowed.
+  (`markdown_stream/settled.rs`). The last 8 lines of the trailing
+  paragraph, tight list item or quote wait (a setext underline could still
+  make them a heading), and so does the paragraph from its first line with a
+  possible inline opener (`*`, `` ` ``, `[`, …) or a trailing backslash,
+  until a blank line or a new block closes it. Earlier plain lines of a
+  longer paragraph settle as they arrive, so streaming stays incremental and
+  linear. Waiting lines show below the history (`StreamController::preview`,
+  at most the newest 10 rows) once every settled line is out. A cell from
+  outside the answer (a hook's output, a warning) first drains the settled
+  lines, so it lands between paragraphs. Lines in history are never
+  rewritten, so two cases still differ from the final render until the
+  reply is reflowed: an underline after a paragraph of more than 8 plain
+  lines, and a `[label]` used before its `[label]: url` definition arrives.
 - `transcript_reflow::agent_message_consolidation` replaces a reply's cells
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so

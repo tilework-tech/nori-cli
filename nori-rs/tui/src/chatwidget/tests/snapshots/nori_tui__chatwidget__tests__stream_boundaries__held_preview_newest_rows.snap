@@ -2,6 +2,10 @@
 source: tui/src/chatwidget/tests/stream_boundaries.rs
 expression: preview
 ---
+  pending row 03 *still open
+  pending row 04 *still open
+  pending row 05 *still open
+  pending row 06 *still open
   pending row 07 *still open
   pending row 08 *still open
   pending row 09 *still open

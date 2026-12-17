@@ -130,3 +130,49 @@ fn any_chunking_at_any_width_streams_like_the_final_render() {
         }
     }
 }
+
+#[test]
+fn a_setext_heading_over_several_lines_streams_as_one_heading() {
+    assert_streams_like_final(
+        &["First line\n", "second line\n", "third line\n", "---\n"],
+        None,
+    );
+    assert_streams_like_final(
+        &[
+            "Alpha plain\nbeta plain\n",
+            "gamma plain\ndelta plain\n",
+            "===\n\nafter\n",
+        ],
+        Some(24),
+    );
+}
+
+#[test]
+fn a_long_plain_paragraph_still_streams_before_it_ends() {
+    let mut collector = MarkdownStreamCollector::new(None);
+    let mut committed = Vec::new();
+    for n in 0..40 {
+        collector.push_delta(&format!("plain line {n:02}\n"));
+        committed.extend(collector.commit_complete_lines());
+    }
+    assert!(
+        plain(&committed).contains(&"plain line 00".to_string()),
+        "early lines of a long paragraph are committed while it streams"
+    );
+}
+
+/// Streamed lines are never rewritten, so text that uses a reference before
+/// its definition arrives stays literal in the scrollback; parity would mean
+/// holding every paragraph with a `[label]` until the reply ends.
+#[test]
+#[ignore = "late reference definitions: trade-off awaiting a product decision"]
+fn a_reference_defined_after_its_use_streams_like_the_final_render() {
+    assert_streams_like_final(
+        &[
+            "See [the guide] for setup.\n\n",
+            "More text.\n\n",
+            "[the guide]: https://example.test/guide\n",
+        ],
+        None,
+    );
+}
