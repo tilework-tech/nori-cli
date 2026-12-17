@@ -206,7 +206,9 @@ All [TUI options](#tui-options) are accepted, but the agent is always
 - The binary is `$NORI_HANDROLL_BIN` when set, else the first executable
   `nori-handroll` on `PATH`. A missing binary fails before the TUI starts.
 - `[cloud] broker_url` is passed to the child as `NORI_BROKER_URL`.
-- The TUI opens the session list first, and does not create a worktree.
+- By default, the TUI opens the cloud session picker at startup. Both this picker
+  and the in-session `/resume` picker show sessions the broker makes available
+  to you, regardless of your local folder. Cloud mode does not create a worktree.
 
 ## `nori host`
 

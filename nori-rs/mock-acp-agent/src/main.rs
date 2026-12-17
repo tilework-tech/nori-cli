@@ -2196,8 +2196,9 @@ fn mock_agent() -> impl ConnectTo<Client> {
                         .respond_with_error(acp::Error::new(-32010, "broker unreachable"));
                 }
                 eprintln!("Mock agent: session/list");
-                let cwd = arguments
-                    .cwd
+                let catalog_cwd = std::env::var_os("MOCK_AGENT_CATALOG_CWD").map(PathBuf::from);
+                let cwd = catalog_cwd.clone()
+                    .or_else(|| arguments.cwd.clone())
                     .unwrap_or_else(|| PathBuf::from("/mock/session/cwd"));
                 let first_cwd = std::env::var_os("MOCK_AGENT_FIRST_SESSION_CWD")
                     .map(PathBuf::from).unwrap_or_else(|| cwd.clone());
@@ -2217,7 +2218,12 @@ fn mock_agent() -> impl ConnectTo<Client> {
                 if std::env::var("MOCK_AGENT_MARK_SECOND_SESSION").is_ok() {
                     second.meta.clone_from(&first.meta);
                 }
-                let sessions = vec![first, second];
+                let mut sessions = vec![first, second];
+                if catalog_cwd.is_some()
+                    && let Some(filter) = arguments.cwd
+                {
+                    sessions.retain(|session| session.cwd == filter);
+                }
                 responder.respond(acp::ListSessionsResponse::new(sessions))
             },
             agent_client_protocol::on_receive_request!(),
