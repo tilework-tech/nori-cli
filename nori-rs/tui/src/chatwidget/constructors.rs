@@ -290,14 +290,29 @@ impl ChatWidget {
         title: Option<String>,
         transcript: Option<nori_harness::transcript::Transcript>,
     ) -> Self {
-        Self::new_resumed_acp_inner(common, acp_session_id, title, transcript)
+        Self::new_resumed_acp_inner(
+            common,
+            acp_session_id,
+            title,
+            ResumeLaunch::Transcript(transcript),
+        )
+    }
+
+    /// Activate `agent` with an explicit session directive, such as a fork
+    /// of a saved conversation.
+    pub(crate) fn new_with_prepared_start(
+        common: ChatWidgetInit,
+        agent: nori_harness::runtime::PreparedAgent,
+        start: nori_harness::runtime::SessionStart,
+    ) -> Self {
+        Self::new_resumed_acp_inner(common, None, None, ResumeLaunch::Start { agent, start })
     }
 
     fn new_resumed_acp_inner(
         common: ChatWidgetInit,
         acp_session_id: Option<String>,
         title: Option<String>,
-        transcript: Option<nori_harness::transcript::Transcript>,
+        launch: ResumeLaunch,
     ) -> Self {
         let ChatWidgetInit {
             config,
@@ -325,20 +340,31 @@ impl ChatWidget {
         .to_string();
         let session_generation = next_session_generation();
         let app_event_tx = app_event_tx.for_session(session_generation);
-        let spawn_result = if let Some(agent) = prepared_agent {
-            super::agent::launch_prepared_agent(
+        let spawn_result = match (launch, prepared_agent) {
+            (ResumeLaunch::Start { agent, start }, _) => super::agent::launch_prepared_agent(
                 session_manager.as_ref(),
                 agent,
-                nori_harness::runtime::SessionStart::Resume(nori_harness::runtime::SessionResume {
-                    acp_session_id: acp_session_id.clone(),
-                    transcript,
-                }),
+                start,
                 app_event_tx.clone(),
                 session_generation,
                 analytics,
-            )
-        } else {
-            spawn_acp_agent_resume(
+            ),
+            (ResumeLaunch::Transcript(transcript), Some(agent)) => {
+                super::agent::launch_prepared_agent(
+                    session_manager.as_ref(),
+                    agent,
+                    nori_harness::runtime::SessionStart::Resume(
+                        nori_harness::runtime::SessionResume {
+                            acp_session_id: acp_session_id.clone(),
+                            transcript,
+                        },
+                    ),
+                    app_event_tx.clone(),
+                    session_generation,
+                    analytics,
+                )
+            }
+            (ResumeLaunch::Transcript(transcript), None) => spawn_acp_agent_resume(
                 session_manager.as_ref(),
                 config.clone(),
                 acp_session_id.clone(),
@@ -346,7 +372,7 @@ impl ChatWidget {
                 app_event_tx.clone(),
                 session_generation,
                 analytics,
-            )
+            ),
         };
 
         let first_prompt_text = initial_prompt.clone();
@@ -479,4 +505,19 @@ impl ChatWidget {
     pub(crate) fn session_generation(&self) -> crate::app_event::SessionGeneration {
         self.session_generation
     }
+}
+
+/// How a resumed widget's session is started.
+#[expect(
+    clippy::large_enum_variant,
+    reason = "built once per widget and consumed immediately"
+)]
+enum ResumeLaunch {
+    /// Load or replay a saved session, from the prepared agent if any.
+    Transcript(Option<nori_harness::transcript::Transcript>),
+    /// Start `agent` with an explicit directive.
+    Start {
+        agent: nori_harness::runtime::PreparedAgent,
+        start: nori_harness::runtime::SessionStart,
+    },
 }

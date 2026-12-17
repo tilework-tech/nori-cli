@@ -197,6 +197,12 @@ pub(crate) enum AppEvent {
         result: Result<nori_harness::ConversationId, String>,
     },
 
+    /// Continue a saved conversation as a fork once the target agent's
+    /// connection has completed preparation (`nori resume --fork-to`).
+    ActivatePreparedFork {
+        parent: Box<nori_harness::transcript::Transcript>,
+    },
+
     /// Activate a local transcript resume after the startup connection has
     /// completed preparation.
     ActivatePreparedResume {

@@ -452,6 +452,9 @@ impl App {
                                     title,
                                     transcript: transcript.map(|transcript| *transcript),
                                 }),
+                                PendingSessionActivation::Fork { parent } => self
+                                    .app_event_tx
+                                    .send(AppEvent::ActivatePreparedFork { parent }),
                             }
                             tui.frame_requester().schedule_frame();
                             return Ok(true);
@@ -503,6 +506,9 @@ impl App {
                     }
                 }
                 tui.frame_requester().schedule_frame();
+            }
+            AppEvent::ActivatePreparedFork { parent } => {
+                self.activate_prepared_fork(tui, *parent)?;
             }
             AppEvent::ActivatePreparedResume {
                 acp_session_id,

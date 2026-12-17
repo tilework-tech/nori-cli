@@ -34,6 +34,11 @@ pub struct ResumeTarget {
 pub enum ResumeSelection {
     StartFresh,
     Resume(ResumeTarget),
+    /// Continue `target` as a new fork on `agent` (`nori resume --fork-to`).
+    ForkTo {
+        target: ResumeTarget,
+        agent: String,
+    },
     Exit,
 }
 

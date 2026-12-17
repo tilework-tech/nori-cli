@@ -445,6 +445,15 @@ async fn run_ratatui_app(
     let resume_agent_filter = cli.agent.as_deref();
     let transcript_loader = TranscriptLoader::new(config.nori_home.clone());
 
+    if let Some(agent) = cli.resume_fork_to.as_deref()
+        && nori_harness::registry::get_agent_config(agent).is_err()
+    {
+        return resume_startup_error(
+            &mut tui,
+            format!("Unknown agent `{agent}` for --fork-to. Choose an agent from `/agent`."),
+        );
+    }
+
     // Determine resume behavior: explicit id, then resume last, then picker.
     let resume_selection = if let Some(id_str) = cli.resume_session_id.as_deref() {
         match transcript_loader
@@ -520,10 +529,32 @@ async fn run_ratatui_app(
         resume_picker::ResumeSelection::StartFresh
     };
 
-    if let resume_picker::ResumeSelection::Resume(target) = &resume_selection
-        && let Some(agent) = target.agent.as_ref()
-    {
-        config.active_agent = agent.clone();
+    let resume_selection = match (cli.resume_fork_to.as_deref(), resume_selection) {
+        (Some(agent), resume_picker::ResumeSelection::Resume(target)) => {
+            resume_picker::ResumeSelection::ForkTo {
+                target,
+                agent: nori_harness::resolve_agent_slug(agent),
+            }
+        }
+        (Some(_), resume_picker::ResumeSelection::StartFresh) => {
+            return resume_startup_error(
+                &mut tui,
+                "No saved session was chosen to fork.".to_string(),
+            );
+        }
+        (_, selection) => selection,
+    };
+
+    match &resume_selection {
+        resume_picker::ResumeSelection::Resume(target) => {
+            if let Some(agent) = target.agent.as_ref() {
+                config.active_agent = agent.clone();
+            }
+        }
+        resume_picker::ResumeSelection::ForkTo { agent, .. } => {
+            config.active_agent = agent.clone();
+        }
+        resume_picker::ResumeSelection::StartFresh | resume_picker::ResumeSelection::Exit => {}
     }
 
     config.active_agent = nori_harness::resolve_agent_slug(&config.active_agent);

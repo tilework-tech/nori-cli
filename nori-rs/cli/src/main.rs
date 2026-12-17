@@ -119,6 +119,12 @@ struct ResumeCommand {
     #[arg(long = "all", default_value_t = false)]
     all: bool,
 
+    /// Continue the chosen session as a new, independent fork on AGENT. The
+    /// same agent forks natively when it supports ACP session/fork; another
+    /// agent receives a reconstructed record of the visible history.
+    #[arg(long = "fork-to", value_name = "AGENT")]
+    fork_to: Option<String>,
+
     #[clap(flatten)]
     config_overrides: TuiCli,
 }
@@ -494,6 +500,7 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
             session_id,
             last,
             all,
+            fork_to,
             config_overrides,
         })) => {
             interactive = finalize_resume_interactive(
@@ -504,6 +511,7 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
                 all,
                 config_overrides,
             );
+            interactive.resume_fork_to = fork_to;
             let exit_info = nori_tui::run_main(
                 interactive,
                 codex_linux_sandbox_exe,
@@ -788,6 +796,7 @@ mod tests {
             session_id,
             last,
             all,
+            fork_to: _,
             config_overrides: resume_cli,
         }) = subcommand.expect("resume present")
         else {

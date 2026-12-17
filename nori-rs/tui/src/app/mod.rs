@@ -195,6 +195,10 @@ pub(crate) struct ForkOrigin {
 
 pub(crate) enum PendingSessionActivation {
     New,
+    /// Continue a saved conversation as a fork on the active agent.
+    Fork {
+        parent: Box<nori_harness::transcript::Transcript>,
+    },
     Resume {
         acp_session_id: Option<String>,
         title: Option<String>,
@@ -248,6 +252,7 @@ mod config_persistence;
 mod delegation;
 mod event_handling;
 mod file_mentions;
+mod fork_to_agent;
 mod full_screen_frame;
 mod host_candidate;
 mod host_link;
@@ -383,6 +388,16 @@ impl App {
                         acp_session_id,
                         title: None,
                         transcript: Some(Box::new(transcript)),
+                    });
+                    ChatWidget::new(init)
+                }
+                ResumeSelection::ForkTo { target, .. } => {
+                    let loader = nori_harness::transcript::TranscriptLoader::new(target.nori_home);
+                    let parent = loader
+                        .load_transcript(&target.project_id, &target.session_id)
+                        .await?;
+                    pending_session_activation = Some(PendingSessionActivation::Fork {
+                        parent: Box::new(parent),
                     });
                     ChatWidget::new(init)
                 }

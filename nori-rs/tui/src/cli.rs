@@ -38,6 +38,11 @@ pub struct Cli {
     #[clap(skip)]
     pub resume_session_id: Option<String>,
 
+    /// Internal: continue the chosen saved session as a fork on this agent.
+    /// Set by `nori resume --fork-to <AGENT>`.
+    #[clap(skip)]
+    pub resume_fork_to: Option<String>,
+
     /// Internal: show all sessions (disables cwd filtering and shows CWD column).
     #[clap(skip)]
     pub resume_show_all: bool,
