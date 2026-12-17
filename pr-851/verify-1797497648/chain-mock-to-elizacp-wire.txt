@@ -1,0 +1,12 @@
+This session continues a conversation the user began with another agent (mock-model). The record below is reconstructed from that conversation's visible messages; it is not a replay of the other agent's session. It leaves out that agent's private reasoning, tool output, and any approvals the user gave it. Tool calls listed below already ran, failed, or stopped in the earlier session: treat them as history and do not repeat them unless the user asks. Permissions in this session start fresh.
+This conversation had itself continued an earlier one from elizacp. The record it received:
+This session continues a conversation the user began with another agent (elizacp). The record below is reconstructed from that conversation's visible messages; it is not a replay of the other agent's session. It leaves out that agent's private reasoning, tool output, and any approvals the user gave it. Tool calls listed below already ran, failed, or stopped in the earlier session: treat them as history and do not repeat them unless the user asks. Permissions in this session start fresh.
+[Turn 1]
+User: I worry that the lilac parser drops tokens
+Agent: All these 'a, 'b... I'm ticked off, all right (see what I did there?)
+[Turn 1]
+User: what were we discussing
+Agent: [Nori fork record]
+This session continues a conversation the user began with another agent (elizacp). The record below is reconstructed from that conversation's visible messages; it is not a replay of the other agent's session. It leaves out that agent's private reasoning, tool output, and any approvals the user gave it. Tool calls listed below already ran, failed, or stopped in the earlier session: treat them as history and do not repeat them unless the user asks. Permissions in this session start fresh.
+[Turn 1]
+User: I worry that the lilac parser drops tokens

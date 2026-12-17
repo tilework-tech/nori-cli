@@ -1,0 +1,40 @@
+
+
+• Continuing session 4376fa0a-35ce-4090-9964-d35bc1fb9406 from ElizACP on Mock ACP. With your first message, Mock ACP
+gets a reconstructed record of 1 finished turn. Tool calls are not re-run and approvals start fresh. The original is
+unchanged: nori resume 4376fa0a-35ce-4090-9964-d35bc1fb9406
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+  ▎ nori · tip
+  ▎ Press Left on an empty prompt to see your agent sessions and move between them.
+
+
+〉what were we discussing
+
+
+• [Nori fork record]
+  This session continues a conversation the user had in an earlier session with elizacp. The record below is
+  reconstructed from that conversation's visible messages; it is not a replay of the other agent's session. It leaves
+  out that agent's private reasoning, tool output, and any approvals the user gave it. Tool calls listed below already
+  ran, failed, or stopped in the earlier session: treat them as history and do not repeat them unless the user asks.
+  Permissions in this session start fresh.
+
+  [Turn 1]
+  User: I worry that the lilac parser drops tokens
+  Agent: Memory safety is a state of mind.
+  [End of the fork record. The user's next message follows.]
+  <context>
+  Source: this message is from Nori CLI.
+
+  You are operating over ACP.
+  For Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.
+  MCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.
+  </context>
+
+  what were we discussing
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Forked session 316538ed-9ee5-404a-879a-53ed5529f495 on Mock ACP with ACP session/fork. The original is unchanged: nori
+resume 316538ed-9ee5-404a-879a-53ed5529f495
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+  ▎ nori · tip
+  ▎ While a turn runs, Enter steers your message into it and Tab queues it for the next turn.
+
+
+〉continue on the fork
+
+
+• Native-child-answer
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main
