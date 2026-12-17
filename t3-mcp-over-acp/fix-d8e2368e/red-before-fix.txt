@@ -1,0 +1,5 @@
+(fail) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+(fail) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+(fail) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+(fail) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+120 pass, 8 fail, 0 skip (128 tests across 2 files)

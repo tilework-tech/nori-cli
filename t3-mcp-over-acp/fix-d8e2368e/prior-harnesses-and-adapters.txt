@@ -1,0 +1,41 @@
+== edge
+ 8 pass
+ 0 fail
+== adoption-routes
+ 1 pass
+ 0 fail
+ 1 pass
+ 0 fail
+ 1 pass
+ 0 fail
+ 1 pass
+ 0 fail
+== lifecycle null-safe
+ 14 pass
+ 0 fail
+== strict
+ 6 pass
+ 0 fail
+== adoption
+ 1 pass
+ 0 fail
+== bridge
+ 1 pass
+ 0 fail
+== combined real adapters
+{"selected":"codex","managed":false,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":true,"deferred":false,"returned":false},{"echo":true,"d
+(pass) broker plus codex managed=false late=false
+{"selected":"codex","managed":true,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":true,"deferred":false,"returned":false},{"echo":true,"de
+(pass) broker plus codex managed=true late=false
+{"selected":"codex","managed":false,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/resume",["t3-code"]]],"attempts":[{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},{"code":-32603,
+(pass) broker plus codex managed=false late=true
+{"selected":"codex","managed":true,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/resume",["t3-code"]]],"attempts":[{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},{"code":-32603,"
+(pass) broker plus codex managed=true late=true
+{"selected":"claude","managed":false,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"
+(pass) broker plus claude managed=false late=false
+{"selected":"claude","managed":true,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"d
+(pass) broker plus claude managed=true late=false
+{"selected":"claude","managed":false,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/prompt",null]],"attempts":["accepted"],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"
+(pass) broker plus claude managed=false late=true
+{"selected":"claude","managed":true,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/prompt",null]],"attempts":["accepted"],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"r
+(pass) broker plus claude managed=true late=true

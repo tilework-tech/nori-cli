@@ -1,0 +1,57 @@
+== extra (9f52604b retest)
+{"probe":"both connected before setup reply","exitAfterBoth":false,"changes":["mcp/connect","mcp/connect"],"setup":"ok","discovery":["ok","ok"]}
+(pass) both servers must remain connected through setup, exit=false
+{"probe":"both connected before setup reply","exitAfterBoth":true,"changes":["mcp/connect","mcp/connect","mcp/disconnect"],"setup":-32603,"discovery":[-32002]}
+(pass) both servers must remain connected through setup, exit=true
+{"probe":"attachment","queued":"tools/list","action":"same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","clie
+(pass) queued tools/list on change of declaring attachment: same-ID
+{"probe":"attachment","queued":"tools/list","action":"same-ID then close A","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/list on change of declaring attachment: same-ID then close A
+{"probe":"attachment","queued":"tools/list","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/list on change of declaring attachment: close A then same-ID
+{"probe":"attachment","queued":"tools/list","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect",
+(pass) queued tools/list on change of declaring attachment: different-ID
+{"probe":"attachment","queued":"tools/call","action":"same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","clie
+(pass) queued tools/call on change of declaring attachment: same-ID
+{"probe":"attachment","queued":"tools/call","action":"same-ID then close A","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/call on change of declaring attachment: same-ID then close A
+{"probe":"attachment","queued":"tools/call","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/call on change of declaring attachment: close A then same-ID
+{"probe":"attachment","queued":"tools/call","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect",
+(pass) queued tools/call on change of declaring attachment: different-ID
+ 10 pass
+ 0 fail
+== barrier
+{"probe":"both connected before setup reply","exitAfterBoth":false,"changes":["mcp/connect","mcp/connect"],"setup":"ok","discovery":["ok","ok"]}
+(pass) both servers must remain connected through setup, exit=false
+{"probe":"both connected before setup reply","exitAfterBoth":true,"changes":["mcp/connect","mcp/connect","mcp/disconnect"],"setup":-32603,"discovery":[-32002]}
+(pass) both servers must remain connected through setup, exit=true
+{"probe":"attachment","queued":"tools/list","action":"same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","clie
+(pass) queued tools/list on change of declaring attachment: same-ID
+{"probe":"attachment","queued":"tools/list","action":"same-ID then close A","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/list on change of declaring attachment: same-ID then close A
+{"probe":"attachment","queued":"tools/list","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/list on change of declaring attachment: close A then same-ID
+{"probe":"attachment","queued":"tools/list","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect",
+(pass) queued tools/list on change of declaring attachment: different-ID
+{"probe":"attachment","queued":"tools/call","action":"same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","clie
+(pass) queued tools/call on change of declaring attachment: same-ID
+{"probe":"attachment","queued":"tools/call","action":"same-ID then close A","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/call on change of declaring attachment: same-ID then close A
+{"probe":"attachment","queued":"tools/call","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disc
+(pass) queued tools/call on change of declaring attachment: close A then same-ID
+{"probe":"attachment","queued":"tools/call","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect",
+(pass) queued tools/call on change of declaring attachment: different-ID
+ 10 pass
+ 0 fail
+== probe (8365bb8e retest)
+(pass) retry only A after partial refusal, restart=false
+(pass) retry only A after partial refusal, restart=true
+(pass) A exits before B starts
+(pass) simultaneous held calls on disconnect
+(pass) simultaneous held calls on rotate
+(pass) simultaneous held calls on close
+(pass) two outstanding lists on disconnect
+(pass) two outstanding lists on rotate
+ 8 pass
+ 0 fail

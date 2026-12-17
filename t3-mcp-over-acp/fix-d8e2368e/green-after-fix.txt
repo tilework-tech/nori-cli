@@ -1,0 +1,3 @@
+test/features/acp-middleman/mcp-over-acp.test.ts:  59 pass 0 fail 
+test/fleet/acp-bridge-mcp-over-acp.test.ts:  5 pass 0 fail 
+full broker suite: 42218 pass, 0 fail, 153 skip (42371 tests across 1011 files) [307.41s]
