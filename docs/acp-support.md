@@ -34,6 +34,8 @@ its clients unchanged. Test files:
   [`cli/tests/host_lifecycle/modes.rs`](../nori-rs/cli/tests/host_lifecycle/modes.rs)
 - `harness`: [`harness/tests/`](../nori-rs/harness/tests)
 - `pty`: [`tui-pty-e2e/tests/`](../nori-rs/tui-pty-e2e/tests)
+- `standard_acp`:
+  [`cli/tests/standard_acp/`](../nori-rs/cli/tests/standard_acp) (managed launches)
 
 ## Sessions
 
@@ -49,7 +51,7 @@ its clients unchanged. Test files:
 | `session/list`     | Stable   | Yes                                     | Yes  | `acp_connection_tests::test_list_sessions_maps_agent_session_info`; `acp_v1::list_rows_say_which_agent_runs_a_session_and_whether_it_is_live`        |
 | `session/close`    | Stable   | Yes                                     | Yes  | `acp_connection_tests::test_close_session_round_trips`; `acp_v1::a_closed_session_stays_listed_and_loads_again`                                      |
 | `session/delete`   | Stable   | No                                      | Yes  | `acp_v1::a_deleted_session_is_gone_from_the_list`                                                                                                    |
-| `session/fork`     | Unstable | Yes                                     | No   | `harness` `native_compact_and_branch::branch_forks_active_session`                                                                                   |
+| `session/fork`     | Unstable | Yes, live and saved sessions            | Managed launches relay it | `harness` `native_compact_and_branch::branch_forks_active_session`; `harness` `cross_agent_fork::a_saved_session_forks_natively_on_the_same_agent`; `pty` `fork_to_agent::a_saved_session_forks_natively_on_its_own_agent`; `standard_acp::fork_side::disabled_side_forks_preserve_ordinary_fork` |
 | `session/cancel`   | Stable   | Yes                                     | Yes  | `acp_connection_tests::test_cancel_during_prompt`; `acp_v1::a_second_prompt_during_a_turn_is_busy_and_cancel_ends_the_turn`                          |
 | `$/cancel_request` | Stable   | No                                      | No   | –                                                                                                                                                    |
 
@@ -100,15 +102,16 @@ of the spec.
 ## Adapters
 
 How Nori starts each built-in agent ([docs/agents.md](agents.md)). Claude Code
-and Codex run with `bunx` when it is installed, otherwise `npx`. The four
-fetched agents use `@latest` unless `[acp_adapters.<id>] version` pins one.
+and Codex run with `bunx` when it is installed, otherwise `npx`. Claude
+Code, Codex, and Grok Build use `@latest` and Pi uses the versions below,
+unless `[acp_adapters.<id>] version` pins the adapter.
 
 | Agent        | Started as                                                        | Fetched by Nori |
 | ------------ | ----------------------------------------------------------------- | --------------- |
 | Claude Code  | `@agentclientprotocol/claude-agent-acp@latest`                    | Yes             |
 | Codex        | `@agentclientprotocol/codex-acp@latest`                           | Yes             |
 | Grok Build   | `npx @xai-official/grok@latest agent stdio`                       | Yes             |
-| Pi           | `npx pi-acp@latest` with `@earendil-works/pi-coding-agent@latest` | Yes             |
+| Pi           | `npx @openma/pi-acp@0.1.9` with `@earendil-works/pi-coding-agent@1.7.0` | Yes             |
 | Antigravity  | `agy acp --disable-telemetry`                                     | No, on `PATH`   |
 | OpenCode     | `opencode acp`                                                    | No, on `PATH`   |
 | Cursor Agent | `cursor-agent acp`, or `agent acp`                                | No, on `PATH`   |
@@ -140,6 +143,8 @@ code are in [spec-gaps.md](spec-gaps.md).
    `authMethods`.
 6. **Newer stable updates.** Plan operations, subagents, compaction updates,
    notices, and elicitation are not handled.
-7. **Fork on the host.** The host does not advertise or serve `session/fork`.
+7. **Fork on the host.** The standard host face, which `nori attach` uses,
+   does not advertise or serve `session/fork`. A managed launch relays
+   `session/fork` to its agent when the agent advertises it.
 8. **Real-adapter coverage.** CI does not run the real adapters, and the
    steering list trails the current adapter releases.

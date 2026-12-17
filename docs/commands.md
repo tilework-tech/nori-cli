@@ -183,9 +183,16 @@ nori resume [SESSION_ID] [OPTIONS] [PROMPT]
 | `SESSION_ID` | UUID | none | Stored session to open. |
 | `--last` | flag | off | Open the most recent session without the picker. |
 | `--all` | flag | off | List sessions from every folder, with a folder column. Default: only the current folder. |
+| `--fork-to` | `AGENT` | none | Open the chosen session as a new, independent fork on `AGENT` instead of resuming it. |
 
 All [TUI options](#tui-options) are accepted. With no `SESSION_ID` and no
 `--last`, the TUI opens the session picker.
+
+With `--fork-to`, `--agent` still filters and checks the source session as it
+does for a plain resume. An unknown `AGENT` prints "Unknown agent `<AGENT>` for
+--fork-to..." and exits before any session starts; so does closing the picker
+without a choice ("No saved session was chosen to fork."). What the fork
+carries and when it is native: [turns.md](turns.md#fork-rewind-and-undo).
 
 ## `nori cloud`
 

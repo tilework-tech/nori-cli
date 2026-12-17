@@ -197,6 +197,13 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   A match follows the same saved-session path as a picker selection.
   A held prompt waits for activation. Explicit `/new` and `/resume` during
   preparation override the agent's request.
+- `nori resume --fork-to` ([app/fork_to_agent.rs](src/app/fork_to_agent.rs))
+  makes `AGENT` the active agent, loads the parent transcript, and holds a
+  `PendingSessionActivation::Fork` until the agent is prepared. It stays pending
+  across a configuration refresh that restarts preparation. On activation it
+  picks a native fork or a [carried fork](../../GLOSSARY.md) and starts the
+  widget with that `SessionStart`; rules are in
+  [turns.md](../../docs/turns.md#fork-rewind-and-undo).
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while

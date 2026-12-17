@@ -242,6 +242,11 @@ Use them like this:
 After a rewind, the prompt holds the chosen message so you can edit and send
 it.
 
+To continue a saved session on another agent, or as a fork on its own agent,
+start the TUI with `nori resume --fork-to <AGENT>`. A different agent gets a
+[carried fork](../GLOSSARY.md); rules and notices are in
+[turns.md](turns.md#fork-rewind-and-undo). The TUI has no entry for this yet.
+
 ## Turns, the queue, and approvals
 
 - Enter sends a prompt. While a turn you started is running, Enter **steers**
