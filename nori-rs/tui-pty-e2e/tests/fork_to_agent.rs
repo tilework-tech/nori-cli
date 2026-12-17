@@ -316,3 +316,58 @@ fn the_same_agent_without_native_fork_gets_a_carried_record() {
         (Some("mock-model"), Some("mock-model"))
     );
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_refused_native_fork_shows_only_the_error() {
+    let workspace = Workspace::new();
+    let native = |config: SessionConfig| {
+        config
+            .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_FORK", "1")
+            .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+    };
+    let parent = record_parent(&workspace, native(workspace.config()));
+    let parent_bytes = std::fs::read(&parent).unwrap();
+
+    let mut child = TuiSession::spawn_with_config(
+        30,
+        110,
+        native(fork_to(&workspace, &parent, "mock-model"))
+            .with_agent_env("MOCK_AGENT_FORK_SESSION_FAIL", "1"),
+    )
+    .expect("spawn fork");
+    wait_for_phrase(&mut child, "session not found").expect("the refusal is shown");
+    child.settle(Duration::from_millis(500));
+    let screen = flat(&child.screen_contents());
+    assert!(
+        !screen.contains("Forked session"),
+        "no success notice for a fork that did not happen:\n{screen}"
+    );
+    quit(child);
+    assert_eq!(workspace.transcripts(), vec![parent.clone()]);
+    assert_eq!(std::fs::read(&parent).unwrap(), parent_bytes);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_carried_fork_that_cannot_start_shows_no_success_notice() {
+    let workspace = Workspace::new();
+    let parent = record_parent(&workspace, workspace.config());
+
+    let mut child = TuiSession::spawn_with_config(
+        30,
+        110,
+        fork_to(&workspace, &parent, "mock-model-alt")
+            .with_agent_env("MOCK_AGENT_FAIL_NEW_SESSION_FROM", "0"),
+    )
+    .expect("spawn fork");
+    wait_for_phrase(&mut child, "new_session failure").expect("the failure is shown");
+    child.settle(Duration::from_millis(500));
+    let screen = flat(&child.screen_contents());
+    assert!(
+        !screen.contains("Continuing session"),
+        "no success notice for a session that did not start:\n{screen}"
+    );
+    quit(child);
+    assert_eq!(workspace.transcripts(), vec![parent]);
+}

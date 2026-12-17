@@ -183,6 +183,9 @@ pub(crate) struct ChatWidget {
     // The parent conversation id after a branch-at-head fork, shown as the
     // `forked from:` row on the status card.
     forked_from: Option<ConversationId>,
+    /// Shown once the harness confirms the session started, so a session
+    /// that fails to start never claims success.
+    start_notice: Option<String>,
     frame_requester: FrameRequester,
     // Whether to include the initial welcome banner on session configured
     show_welcome_banner: bool,

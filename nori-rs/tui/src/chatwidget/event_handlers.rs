@@ -491,8 +491,16 @@ impl ChatWidget {
         self.add_plain_history_lines(lines);
     }
 
+    /// Show `notice` once the session has started, never before.
+    pub(crate) fn set_start_notice(&mut self, notice: String) {
+        self.start_notice = Some(notice);
+    }
+
     fn on_session_started(&mut self, event: nori_protocol::SessionStarted) {
         self.session_configured_received = true;
+        if let Some(notice) = self.start_notice.take() {
+            self.add_info_message(notice, None);
+        }
         // A completed child's replay has no live process to load prompts from.
         let historical_child = self.delegated_child
             && self.harness_handle.is_none()

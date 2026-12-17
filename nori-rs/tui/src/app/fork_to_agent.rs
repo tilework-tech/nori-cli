@@ -106,7 +106,7 @@ impl App {
         );
         self.install_active_widget(ChatWidget::new_with_prepared_start(init, agent, start));
         self.configure_new_chat_widget();
-        self.chat_widget.add_info_message(notice, None);
+        self.chat_widget.set_start_notice(notice);
         tui.frame_requester().schedule_frame();
         Ok(())
     }
