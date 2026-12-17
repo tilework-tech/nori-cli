@@ -202,8 +202,10 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   `PendingSessionActivation::Fork` until the agent is prepared. It stays pending
   across a configuration refresh that restarts preparation. On activation it
   picks a native fork or a [carried fork](../../GLOSSARY.md) and starts the
-  widget with that `SessionStart`; rules are in
-  [turns.md](../../docs/turns.md#fork-rewind-and-undo).
+  widget with that `SessionStart`. The fork notice is held
+  (`ChatWidget::set_start_notice`) and shown only on `SessionStarted`, so a
+  refused fork or a session that cannot start shows only its error. Rules
+  are in [turns.md](../../docs/turns.md#fork-rewind-and-undo).
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while

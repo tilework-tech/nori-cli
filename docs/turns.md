@@ -380,24 +380,38 @@ Fork a saved session (`nori resume --fork-to`, flags in
 - Nori decides once `AGENT`'s connection is prepared. It forks natively when
   `AGENT` is the agent that recorded the session, advertises
   `sessionCapabilities.fork` and `loadSession`, and the transcript has an ACP
-  session ID. The notice reads "Forked session <id> on <Agent> with ACP
-  session/fork. The original is unchanged: nori resume <id>".
+  session ID. The new transcript starts with the parent's finished history
+  only; an unfinished turn and any pending approval in it are left out, and
+  the agent's own load replay is not recorded twice. The notice reads
+  "Forked session <id> on <Agent> with ACP session/fork. The original is
+  unchanged: nori resume <id>".
 - Otherwise it is a [carried fork](../GLOSSARY.md): `AGENT` starts a new
   session and gets a reconstructed record of the finished turns with the first
   message. The notice says how many finished turns are carried and which were
   left out (older turns, the unfinished last turn), that tool calls are not
   re-run and approvals start fresh, and how to reopen the original. Record
   limits: [harness docs](../nori-rs/harness/docs.md#forks).
+- Either notice appears only after the new session has started.
 - A session with no finished turns is not forked: "Couldn't fork session
   <id>: the source conversation has no finished turns to carry." No session
-  starts.
-- When the agent refuses a native fork, or answers with the parent's own ID,
-  Nori shows the error and only the parent remains.
-- The new conversation is its own saved session: `nori resume` lists it and
-  resumes it normally. The parent transcript is never modified.
-- The workspace trust and `AGENT`'s normal permission mode apply.
-- A mid-turn source carries only its finished turns. A native fork of a
-  mid-turn source is up to the agent; the ACP fork RFD is a draft.
+  starts and there is no fallback.
+- When the agent refuses a native fork (for example Codex before its first
+  turn, or a busy session), answers with the parent's own ID, or the new
+  session cannot start, Nori shows only the error, with the agent's own
+  reason, and only the parent transcript remains. A refused native fork does
+  not fall back to a carried fork.
+- The new conversation is its own saved session that `nori resume` lists.
+  On resume, an agent that supports load or resume restores the session
+  itself; a carried record is sent again only if no prompt was ever
+  answered. For an agent without load, Nori rebuilds the session from the
+  transcript and sends the carried record again ahead of the rebuilt
+  summary; the rebuilt transcript keeps the `forked_from` and `fork`
+  lineage. The parent transcript is never modified.
+- No permissions or approvals are inherited. The workspace trust and
+  `AGENT`'s normal permission mode apply.
+- A mid-turn source carries only its finished turns, natively or carried.
+  Whether the agent accepts a native fork of a busy session is up to the
+  agent; the ACP fork RFD is a draft.
 - Not yet available from the TUI's `/fork` picker, from `nori attach`, or over
   the host wire.
 
