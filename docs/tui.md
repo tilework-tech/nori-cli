@@ -449,8 +449,7 @@ screen and the `nori resume <id>` command.
 ## Reference: slash commands
 
 Type `/` to open the command popup. The popup lists commands in the order
-below. A popup taller than the free rows under the prompt draws over the
-newest history; closing it puts that history back.
+below.
 
 Columns:
 
