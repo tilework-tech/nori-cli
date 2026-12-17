@@ -46,7 +46,10 @@ struct Started {
     session: LaunchedSession,
     conversation_id: String,
     acp_session_id: String,
+    /// The folder the session was started in, as `NORI_HOOK_CWD` reports it.
     cwd: PathBuf,
+    /// The same folder with symlinks resolved, as `pwd -P` prints it.
+    resolved_cwd: PathBuf,
 }
 
 #[expect(clippy::unwrap_used, reason = "focused failures in test setup")]
@@ -86,7 +89,8 @@ async fn start(nori_home: &Path, cwd: &Path, hook: &Path) -> Started {
         session,
         conversation_id: started.transcript_id.unwrap(),
         acp_session_id: started.acp_session_id.to_string(),
-        cwd: std::fs::canonicalize(cwd).unwrap(),
+        cwd: cwd.to_path_buf(),
+        resolved_cwd: std::fs::canonicalize(cwd).unwrap(),
     }
 }
 
@@ -182,7 +186,7 @@ async fn two_sessions_at_once_each_give_their_hooks_their_own_context() {
                     started.conversation_id,
                     started.acp_session_id,
                     started.cwd.display(),
-                    started.cwd.display(),
+                    started.resolved_cwd.display(),
                 )
             })
         })
