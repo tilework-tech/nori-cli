@@ -1,0 +1,3 @@
+{"NORI_CLOUD_FORWARD_MCP":"unset","framesReceived":8,"setupsChecked":6,"resumesAfterDrop":3,"markersAtBroker":0,"mcpServersAtBroker":[{"type":"acp","name":"t3-code","serverId":"t3-code"},{"type":"stdio"},{"type":"http"}]}
+{"NORI_CLOUD_FORWARD_MCP":"0","framesReceived":8,"setupsChecked":6,"resumesAfterDrop":3,"markersAtBroker":0,"mcpServersAtBroker":[{"type":"acp","name":"t3-code","serverId":"t3-code"},{"type":"stdio"},{"type":"http"}]}
+{"NORI_CLOUD_FORWARD_MCP":"1","framesReceived":8,"setupsChecked":6,"resumesAfterDrop":3,"markersAtBroker":0,"mcpServersAtBroker":[{"type":"acp","name":"t3-code","serverId":"t3-code"},{"type":"stdio"},{"type":"http"}]}

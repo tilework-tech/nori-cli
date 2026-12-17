@@ -1,0 +1,2 @@
+test cloud_acp_sends_only_the_safe_fields_of_mcp_declarations ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s

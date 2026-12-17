@@ -1,0 +1,20 @@
+{"peer":"router","flag":"unset","clientKey":false,"acp":false,"setup":[["nori/thinkingDefaultNotice"],["nori/history","nori/thinkingDefaultNotice"],["nori/thinkingDefaultNotice","nori/turnState"]],"mixedSetup":"accepted","installed":0,"calls":0,"endTurn":true,"notice":false,"canaryReturned":false}
+(pass) supplier choice via router / env undefined / client false []
+{"peer":"router","flag":"1","clientKey":false,"acp":true,"setup":[["nori/thinkingDefaultNotice"],["nori/history","nori/thinkingDefaultNotice"],["nori/thinkingDefaultNotice","nori/turnState"]],"mixedSetup":"accepted","installed":1,"calls":1,"endTurn":true,"notice":false,"canaryReturned":false}
+{"peer":"router","change":"1 to 0","sameConversation":true,"acp":false,"offline":-32000,"callbacks":0,"endTurn":true}
+(pass) supplier choice via router / env 1 / client false []
+{"peer":"router","flag":"0","clientKey":false,"acp":false,"setup":[["nori/thinkingDefaultNotice"],["nori/history","nori/thinkingDefaultNotice"],["nori/thinkingDefaultNotice","nori/turnState"]],"mixedSetup":"accepted","installed":0,"calls":0,"endTurn":true,"notice":false,"canaryReturned":false}
+(pass) supplier choice via router / env 0 / client false []
+{"peer":"router","flag":"0","clientKey":true,"acp":true,"setup":[["nori/thinkingDefaultNotice"],["nori/history","nori/thinkingDefaultNotice"],["nori/thinkingDefaultNotice","nori/turnState"]],"mixedSetup":"accepted","installed":1,"calls":1,"endTurn":true,"notice":false,"canaryReturned":false}
+(pass) supplier choice via router / env 0 / client true []
+844 |                 pendingResponse.reject(new RequestError(code, message, data));
+RequestError: None of the 1 MCP servers declared can be forwarded. Nori Cloud runs only servers the client serves over this connection, declared with type "acp". Declare one, or turn forwarding off (unset NORI_CLOUD_FORWARD_MCP).
+(fail) unsupported transport offered alone / stdio []
+844 |                 pendingResponse.reject(new RequestError(code, message, data));
+RequestError: None of the 1 MCP servers declared can be forwarded. Nori Cloud runs only servers the client serves over this connection, declared with type "acp". Declare one, or turn forwarding off (unset NORI_CLOUD_FORWARD_MCP).
+(fail) unsupported transport offered alone / http []
+844 |                 pendingResponse.reject(new RequestError(code, message, data));
+RequestError: None of the 1 MCP servers declared can be forwarded. Nori Cloud runs only servers the client serves over this connection, declared with type "acp". Declare one, or turn forwarding off (unset NORI_CLOUD_FORWARD_MCP).
+(fail) unsupported transport offered alone / sse []
+ 4 pass
+ 3 fail
