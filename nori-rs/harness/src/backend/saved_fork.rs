@@ -57,7 +57,10 @@ impl AcpBackend {
             .fork_session(&acp_session_id, &cwd, Vec::new())
             .await
             .map_err(|error| {
-                anyhow::anyhow!("{agent} refused to fork session {acp_session_id}: {error:#}")
+                anyhow::anyhow!(
+                    "{agent} refused to fork session {acp_session_id}: {}",
+                    error.root_cause()
+                )
             })?
             .to_string();
         anyhow::ensure!(
