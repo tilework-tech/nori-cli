@@ -12,8 +12,9 @@ use crate::runtime::SessionFork;
 impl AcpBackend {
     /// Ask the agent to fork `fork.acp_session_id` with ACP `session/fork`,
     /// then open the child with `session/load` under a new transcript that
-    /// records the parent as its lineage. The parent session and transcript
-    /// are not touched.
+    /// starts with the parent's finished history and records the parent as
+    /// its lineage. The agent's load replay is not recorded again. The parent
+    /// session and transcript are not touched.
     pub(crate) async fn fork_saved_with_cancel(
         mut prepared: PreparedAgent,
         fork: SessionFork,
@@ -34,6 +35,14 @@ impl AcpBackend {
                 )
             })
             .ok_or_else(|| anyhow::anyhow!("the prepared agent was already activated"))?;
+        let parent_path = crate::transcript::TranscriptLoader::new(nori_home)
+            .find_stored_session(&parent_conversation_id)
+            .await?
+            .map(|stored| stored.path)
+            .ok_or_else(|| {
+                anyhow::anyhow!("the transcript of session {parent_conversation_id} was not found")
+            })?;
+        let parent = crate::transcript::load_transcript_from_path(&parent_path).await?;
         let capabilities = prepared.capabilities();
         anyhow::ensure!(
             capabilities.session_capabilities.fork.is_some(),
@@ -55,15 +64,12 @@ impl AcpBackend {
             child != acp_session_id,
             "{agent} answered the fork with the same session ID as its source ({child}); the parent was left as it was"
         );
-        let seed_from = crate::transcript::TranscriptLoader::new(nori_home)
-            .find_stored_session(&parent_conversation_id)
-            .await?
-            .map(|stored| stored.path);
         if let Some(config) = prepared.activation_config_mut() {
             config.fork_lineage = Some(crate::transcript::ForkLineage {
                 forked_from: parent_conversation_id,
-                fork: None,
-                seed_from,
+                fork: parent.meta.fork.clone(),
+                seed_from: Some(parent_path),
+                send_record: super::unsent_record(&parent),
             });
         }
         Self::resume_with_cancel(

@@ -533,3 +533,74 @@ fn a_child_that_never_sent_a_message_passes_its_record_on() {
     assert_eq!(transfer.turns_carried, 0);
     assert!(transfer.context.contains("record from an unprompted child"));
 }
+
+#[test]
+fn separate_agent_messages_stay_separate() {
+    let transfer = build(vec![
+        user("may I edit the file"),
+        agent_says("Asking first, here"),
+        permission_request("Allow once"),
+        agent_says("Permission granted, editing."),
+        turn_done(1),
+    ])
+    .unwrap();
+
+    let agent_lines = transfer
+        .context
+        .lines()
+        .filter(|line| line.starts_with("Agent:"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        agent_lines,
+        vec![
+            "Agent: Asking first, here",
+            "Agent: Permission granted, editing."
+        ]
+    );
+}
+
+#[test]
+fn a_chained_record_has_one_header_and_continuous_turn_numbers() {
+    let grandparent = build(vec![
+        user("first ancestral question"),
+        agent_says("first ancestral answer"),
+        turn_done(1),
+        user("second ancestral question"),
+        agent_says("second ancestral answer"),
+        turn_done(2),
+    ])
+    .unwrap();
+    let mut child = transcript(vec![
+        user("child question"),
+        agent_says("child answer"),
+        turn_done(1),
+    ]);
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some(grandparent.context),
+        turns_carried: 2,
+        turns_omitted: 0,
+    });
+
+    let context = build_fork_transfer(&child, SOURCE, TransferLimits::default())
+        .unwrap()
+        .context;
+
+    assert_eq!(
+        context.matches("[Nori fork record]").count(),
+        1,
+        "{context}"
+    );
+    assert_eq!(
+        context.matches("reconstructed from").count(),
+        1,
+        "the explanation appears once:\n{context}"
+    );
+    let order = [
+        position(&context, "[Turn 1]\nUser: first ancestral question"),
+        position(&context, "[Turn 2]\nUser: second ancestral question"),
+        position(&context, "[Turn 3]\nUser: child question"),
+    ];
+    assert!(order.is_sorted(), "{context}");
+    assert_eq!(context.matches("[Turn 1]").count(), 1, "{context}");
+}

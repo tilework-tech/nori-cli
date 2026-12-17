@@ -116,15 +116,22 @@ transcript are not touched. Field details are in
 [`docs/storage.md`](../../docs/storage.md).
 
 - **Native fork of a saved session** (`SessionStart::Fork`,
-  `backend/saved_fork.rs`). The agent must advertise
-  `sessionCapabilities.fork` and `loadSession`. The runtime sends
-  `session/fork` with no MCP servers, refuses an answer that repeats the
-  source session ID, and opens the new ID with `session/load`. Any failure
-  leaves only the parent. Like `/fork` on a live session (a separate path,
+  `backend/saved_fork.rs`). The parent transcript must exist and the agent
+  must advertise `sessionCapabilities.fork` and `loadSession`. The runtime
+  sends `session/fork` with no MCP servers, refuses an answer that repeats
+  the source session ID, and opens the new ID with `session/load`. Any
+  failure leaves only the parent. The new transcript starts with the parent's
+  finished history only (`fork_transfer::finished_history`): an unfinished
+  last turn, with any pending request in it (for example a busy parent
+  waiting on an approval), is left out. The agent's `session/load` replay is
+  not recorded again. `ForkLineage.seed_from` carries the parent transcript
+  path. Like `/fork` on a live session (a separate path,
   `backend/session_swap.rs`; see
-  [`docs/turns.md`](../../docs/turns.md#fork-rewind-and-undo)), the new
-  transcript is seeded with the parent transcript's entries.
-  `ForkLineage.seed_from` carries the parent transcript path.
+  [`docs/turns.md`](../../docs/turns.md#fork-rewind-and-undo)), the child
+  copies the parent's `session_meta.fork`, so a later carried fork passes on
+  the record the parent received. A native fork sends that record with its
+  first prompt only when the parent never got an answer, because the agent
+  would not hold it otherwise.
 - **Carried fork** (`PreparedAgent::with_carried_fork`). ACP session IDs and
   cursors belong to the agent that issued them, so a fork onto another agent
   is an ordinary new session there. `build_fork_transfer` turns the parent
@@ -132,9 +139,20 @@ transcript are not touched. Field details are in
   starts with it, once, verbatim (not as a compaction summary). A queued
   prompt that is reclaimed before sending hands the record back for the next
   prompt. The transcript is not seeded; it keeps the record in
-  `session_meta.fork.carried_context`. A resumed carried fork whose
-  transcript has no answered prompt (no successful prompt response) sends
-  that record again with the next prompt.
+  `session_meta.fork.carried_context`.
+
+`ForkLineage` keeps the stored `fork` meta separate from `send_record`, the
+record to send ahead of the child's first prompt (if any).
+
+Resuming a carried fork, or a native fork of one:
+
+- When the agent loads or resumes the session, the record is sent again with
+  the next prompt only if no prompt was ever answered (no successful prompt
+  response).
+- When the agent cannot load it and Nori rebuilds the session from the
+  transcript (`session/new` plus a summary), the stored record is sent again
+  ahead of the summary, since the new session knows nothing of it. The new
+  transcript keeps `forked_from` and `fork` from the resumed one.
 
 The record (`fork_transfer.rs`):
 
@@ -143,9 +161,11 @@ The record (`fork_transfer.rs`):
   after it, so only the last turn can be unfinished; it is left out. An
   error response does not finish a turn, since it may belong to another
   request, so a failed last turn is left out.
-- Carries user and agent text. Tool calls become past-tense notes with their
-  final status (completed, failed, or did not finish). Thinking, tool output,
-  and permission options and approvals are never carried.
+- Carries user and agent text under one header. Agent messages separated by
+  a tool call, permission request, thought, or plan become separate `Agent:`
+  lines. Tool calls become past-tense notes with their final status
+  (completed, failed, or did not finish). Thinking, tool output, and
+  permission options and approvals are never carried.
 - Keeps the newest turns within `TransferLimits` (48,000 characters in total
   and 8,000 per item by default) and shortens marked items. When the newest
   turn alone exceeds the budget, its start is cut (marked `[...shortened]`)
@@ -154,9 +174,15 @@ The record (`fork_transfer.rs`):
   a same-agent carried fork), how many turns were left out, that the record
   is reconstructed and not a replay, not to repeat the listed tool calls,
   and that permissions start fresh.
-- Passes on the parent's own carried record when the parent was itself a
-  carried fork, only if none of the parent's turns were left out, and inside
-  the same budget. The nested record's footer is not repeated.
+- Passes on the parent's own carried record when the parent has one, only
+  if none of the parent's own turns were left out, and inside the same
+  budget (cut from the start when it does not fit). Its header and footer are
+  dropped, its turns are renumbered from 1, and it sits after a line saying
+  those turns were carried into that conversation from an earlier one with
+  the earlier agent. The parent's own turns continue the numbering.
+  `turns_carried` and `turns_omitted` count inherited turns too; inherited
+  turns that are dropped or cut count as omitted, and the header says how
+  many earlier turns were left out.
 - Fails with `TransferError::NothingToCarry` when no turn is finished and
   there is no inherited record, so a child the agent never answered still
   passes on what it received. Fails with `TransferError::LimitsTooSmall`

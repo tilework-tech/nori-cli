@@ -1073,6 +1073,9 @@ pub(crate) fn launch_session_from(
     let (primary_event_tx, event_rx) = unbounded_channel::<SessionEvent>();
     let event_tx = SessionEventFanout::new(primary_event_tx);
 
+    // A native fork's transcript already starts with the parent's history,
+    // so the agent's load replay is not recorded again.
+    let seeded_fork = matches!(&start, SessionStart::Fork(_));
     let resumed_transcript_id = match &start {
         SessionStart::Resume(resume) => resume
             .transcript
@@ -1262,8 +1265,8 @@ pub(crate) fn launch_session_from(
         // fork swap redirects recording to the new transcript; otherwise post-fork
         // events would keep landing in the frozen parent transcript.
         let transcript_recorder_cell = backend.transcript_recorder_cell();
-        let history_already_seeded =
-            transcript_recorder_cell
+        let history_already_seeded = seeded_fork
+            || transcript_recorder_cell
                 .read()
                 .await
                 .as_ref()

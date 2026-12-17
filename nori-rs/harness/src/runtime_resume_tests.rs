@@ -18,7 +18,12 @@ async fn seeded_transcript(home: &std::path::Path) -> (TranscriptRecorder, Trans
         Some("mock-model".to_string()),
         "original-version",
         "original-agent-session".to_string(),
-        "original-parent".to_string(),
+        crate::transcript::ForkLineage {
+            forked_from: "original-parent".to_string(),
+            fork: None,
+            seed_from: None,
+            send_record: None,
+        },
         vec![
             TranscriptEntry::User(UserEntry {
                 id: "original-question".to_string(),

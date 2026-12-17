@@ -74,14 +74,7 @@ pub fn build_fork_transfer(
     if unfinished_turn_omitted {
         turns.pop();
     }
-    let inherited = transcript.meta.fork.as_ref().and_then(|fork| {
-        let context = fork.carried_context.as_deref()?;
-        let context = context.strip_suffix(FOOTER).unwrap_or(context);
-        let agent = fork.source_agent.as_deref().unwrap_or("another agent");
-        Some(format!(
-            "This conversation had itself continued an earlier one from {agent}. The record it received:\n{context}\n"
-        ))
-    });
+    let inherited = read_inherited(transcript);
     if turns.is_empty() && inherited.is_none() {
         return Err(TransferError::NothingToCarry);
     }
@@ -91,9 +84,10 @@ pub fn build_fork_transfer(
     if room <= char_len(SHORTENED) {
         return Err(TransferError::LimitsTooSmall);
     }
+    let offset = inherited.as_ref().map_or(0, |inherited| inherited.turns);
     let mut kept = Vec::new();
     for (index, turn) in turns.iter().enumerate().rev() {
-        let rendered = render_turn(index as i64 + 1, turn, limits.max_item_chars);
+        let rendered = render_turn(offset + index as i64 + 1, turn, limits.max_item_chars);
         let len = char_len(&rendered);
         if len <= room {
             room -= len;
@@ -107,20 +101,29 @@ pub fn build_fork_transfer(
         }
     }
     kept.reverse();
-    let turns_carried = kept.len() as i64;
-    let turns_omitted = turns.len() as i64 - turns_carried;
+    let own_omitted = turns.len() as i64 - kept.len() as i64;
 
-    let mut context = header(source_agent, turns_omitted);
-    if turns_omitted == 0
-        && let Some(inherited) = inherited
-    {
-        let len = char_len(&inherited);
-        if len <= room {
-            context.push_str(&inherited);
-        } else if room > char_len(SHORTENED) * 4 {
-            context.push_str(&shorten(&inherited, room));
+    let mut earlier = String::new();
+    let mut inherited_carried = 0;
+    if let Some(inherited) = inherited.filter(|_| own_omitted == 0) {
+        let intro = inherited.intro();
+        let body = if char_len(&intro) + char_len(&inherited.body) <= room {
+            Some(inherited.body)
+        } else if room - char_len(&intro) > char_len(SHORTENED) * 4 {
+            Some(keep_end(&inherited.body, room - char_len(&intro)))
+        } else {
+            None
+        };
+        if let Some(body) = body {
+            inherited_carried = body.lines().filter(|line| turn_marker(line)).count() as i64;
+            earlier = format!("{intro}{body}");
         }
     }
+    let turns_carried = inherited_carried + kept.len() as i64;
+    let turns_omitted = offset - inherited_carried + own_omitted;
+
+    let mut context = header(source_agent, turns_omitted);
+    context.push_str(&earlier);
     for turn in kept {
         context.push_str(&turn);
     }
@@ -134,10 +137,101 @@ pub fn build_fork_transfer(
     })
 }
 
+/// The turns of a record this transcript itself received, renumbered from 1
+/// and without that record's own header and footer.
+struct Inherited {
+    agent: String,
+    body: String,
+    turns: i64,
+}
+
+impl Inherited {
+    fn intro(&self) -> String {
+        let agent = &self.agent;
+        match self.turns {
+            0 => format!("\nThat conversation had itself continued an earlier one with {agent}:\n"),
+            1 => format!(
+                "\nTurn 1 was carried into that conversation from an earlier one with {agent}.\n"
+            ),
+            turns => format!(
+                "\nTurns 1 to {turns} were carried into that conversation from an earlier one with {agent}.\n"
+            ),
+        }
+    }
+}
+
+fn read_inherited(transcript: &Transcript) -> Option<Inherited> {
+    let fork = transcript.meta.fork.as_ref()?;
+    let context = fork.carried_context.as_deref()?;
+    let start = context.find("[Turn ").unwrap_or(0);
+    let footer = FOOTER.trim_end();
+    let mut turns = 0;
+    let mut body = String::new();
+    for line in context[start..].lines().filter(|line| *line != footer) {
+        if turn_marker(line) {
+            turns += 1;
+            body.push_str(&format!("[Turn {turns}]\n"));
+        } else {
+            body.push_str(line);
+            body.push('\n');
+        }
+    }
+    Some(Inherited {
+        agent: fork
+            .source_agent
+            .clone()
+            .unwrap_or_else(|| "another agent".to_string()),
+        body,
+        turns,
+    })
+}
+
+fn turn_marker(line: &str) -> bool {
+    line.strip_prefix("[Turn ")
+        .and_then(|rest| rest.strip_suffix(']'))
+        .is_some_and(|number| number.parse::<i64>().is_ok())
+}
+
+/// The entries of a parent transcript up to its last finished turn: an
+/// unfinished last turn, with any pending request in it, is left out.
+pub(crate) fn finished_history(
+    mut entries: Vec<crate::transcript::TranscriptEntry>,
+) -> Vec<crate::transcript::TranscriptEntry> {
+    use crate::transcript::TranscriptEntry;
+    let Some(last_user) = entries
+        .iter()
+        .rposition(|entry| matches!(entry, TranscriptEntry::User(_)))
+    else {
+        return entries;
+    };
+    let finished = entries[last_user..].iter().any(|entry| match entry {
+        TranscriptEntry::Assistant(_) => true,
+        TranscriptEntry::SessionEvent(event) => matches!(
+            event.event,
+            SessionEvent::Acp(AcpEvent::Response {
+                response: Ok(acp::AgentResponse::PromptResponse(_)),
+                ..
+            })
+        ),
+        TranscriptEntry::SessionMeta(_)
+        | TranscriptEntry::User(_)
+        | TranscriptEntry::ClientEvent(_)
+        | TranscriptEntry::ToolCall(_)
+        | TranscriptEntry::ToolResult(_)
+        | TranscriptEntry::PatchApply(_) => false,
+    });
+    if !finished {
+        entries.truncate(last_user);
+    }
+    entries
+}
+
 struct Turn {
     user: String,
     items: Vec<Item>,
     finished: bool,
+    /// The last text item is still being streamed as one message.
+    text_open: bool,
 }
 
 enum Item {
@@ -151,11 +245,13 @@ enum Item {
 
 impl Turn {
     fn push_text(&mut self, text: &str) {
-        if let Some(Item::Text(existing)) = self.items.last_mut() {
-            existing.push_str(text);
-        } else {
-            self.items.push(Item::Text(text.to_string()));
+        match self.items.last_mut() {
+            Some(Item::Text(existing)) if self.text_open => existing.push_str(text),
+            Some(Item::Text(_)) | Some(Item::Tool { .. }) | None => {
+                self.items.push(Item::Text(text.to_string()));
+            }
         }
+        self.text_open = true;
     }
 
     fn tool_mut(&mut self, wanted: &str) -> Option<(&mut String, &mut acp::ToolCallStatus)> {
@@ -177,6 +273,7 @@ fn read_turns(transcript: &Transcript) -> Vec<Turn> {
                 user: content.to_string(),
                 items: Vec::new(),
                 finished: false,
+                text_open: false,
             });
             continue;
         }
@@ -184,7 +281,8 @@ fn read_turns(transcript: &Transcript) -> Vec<Turn> {
             continue;
         };
         match record {
-            TranscriptRecord::User { .. } | TranscriptRecord::Thinking { .. } => {}
+            TranscriptRecord::User { .. } => {}
+            TranscriptRecord::Thinking { .. } => turn.text_open = false,
             TranscriptRecord::Assistant { content } => {
                 turn.push_text(content);
                 turn.finished = true;
@@ -205,7 +303,11 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
                     turn.push_text(&text.text);
                 }
             }
+            acp::SessionUpdate::AgentThoughtChunk(_) | acp::SessionUpdate::Plan(_) => {
+                turn.text_open = false;
+            }
             acp::SessionUpdate::ToolCall(call) => {
+                turn.text_open = false;
                 let id = call.tool_call_id.to_string();
                 if let Some((title, status)) = turn.tool_mut(&id) {
                     *title = call.title.clone();
@@ -219,6 +321,7 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
                 }
             }
             acp::SessionUpdate::ToolCallUpdate(update) => {
+                turn.text_open = false;
                 if let Some((title, status)) = turn.tool_mut(&update.tool_call_id.to_string()) {
                     if let Some(new_title) = &update.fields.title {
                         *title = new_title.clone();
@@ -234,6 +337,7 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
             response: Ok(acp::AgentResponse::PromptResponse(_)),
             ..
         }) => turn.finished = true,
+        SessionEvent::Acp(AcpEvent::Request { .. }) => turn.text_open = false,
         SessionEvent::Acp(_) | SessionEvent::Nori(_) => {}
     }
 }

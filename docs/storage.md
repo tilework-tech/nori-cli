@@ -140,11 +140,13 @@ stay readable.
 Nori writes `session_meta`, `user`, and `session_event` records. A
 transcript seeded from a parent (`/fork`, or a native fork of a saved
 session) starts with the parent's records, so it can hold any record type. A
-carried fork is not seeded; it names the parent in `session_meta`. The other types are read for older files.
+native fork of a saved session copies only the parent's finished history and
+leaves out an unfinished last turn. A carried fork is not seeded; it names
+the parent in `session_meta`. The other types are read for older files.
 
 | `type` | Written | Fields |
 |---|---|---|
-| `session_meta` | yes | `session_id` (conversation ID), `project_id`, `started_at`, `cwd`, `cli_version`; optional `agent`, `git` (`branch`, `commit_hash`), `acp_session_id` (the agent's ACP session ID, for `session/load`), `forked_from` (parent conversation ID after a fork or a carried fork), `fork` (carried fork only: optional `source_agent` and `carried_context`, the record the session received, kept so a later carried fork passes it on; `turns_carried`, `turns_omitted`) |
+| `session_meta` | yes | `session_id` (conversation ID), `project_id`, `started_at`, `cwd`, `cli_version`; optional `agent`, `git` (`branch`, `commit_hash`), `acp_session_id` (the agent's ACP session ID, for `session/load`), `forked_from` (parent conversation ID after a fork or a carried fork), `fork` (a carried fork, or a fork of one, which copies its parent's: optional `source_agent` and `carried_context`, the record the session received, kept so a later carried fork passes it on; `turns_carried`, `turns_omitted`, both counting inherited turns). A session rebuilt from the transcript after a failed load keeps `forked_from` and `fork`. |
 | `user` | yes | `id`, `content`; optional `attachments`: `{type: "file_path", path}` or `{type: "base64", data, mime_type}` |
 | `session_event` | yes | `event` (the raw ACP or Nori session event); optional `observation_id`, `observed_at`, `historical_evidence`, `history_incomplete`, `response_kind` (`prompt`, `new_session`, `fork`) |
 | `assistant` | read only | `id`, `content` (blocks `{type: "text", text}` or `{type: "thinking", thinking}`); optional `agent` |

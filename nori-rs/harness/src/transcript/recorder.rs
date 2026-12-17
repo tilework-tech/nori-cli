@@ -273,7 +273,7 @@ impl TranscriptRecorder {
         agent: Option<String>,
         cli_version: &str,
         new_acp_session_id: String,
-        forked_from: String,
+        lineage: ForkLineage,
         seed_entries: Vec<TranscriptEntry>,
     ) -> io::Result<Self> {
         let project_id_info = compute_project_id(cwd).await?;
@@ -315,8 +315,8 @@ impl TranscriptRecorder {
             cli_version: cli_version.to_string(),
             git: git_info,
             acp_session_id: Some(new_acp_session_id),
-            forked_from: Some(forked_from),
-            fork: None,
+            forked_from: Some(lineage.forked_from),
+            fork: lineage.fork,
         };
 
         // Batch the metadata line plus every seeded entry into a single write.

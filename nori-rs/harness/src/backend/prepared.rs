@@ -88,11 +88,12 @@ impl PreparedAgent {
                 forked_from: parent_conversation_id,
                 fork: Some(crate::transcript::ForkMeta {
                     source_agent,
-                    carried_context: Some(transfer.context),
+                    carried_context: Some(transfer.context.clone()),
                     turns_carried: transfer.turns_carried,
                     turns_omitted: transfer.turns_omitted,
                 }),
                 seed_from: None,
+                send_record: Some(transfer.context),
             });
         }
         self

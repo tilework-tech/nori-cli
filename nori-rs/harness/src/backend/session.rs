@@ -666,14 +666,16 @@ impl AcpBackend {
                 .and_then(|lineage| Some((lineage, lineage.seed_from.as_deref()?)))
             {
                 Some((lineage, parent_path)) => {
-                    let seed_entries = crate::transcript::read_seed_entries(parent_path).await?;
+                    let seed_entries = crate::fork_transfer::finished_history(
+                        crate::transcript::read_seed_entries(parent_path).await?,
+                    );
                     TranscriptRecorder::new_forked(
                         &config.nori_home,
                         &cwd,
                         Some(config.agent.clone()),
                         &config.cli_version,
                         session_id.to_string(),
-                        lineage.forked_from.clone(),
+                        lineage.clone(),
                         seed_entries,
                     )
                     .await
@@ -686,7 +688,15 @@ impl AcpBackend {
                         &config.cli_version,
                         Some(session_id.to_string()),
                         config.conversation_id.map(|id| id.to_string()),
-                        config.fork_lineage.clone(),
+                        config.fork_lineage.clone().or_else(|| {
+                            let meta = &transcript?.meta;
+                            Some(crate::transcript::ForkLineage {
+                                forked_from: meta.forked_from.clone()?,
+                                fork: meta.fork.clone(),
+                                seed_from: None,
+                                send_record: None,
+                            })
+                        }),
                     )
                     .await
                 }
@@ -723,6 +733,18 @@ impl AcpBackend {
         let pending_hook_context = session_context_for_connection(config, &connection);
         let goal_ext_capability =
             goal_ext::GoalExtCapability::from_initialize_meta(connection.initialize_meta());
+        // A fresh session rebuilt from the transcript knows nothing of the
+        // record a carried fork received, so it goes ahead of the summary
+        // again. An agent that loaded or resumed the session holds it unless
+        // it never answered.
+        let fork_record = super::carried_record(config).or_else(|| {
+            let transcript = transcript?;
+            if pending_summary.is_some() {
+                transcript.meta.fork.as_ref()?.carried_context.clone()
+            } else {
+                super::unsent_record(transcript)
+            }
+        });
         let backend = Self {
             connection,
             session_id: Arc::new(RwLock::new(session_id)),
@@ -738,9 +760,7 @@ impl AcpBackend {
             conversation_id: Arc::new(RwLock::new(conversation_id)),
             approval_policy_tx,
             pending_compact_summary: Arc::new(Mutex::new(pending_summary)),
-            pending_fork_record: Arc::new(Mutex::new(
-                super::carried_record(config).or_else(|| transcript.and_then(super::unsent_record)),
-            )),
+            pending_fork_record: Arc::new(Mutex::new(fork_record)),
             thread_goal_state,
             goal_mcp_connected,
             goal_mcp_http_server,

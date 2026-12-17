@@ -459,7 +459,7 @@ use hooks::run_session_start_hooks;
 
 /// A carried record the agent never answered: a resumed carried fork whose
 /// transcript holds no finished turn sends it again with the next prompt.
-fn unsent_record(transcript: &crate::transcript::Transcript) -> Option<String> {
+pub(crate) fn unsent_record(transcript: &crate::transcript::Transcript) -> Option<String> {
     let answered = transcript.records().any(|record| {
         matches!(
             record,
@@ -482,8 +482,7 @@ fn carried_record(config: &AcpBackendConfig) -> Option<String> {
     config
         .fork_lineage
         .as_ref()
-        .and_then(|lineage| lineage.fork.as_ref())
-        .and_then(|fork| fork.carried_context.clone())
+        .and_then(|lineage| lineage.send_record.clone())
 }
 
 #[cfg(test)]

@@ -113,8 +113,12 @@ pub struct ForkLineage {
     pub forked_from: String,
     /// Set when the child received a carried record instead of a native fork.
     pub fork: Option<ForkMeta>,
-    /// Parent transcript whose entries the child's transcript starts with.
+    /// Parent transcript whose finished history the child's transcript
+    /// starts with.
     pub seed_from: Option<PathBuf>,
+    /// Record to send ahead of the child's first prompt that reaches the
+    /// agent, when the agent does not already hold it.
+    pub send_record: Option<String>,
 }
 
 /// Lineage of a session that continues another conversation through a

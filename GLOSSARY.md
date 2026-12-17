@@ -88,8 +88,9 @@ it.
 
 **Fork** — ACP `session/fork` at the head of the conversation, on the agent
 that owns the session. It starts a new conversation with the full history of
-the old one. `/fork` closes the old session; forking a saved session leaves
-it as it was. Fork never means going back to an earlier message; that is
+the old one; forking a saved session carries only its finished turns.
+`/fork` closes the old session; forking a saved session leaves it as it
+was. Fork never means going back to an earlier message; that is
 rewind. To continue on a different agent, see **carried fork**.
 
 **Goal** — A long-running objective set with `/goal <objective>`. While a goal

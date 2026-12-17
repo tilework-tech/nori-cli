@@ -153,6 +153,11 @@ impl AcpBackend {
                     return;
                 }
             };
+        let parent_fork =
+            crate::transcript::load_transcript_from_path(parent_recorder.transcript_path())
+                .await
+                .ok()
+                .and_then(|parent| parent.meta.fork);
 
         let forked = match TranscriptRecorder::new_forked(
             &self.nori_home,
@@ -160,7 +165,12 @@ impl AcpBackend {
             Some(self.agent_name.clone()),
             &self.cli_version,
             new_acp_session_id.to_string(),
-            previous_conversation_id.clone(),
+            crate::transcript::ForkLineage {
+                forked_from: previous_conversation_id.clone(),
+                fork: parent_fork,
+                seed_from: None,
+                send_record: None,
+            },
             seed_entries,
         )
         .await
