@@ -390,12 +390,9 @@ fn a_native_fork_of_a_session_with_no_finished_turn_is_refused() {
     assert_eq!(transcripts.len(), 1, "{transcripts:?}");
     let parent = transcripts[0].clone();
 
-    let mut child = TuiSession::spawn_with_config(
-        30,
-        110,
-        native(fork_to(&workspace, &parent, "mock-model")),
-    )
-    .expect("spawn fork");
+    let mut child =
+        TuiSession::spawn_with_config(30, 110, native(fork_to(&workspace, &parent, "mock-model")))
+            .expect("spawn fork");
     wait_for_phrase(&mut child, "no finished turns").expect("the refusal explains why");
     let screen = flat(&child.screen_contents());
     assert!(!screen.contains("Forked session"), "{screen}");
