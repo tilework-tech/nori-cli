@@ -34,6 +34,7 @@ impl WholeBufferCollector {
         };
         let source = &self.buffer[..=last_newline_idx];
         let source = &source[..committable_prefix_len(source)];
+        let source = &source[..super::settled::settled_prefix_len(source)];
         let mut rendered = Vec::new();
         markdown::append_markdown(source, self.width, &mut rendered);
         let mut complete_line_count = rendered.len();

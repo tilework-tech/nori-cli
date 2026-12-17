@@ -184,6 +184,7 @@ mod queue_recall;
 mod session_title_envelope;
 mod shell_host;
 mod skillsets_v2;
+mod stream_boundaries;
 mod terminal_title;
 mod thought_history;
 mod thought_status;

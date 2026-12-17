@@ -642,6 +642,13 @@ impl ChatWidget {
             None => RenderableItem::Owned(Box::new(())),
         };
         let mut flex = FlexRenderable::new();
+        if let Some(preview) = self
+            .stream_controller
+            .as_ref()
+            .and_then(crate::streaming::controller::StreamController::preview)
+        {
+            flex.push(0, preview);
+        }
         flex.push(1, active_cell_renderable);
         if self.config.thoughts_in_history && !self.pending_thought.is_empty() {
             flex.push(

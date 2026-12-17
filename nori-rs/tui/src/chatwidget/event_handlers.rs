@@ -857,6 +857,9 @@ impl ChatWidget {
             if is_idle {
                 self.app_event_tx.send(AppEvent::StopCommitAnimation);
             }
+            // Lines waiting to settle show below the history and may have
+            // changed with this tick.
+            self.request_redraw();
         }
     }
 
