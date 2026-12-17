@@ -428,35 +428,35 @@ fn streaming_cost_grows_linearly_with_message_length() {
 
 /// A paragraph whose first line holds something that could open an inline
 /// construct (an intraword `_`, arithmetic `*`, an emphasis never closed), or
-/// whose every line ends in a hard break, streams at the same linear cost as
-/// plain text.
+/// whose every line ends in a hard break, streams at bounded cost per line:
+/// what each commit renders again, the source after the last checkpoint,
+/// stays a few lines long however long the paragraph grows.
 #[test]
-fn streaming_cost_stays_linear_when_a_long_paragraph_opens_with_a_marker() {
+fn a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines() {
     for first_line in [
         "the pallet_count field\n",
         "a total of 4*6 boxes\n",
         "an *unclosed emphasis\n",
         "a hard break\\\n",
     ] {
-        let hard_breaks = first_line.ends_with("\\\n");
-        let lines = |count: i64| {
-            std::iter::once(first_line.to_string())
-                .chain((1..count).map(|index| {
-                    let end = if hard_breaks { "\\" } else { "" };
-                    format!("synthetic reply {index}{end}\n")
-                }))
-                .collect::<Vec<_>>()
+        let end = if first_line.ends_with("\\\n") {
+            "\\"
+        } else {
+            ""
         };
-        let (single_lines, double_lines) = (lines(4_000), lines(8_000));
-        let mut single = Duration::MAX;
-        let mut double = Duration::MAX;
-        for _ in 0..5 {
-            single = single.min(stream_time(&single_lines));
-            double = double.min(stream_time(&double_lines));
+        let mut collector = MarkdownStreamCollector::new(Some(80));
+        collector.push_delta(first_line);
+        collector.commit_complete_lines();
+        let mut longest_rerender = 0;
+        for index in 1..2_000 {
+            collector.push_delta(&format!("synthetic reply {index:04}{end}\n"));
+            collector.commit_complete_lines();
+            let rerendered = &collector.buffer[collector.checkpoint.offset..];
+            longest_rerender = longest_rerender.max(rerendered.lines().count());
         }
         assert!(
-            double < single * 3,
-            "after {first_line:?}, streaming 8,000 lines took {double:?}, more than 3x the {single:?} for 4,000 lines"
+            longest_rerender <= 2 * super::settled::HELD_LINES,
+            "after {first_line:?}, a commit re-rendered {longest_rerender} lines"
         );
     }
 }
