@@ -859,8 +859,11 @@ fn test_cloud_mode_requires_handroll_binary() {
         .wait_for_text("nori-handroll", TIMEOUT)
         .expect("missing handroll binary should produce an actionable error");
     session
-        .wait_for_text("Nori Sessions", TIMEOUT)
-        .expect("error should tell the user to install Nori Sessions");
+        .wait_for_text(
+            "curl -fsSL https://norisessions.com/install.sh | bash",
+            TIMEOUT,
+        )
+        .expect("error should give the stable Handroll install command");
     let contents = session.screen_contents();
     assert!(
         !tui_pty_e2e::has_composer_row(&contents),

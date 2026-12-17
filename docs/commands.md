@@ -205,6 +205,9 @@ All [TUI options](#tui-options) are accepted, but the agent is always
   with `nori-handroll login`.
 - The binary is `$NORI_HANDROLL_BIN` when set, else the first executable
   `nori-handroll` on `PATH`. A missing binary fails before the TUI starts.
+  When it is missing from `PATH`, the error prints the stable Handroll
+  installer, `curl -fsSL https://norisessions.com/install.sh | bash`. A
+  `NORI_HANDROLL_BIN` that names no file fails with that path instead.
 - `[cloud] broker_url` is passed to the child as `NORI_BROKER_URL`.
 - By default, the TUI opens the cloud session picker at startup. Both this picker
   and the in-session `/resume` picker show sessions the broker makes available
