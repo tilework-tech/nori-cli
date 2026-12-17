@@ -1,0 +1,21 @@
+[Nori fork record]
+This session continues a conversation the user had in an earlier session with mock-model. The record below is reconstructed from that conversation's visible messages; it is not a replay of the other agent's session. It leaves out that agent's private reasoning, tool output, and any approvals the user gave it. Tool calls listed below already ran, failed, or stopped in the earlier session: treat them as history and do not repeat them unless the user asks. Permissions in this session start fresh.
+
+[Turn 1]
+User: plan the lilac parser
+Agent: Lilac-plan-ready
+
+[Turn 2]
+User: child question after the fork
+Agent: Native-child-answer
+[End of the fork record.]
+
+<context>
+Source: this message is from Nori CLI.
+
+You are operating over ACP.
+For Nori CLI implementation questions, use https://github.com/tilework-tech/nori-cli as the stable source reference.
+MCP-backed Nori affordances, including /goal completion tools such as update_goal, are unavailable in this session.
+</context>
+
+hello from the eliza child

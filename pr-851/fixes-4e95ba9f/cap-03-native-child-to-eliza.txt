@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Continuing session e4f2af47-08ff-45b4-aaec-8e7b65f25ba3 from Mock ACP on ElizACP. With your first message, ElizACP
+gets a reconstructed record of 2 finished turns. Tool calls are not re-run and approvals start fresh. The original is
+unchanged: nori resume e4f2af47-08ff-45b4-aaec-8e7b65f25ba3
+
+
+〉hello from the eliza child
+
+
+• Memory safety is a state of mind.
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

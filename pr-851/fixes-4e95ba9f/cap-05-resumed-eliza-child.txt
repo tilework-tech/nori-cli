@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+〉hello from the eliza child
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Memory safety is a state of mind.
+
+  ▎ nori · invitation
+  ▎ If nori is useful to you, star tilework-tech/nori-cli on GitHub. The repo is also a starting point for building your
+  ▎ own ACP agent or client.
+  ▎ github.com/tilework-tech/nori-cli
+
+
+〉tell me again what we planned
+
+
+• Memory safety is a state of mind.
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

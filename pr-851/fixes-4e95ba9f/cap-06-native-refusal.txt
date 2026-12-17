@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+■ Failed to fork ACP session: mock-model refused to fork session 0: session not found
+
+  ▎ nori · tip
+  ▎ /agent switches to another ACP agent, such as Claude Code, Codex, or Gemini.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       ~/org/workspace/.worktrees/fork-proof/fixes/ws
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉plan the lilac parser
+
+
+• Lilac-plan-ready
+
+
+〉busy migration step mock:request-permission
+
+
+• Lilac-plan-ready
+
+
+  Would you like to allow execute: Execute shell command?
+
+  Execute shell command
+  Command: echo
+  echo 'Hello from permission test'
+
+  ▏› 1. Allow (y)                                                                                                    ▕
+     2. Reject (esc)
+
+  Press enter to confirm or esc to reject

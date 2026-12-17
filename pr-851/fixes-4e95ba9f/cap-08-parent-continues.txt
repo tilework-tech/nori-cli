@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       ~/org/workspace/.worktrees/fork-proof/fixes/ws
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉plan the lilac parser
+
+
+• Lilac-plan-ready
+
+
+〉busy migration step mock:request-permission
+
+
+• Lilac-plan-ready
+
+• Permission: Allow Execute shell command
+
+• Permission granted with option: allow
+
+
+〉parent continues after the forks
+
+
+• Lilac-plan-ready
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

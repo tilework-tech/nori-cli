@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Forked session 0c42cfe6-5707-4c4c-a896-7ed95adbda32 on Mock ACP with ACP session/fork. The original is unchanged: nori
+resume 0c42cfe6-5707-4c4c-a896-7ed95adbda32
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• replay chunk 0replay chunk 1
+
+  ▎ nori · tip
+  ▎ Press Left on an empty prompt to see your agent sessions and move between them.
+
+
+〉child question after the fork
+
+
+• Native-child-answer
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

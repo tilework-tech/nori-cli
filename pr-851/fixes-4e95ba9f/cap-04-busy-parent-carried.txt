@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Continuing session 0c42cfe6-5707-4c4c-a896-7ed95adbda32 from Mock ACP on ElizACP. With your first message, ElizACP
+gets a reconstructed record of 1 finished turn (the unfinished last turn left out). Tool calls are not re-run and
+approvals start fresh. The original is unchanged: nori resume 0c42cfe6-5707-4c4c-a896-7ed95adbda32
+
+  ▎ nori · tip
+  ▎ While a turn runs, Enter steers your message into it and Tab queues it for the next turn.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

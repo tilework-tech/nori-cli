@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+■ Couldn't fork session 632eb3ac-81b1-4846-95ad-00715d89fbae: the source conversation has no finished turns to carry.
+
+• No session is active - /resume retries the picker, /new starts a fresh session.
+
+  ▎ nori · tip
+  ▎ Ctrl+T opens the full transcript, and /screen switches to a full-screen view.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main
