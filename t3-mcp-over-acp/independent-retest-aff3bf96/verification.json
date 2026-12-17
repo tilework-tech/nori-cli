@@ -1,0 +1,52 @@
+{
+  "sessions": "aff3bf96f5d476f10ad3a11e998e8709f34d5a7e",
+  "registry": "47b6c90702bbe1c924b1d607d93828b90be2fa63",
+  "bun": "1.4.2",
+  "sdk": "1.5.0",
+  "directory": "broker/server",
+  "sha256": {
+    "test/features/acp-middleman/mcp-over-acp-hub.test.ts": "a0bdd42ed6fb6ebd761cb2d9037e14f5a5a17bf4dc05d08f845d09b47ba8accf",
+    "test/features/acp-middleman/mcp-over-acp.test.ts": "4c6ea28af7a895d66f77b70a01a5b0318249b78314bf88d4c3cf27ad5d9142d9",
+    "test/fleet/acp-bridge-mcp-over-acp.test.ts": "5fea20f6d8bcd27f3e3d8e8dd342be89ec08b62c16de833f7479ac9b970b6441",
+    "src/nori-acp-middleman/proxy/mcp-over-acp.ts": "3d6e4cb48ca12155bae0965e26d90ae3773b92bb0ed973b4c0e10bbfa6e51f85",
+    "src/nori-acp-middleman/proxy/docs.md": "a5846885ef4b322e8d388797b73aefbe86f969564b3a067d353ccad705698850"
+  },
+  "runs": [
+    {
+      "run": "hub",
+      "passCount": 17,
+      "failCount": 0,
+      "expectCalls": 56
+    },
+    {
+      "run": "broker",
+      "passCount": 59,
+      "failCount": 0,
+      "expectCalls": 252
+    },
+    {
+      "run": "bridge",
+      "passCount": 5,
+      "failCount": 0,
+      "expectCalls": 64
+    },
+    {
+      "run": "combined",
+      "passCount": 81,
+      "failCount": 0,
+      "expectCalls": 372
+    },
+    {
+      "run": "hub2",
+      "passCount": 17,
+      "failCount": 0,
+      "expectCalls": 56
+    },
+    {
+      "run": "hub3",
+      "passCount": 17,
+      "failCount": 0,
+      "expectCalls": 56
+    }
+  ]
+}

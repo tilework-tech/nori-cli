@@ -1,0 +1,115 @@
+{
+  "verifiedUtc": "2026-12-17T12:33:54Z",
+  "source": "GitHub commit check runs cross-checked with PR headRefOid and statusCheckRollup",
+  "results": [
+    {
+      "pr": "https://github.com/tilework-tech/nori-sessions/pull/3717",
+      "head": "aff3bf96f5d476f10ad3a11e998e8709f34d5a7e",
+      "rollupSuccesses": 18,
+      "runs": [
+        {
+          "name": "Test",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154302223446"
+        },
+        {
+          "name": "Docs",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154302223424"
+        },
+        {
+          "name": "Build (blacksmith-4vcpu-ubuntu-2404)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154302223403"
+        },
+        {
+          "name": "Broker UI Lint (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960912"
+        },
+        {
+          "name": "Admin Panel install script",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960710"
+        },
+        {
+          "name": "Nori desktop (Electron)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960601"
+        },
+        {
+          "name": "Login Site (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960525"
+        },
+        {
+          "name": "Login Site e2e (Playwright)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960460"
+        },
+        {
+          "name": "Broker CLI (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960425"
+        },
+        {
+          "name": "Onboarding UI (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960237"
+        },
+        {
+          "name": "Format",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960134"
+        },
+        {
+          "name": "Dependency audit",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960108"
+        },
+        {
+          "name": "Broker (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960074"
+        },
+        {
+          "name": "Local Docker runtime",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960065"
+        },
+        {
+          "name": "Skillsets library parity",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960062"
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960035"
+        },
+        {
+          "name": "OAuth Proxy (TypeScript)",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301960006"
+        },
+        {
+          "name": "Broker static checks",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-sessions/actions/runs/50052415183/job/154301959519"
+        }
+      ]
+    },
+    {
+      "pr": "https://github.com/tilework-tech/nori-monorepo/pull/321",
+      "head": "47b6c90702bbe1c924b1d607d93828b90be2fa63",
+      "rollupSuccesses": 1,
+      "runs": [
+        {
+          "name": "check",
+          "conclusion": "success",
+          "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50052425048/job/154301992638"
+        }
+      ]
+    }
+  ]
+}
