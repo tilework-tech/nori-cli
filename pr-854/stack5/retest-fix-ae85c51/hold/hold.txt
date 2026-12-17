@@ -1,0 +1,6 @@
+parent854 G1000-gen: history rows at 3 s=69 screen rows=33 last=synthetic reply 68
+parent854 B1000-gen: history rows at 3 s=68 screen rows=33 last=synthetic reply 67
+head854 G1000-gen: history rows at 3 s=10 screen rows=10 last=synthetic reply 661
+head854 B1000-gen: history rows at 3 s=69 screen rows=33 last=synthetic reply 68
+fixed854 G1000-gen: history rows at 3 s=69 screen rows=33 last=synthetic reply 68
+fixed854 B1000-gen: history rows at 3 s=68 screen rows=33 last=synthetic reply 67

@@ -1,0 +1,60 @@
+/ T R A N S C R I P T / / / / / / / / /
+  〉nori CLI v0.0.0
+
+  System       /tmp/…/…-100000/project
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default M
+
+
+
+〉notes please
+
+
+• Depot memo one marks a two-line
+  highlight inside a four-line paragraph
+  that a narrow window must keep
+  together
+  before the memo ends.
+
+  Depot memo two runs long on purpose
+  row two of the second synthetic memo
+  row three starts a brief highlight
+  that
+  ends on row four right after it, and
+  row five starts a quick code note that
+  ends on row six right after that one
+  row seven of the second synthetic memo
+  row eight of the second synthetic memo
+  row nine of the second synthetic memo
+  row ten of the second synthetic memo
+  row eleven of the second synthetic
+  memo
+┄ 31 more lines
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+───────────────────────────────── 100% ─
+ ↑/↓ to scroll   pgup/pgdn to page   hom
+ q to quit   esc to edit prev
+
