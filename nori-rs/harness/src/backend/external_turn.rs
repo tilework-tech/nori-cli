@@ -97,13 +97,11 @@ impl ExternalActivity {
                 let terminal = match meta.get("nori/turnState").and_then(|v| v.as_str()) {
                     Some("active") if id.is_some() => None,
                     Some("idle") if id.is_some() => {
-                        // A turn joined mid-flight may never have seen its ID; on one
-                        // ordered stream the next identified idle is its end.
                         if self
                             .active
                             .as_ref()
                             .and_then(|turn| turn.provider_id.as_deref())
-                            .is_some_and(|known| Some(known) != id)
+                            != id
                         {
                             return vec![];
                         }
