@@ -1,0 +1,48 @@
+[1;38;2;120;220;140mTWO SUCCESSIVE RESUMES OF A CARRIED CHILD ON ElizACP (no load) (s4): prompts after each resume[0m
+>> session/new {"cwd": "/home/sprite/org/workspace/cli/.worktrees/retest/run/s4/cwd", "mcpServers": []}
+>> session/new {"cwd": "/home/sprite/org/workspace/cli/.worktrees/retest/run/s4/cwd", "mcpServers": []}
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+[1;38;2;140;180;255m[Nori fork record][0m
+
+[1;38;2;140;180;255m[Turn 1][0m
+User: coral turn one
+Agent: Coral answer.
+
+[1;38;2;140;180;255m[Turn 2][0m
+User: coral turn two
+Agent: Coral answer.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+User: child turn alpha
+Assistant: Memory safety is a state of mind.
+
+<context …>
+
+--block--
+resume one beta
+>> initialize {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": true, "writeTextFile": true}, "term
+inal": false, "auth": {"terminal": false}}, "clientInfo"
+>> session/new {"cwd": "/home/sprite/org/workspace/cli/.worktrees/retest/run/s4/cwd", "mcpServers": []}
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+[1;38;2;140;180;255m[Nori fork record][0m
+
+[1;38;2;140;180;255m[Turn 1][0m
+User: coral turn one
+Agent: Coral answer.
+
+[1;38;2;140;180;255m[Turn 2][0m
+User: coral turn two
+Agent: Coral answer.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+Assistant: Memory safety is a state of mind.
+User: resume one beta
+Assistant: The borrow checker sees what you cannot.
+
+<context …>
+
+--block--
+resume two gamma
+ 

@@ -1,0 +1,31 @@
+PROMPTS NORI SENT TO ElizACP (s2): native child -> ElizACP, then busy parent -> ElizACP
+=====PROMPT=====
+--block--
+[Nori fork record]
+
+[Turn 1]
+User: plan the lilac parser
+Agent: Lilac answer ready.
+
+[Turn 2]
+User: native child follow-up
+Agent: Lilac answer ready.
+[End of the fork record.]
+
+<context …>
+
+--block--
+eliza after native child
+=====PROMPT=====
+--block--
+[Nori fork record]
+
+[Turn 1]
+User: plan the lilac parser
+Agent: Lilac answer ready.
+[End of the fork record.]
+
+<context …>
+
+--block--
+eliza after busy parent

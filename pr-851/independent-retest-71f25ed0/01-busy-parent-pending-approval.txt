@@ -1,0 +1,40 @@
+
+
+  〉nori CLI v0.0.0
+
+  System       ~/org/workspace/cli/.worktrees/retest/run/s2/cwd
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉plan the lilac parser
+
+
+│ RSN-SECRET lilac reasoning
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Lilac answer ready.
+
+
+〉busy migration step mock:request-permission
+
+
+│ RSN-SECRET lilac reasoning
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Lilac answer ready.
+
+
+  Would you like to allow execute: Execute shell command?
+
+  Execute shell command
+  Command: echo
+  echo 'Hello from permission test'
+
+  ▏› 1. Allow (y)                                                                                                    ▕
+     2. Reject (esc)
+
+  Press enter to confirm or esc to reject                                                                               

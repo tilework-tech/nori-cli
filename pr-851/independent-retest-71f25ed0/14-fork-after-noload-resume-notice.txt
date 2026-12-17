@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Continuing session adfd7b9b-26cf-4685-842b-6801af1c89ef from ElizACP on Mock ACP. With your first message, Mock ACP
+gets a reconstructed record of 1 finished turn. Tool calls are not re-run and approvals start fresh. The original is
+unchanged: nori resume adfd7b9b-26cf-4685-842b-6801af1c89ef
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

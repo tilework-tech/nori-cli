@@ -1,0 +1,32 @@
+[1;38;2;120;220;140mPROMPTS NORI SENT TO ElizACP (s2): native child -> ElizACP, then busy parent -> ElizACP[0m
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+[1;38;2;140;180;255m[Nori fork record][0m
+
+[1;38;2;140;180;255m[Turn 1][0m
+User: plan the lilac parser
+Agent: Lilac answer ready.
+
+[1;38;2;140;180;255m[Turn 2][0m
+User: native child follow-up
+Agent: Lilac answer ready.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+<context …>
+
+--block--
+eliza after native child
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+[1;38;2;140;180;255m[Nori fork record][0m
+
+[1;38;2;140;180;255m[Turn 1][0m
+User: plan the lilac parser
+Agent: Lilac answer ready.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+<context …>
+
+--block--
+eliza after busy parent
+ 

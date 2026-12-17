@@ -1,0 +1,15 @@
+NATIVE CHILD TRANSCRIPT (s2, child of the busy parent; ACP id 700)
+entries: meta, user/agent text, requests; no replay chunks, no unfinished turn
+
+META forked_from= 8e9ec96f-da3c-427f-a941-fd6df0cec615 acp= 700 fork.src= None carried= None
+USER 'plan the lilac parser'
+  user_message_chunk 'plan the lilac parser' 
+  agent_thought_chunk 'RSN-SECRET lilac reasoning' 
+  agent_message_chunk 'Lilac answer ready.' 
+USER 'native child follow-up'
+  user_message_chunk 'native child follow-up' 
+  agent_thought_chunk 'RSN-SECRET lilac reasoning' 
+  agent_message_chunk 'Lilac answer ready.' 
+
+grep 'replay chunk' in child transcript: 0
+grep 'busy migration' in child transcript: 0

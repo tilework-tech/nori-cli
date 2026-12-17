@@ -1,0 +1,40 @@
+[2m• [0m[39m[49mMock ACP options: Model=[1m[38;5;6mMock Default Model[0m[39m[49m, Thought Level=[1m[38;5;6mMedium[0;2m[39m[49m (/config to change)
+
+
+[1m〉[0m[39m[49mplan the lilac parser
+
+
+[2m│ [3mRSN-SECRET lilac reasoning
+
+[0;2m[39m[49m─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mLilac answer ready.
+
+
+[1;2m〉[0m[39m[49mbusy migration step mock:request-permission
+
+
+[2m│ [3mRSN-SECRET lilac reasoning
+
+[0;2m[39m[49m─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mLilac answer ready.
+
+[2m• [0m[39m[49mPermission: Allow [38;5;8mExecute shell command
+
+[2m[39m• [0m[39m[49mPermission granted with option: allow
+
+
+[1;2m〉[0m[39m[49mparent keeps going
+
+
+[2m│ [3mRSN-SECRET lilac reasoning
+
+[0;2m[39m[49m─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• [0m[39m[49mLilac answer ready.
+
+
+[1m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell · [0;1m[39m[49m@[0;2m[39m[49m files · [0;1m[39m[49m?[0;2m[39m[49m help[0m[39m[49m                                                                         [38;5;3m⎇ main

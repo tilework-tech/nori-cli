@@ -1,0 +1,10 @@
+[1;38;2;120;220;140mFORK AFTER A NO-LOAD RESUME (s5): ElizACP session with 2 turns, resumed, 1 more turn, then --fork-to mock-model[0m
+record Nori sent to the mock:
+
+[1;38;2;140;180;255m[Turn 1][0m
+User: after resume third
+Agent: The borrow checker loves you too.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+turns the user had: ordinary eliza first / ordinary eliza second / after resume third
+ 

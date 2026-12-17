@@ -1,0 +1,18 @@
+[1;38;2;120;220;140mFORK OF THE TWICE-RESUMED CARRIED CHILD (s4) -> mock-model: record sent[0m
+
+Turns 1 to 2 were carried into that conversation from an earlier one with mock-model.
+[1;38;2;140;180;255m[Turn 1][0m
+User: coral turn one
+Agent: Coral answer.
+
+[1;38;2;140;180;255m[Turn 2][0m
+User: coral turn two
+Agent: Coral answer.
+
+[1;38;2;140;180;255m[Turn 3][0m
+User: resume two gamma
+Agent: Every lifetime has a beginning and an end.
+[1;38;2;140;180;255m[End of the fork record.][0m
+
+missing: 'child turn alpha' (child's own turn) and 'resume one beta' (turn after the first resume)
+ 

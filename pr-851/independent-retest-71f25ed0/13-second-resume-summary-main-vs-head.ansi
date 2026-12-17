@@ -1,0 +1,42 @@
+[1;38;2;120;220;140mBASELINE: ordinary ElizACP session resumed twice, main 6273b9c3 vs #851 71f25ed0 (s6main)[0m
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+<context …>
+--block--
+MAIN first question
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+User: MAIN first question
+Assistant: It sounds like you're having ownership issues.
+<context …>
+--block--
+MAIN resume one
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+Assistant: It sounds like you're having ownership issues.
+User: MAIN resume one
+Assistant: I knew you'd come around eventually.
+<context …>
+--block--
+MAIN resume two
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+<context …>
+--block--
+NEW first question
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+User: NEW first question
+Assistant: All these 'a, 'b... I'm ticked off, all right (see what I did there?)
+<context …>
+--block--
+NEW resume one
+[1;38;2;140;180;255m=====PROMPT=====[0m
+--block--
+Assistant: All these 'a, 'b... I'm ticked off, all right (see what I did there?)
+User: NEW resume one
+Assistant: Every lifetime has a beginning and an end.
+<context …>
+--block--
+NEW resume two
+ 

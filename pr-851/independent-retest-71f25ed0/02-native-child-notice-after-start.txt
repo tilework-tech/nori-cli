@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Forked session 8e9ec96f-da3c-427f-a941-fd6df0cec615 on Mock ACP with ACP session/fork. The original is unchanged: nori
+resume 8e9ec96f-da3c-427f-a941-fd6df0cec615
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• replay chunk 0replay chunk 1
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

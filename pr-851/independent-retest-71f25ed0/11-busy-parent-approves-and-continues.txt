@@ -1,0 +1,40 @@
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉plan the lilac parser
+
+
+│ RSN-SECRET lilac reasoning
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Lilac answer ready.
+
+
+〉busy migration step mock:request-permission
+
+
+│ RSN-SECRET lilac reasoning
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Lilac answer ready.
+
+• Permission: Allow Execute shell command
+
+• Permission granted with option: allow
+
+
+〉parent keeps going
+
+
+│ RSN-SECRET lilac reasoning
+
+─ Worked for 0s ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• Lilac answer ready.
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

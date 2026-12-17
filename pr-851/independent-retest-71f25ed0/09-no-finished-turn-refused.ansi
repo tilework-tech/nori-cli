@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[38;5;1m■ Couldn't fork session 98ae43a7-1003-44e2-93a2-c553a89a45e9: the source conversation has no finished turns to carry.
+
+[2m[39m• [0m[39m[49mNo session is active - /resume retries the picker, /new starts a fresh session.
+
+  [2m▎[0m[39m[49m [1mnori[0;2m[39m[49m · tip
+[0m[39m[49m  [2m▎[0m[39m[49m While a turn runs, Enter steers your message into it and Tab queues it for the next turn.
+  [2m▎[0m[39m[49m [1;2mEsc[0;2m[39m[49m dismiss
+
+
+[0;1m[39m[49m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell · [0;1m[39m[49m@[0;2m[39m[49m files · [0;1m[39m[49m?[0;2m[39m[49m help[0m[39m[49m                                                                         [38;5;3m⎇ main

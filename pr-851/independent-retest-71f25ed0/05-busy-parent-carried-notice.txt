@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Continuing session 8e9ec96f-da3c-427f-a941-fd6df0cec615 from Mock ACP on ElizACP. With your first message, ElizACP
+gets a reconstructed record of 1 finished turn (the unfinished last turn left out). Tool calls are not re-run and
+approvals start fresh. The original is unchanged: nori resume 8e9ec96f-da3c-427f-a941-fd6df0cec615
+
+  ▎ nori · invitation
+  ▎ If nori is useful to you, star tilework-tech/nori-cli on GitHub. The repo is also a starting point for building your
+  ▎ own ACP agent or client.
+  ▎ Tab ask your agent to star it  Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main

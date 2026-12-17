@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+■ Failed to fork ACP session: mock-model answered the fork with the same session ID as its source (0); the parent was
+left as it was
+
+  ▎ nori · tip
+  ▎ Press Left on an empty prompt to see your agent sessions and move between them.
+  ▎ Esc dismiss
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                         ⎇ main
