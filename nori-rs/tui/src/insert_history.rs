@@ -37,11 +37,13 @@ fn queue_colors(writer: &mut impl Write, fg: Color, bg: Color) -> io::Result<()>
     )
 }
 
+/// Each span styled the way the viewport draws it: the line's style, with the
+/// span's own style on top.
 fn merged_line_spans(line: &Line<'_>) -> Vec<Span<'static>> {
     line.spans
         .iter()
         .map(|span| Span {
-            style: span.style.patch(line.style),
+            style: line.style.patch(span.style),
             content: span.content.to_string().into(),
         })
         .collect()

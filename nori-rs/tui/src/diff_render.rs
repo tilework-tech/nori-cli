@@ -10,6 +10,7 @@ use ratatui::text::Span as RtSpan;
 use ratatui::widgets::Paragraph;
 use ratatui::widgets::Widget;
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::Path;
 use std::path::PathBuf;
 use unicode_width::UnicodeWidthChar;
@@ -23,6 +24,8 @@ use crate::render::renderable::ColumnRenderable;
 use crate::render::renderable::InsetRenderable;
 use crate::render::renderable::Renderable;
 use crate::ui_types::FileChange;
+
+mod emphasis;
 
 // ---------------------------------------------------------------------------
 // Color-level and theme detection
@@ -47,10 +50,20 @@ const DARK_TC_DEL_BG: (u8, u8, u8) = (74, 34, 29);
 const LIGHT_TC_ADD_BG: (u8, u8, u8) = (218, 251, 225);
 const LIGHT_TC_DEL_BG: (u8, u8, u8) = (255, 235, 233);
 
+// Stronger tints for the changed words inside an edited line.
+const DARK_TC_ADD_EMPH: (u8, u8, u8) = (44, 110, 66);
+const DARK_TC_DEL_EMPH: (u8, u8, u8) = (128, 46, 38);
+const LIGHT_TC_ADD_EMPH: (u8, u8, u8) = (172, 238, 187);
+const LIGHT_TC_DEL_EMPH: (u8, u8, u8) = (255, 193, 186);
+
 const DARK_256_ADD_BG: u8 = 22;
 const DARK_256_DEL_BG: u8 = 52;
 const LIGHT_256_ADD_BG: u8 = 194;
 const LIGHT_256_DEL_BG: u8 = 224;
+const DARK_256_ADD_EMPH: u8 = 28;
+const DARK_256_DEL_EMPH: u8 = 88;
+const LIGHT_256_ADD_EMPH: u8 = 157;
+const LIGHT_256_DEL_EMPH: u8 = 217;
 
 fn diff_color_level() -> DiffColorLevel {
     let Some(level) = supports_color::on_cached(supports_color::Stream::Stdout) else {
@@ -98,27 +111,72 @@ fn resolve_bg(theme: DiffTheme, level: DiffColorLevel, is_add: bool) -> Option<C
     }
 }
 
+/// The style for the changed words of an edited line: a stronger tint, or
+/// bold underline where there is no background tint.
+fn resolve_emphasis(theme: DiffTheme, level: DiffColorLevel, is_add: bool) -> Style {
+    #[allow(clippy::disallowed_methods)]
+    let bg = match level {
+        DiffColorLevel::TrueColor => {
+            let (r, g, b) = match (theme, is_add) {
+                (DiffTheme::Dark, true) => DARK_TC_ADD_EMPH,
+                (DiffTheme::Dark, false) => DARK_TC_DEL_EMPH,
+                (DiffTheme::Light, true) => LIGHT_TC_ADD_EMPH,
+                (DiffTheme::Light, false) => LIGHT_TC_DEL_EMPH,
+            };
+            Color::Rgb(r, g, b)
+        }
+        DiffColorLevel::Ansi256 => Color::Indexed(match (theme, is_add) {
+            (DiffTheme::Dark, true) => DARK_256_ADD_EMPH,
+            (DiffTheme::Dark, false) => DARK_256_DEL_EMPH,
+            (DiffTheme::Light, true) => LIGHT_256_ADD_EMPH,
+            (DiffTheme::Light, false) => LIGHT_256_DEL_EMPH,
+        }),
+        DiffColorLevel::Ansi16 => {
+            return Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED);
+        }
+    };
+    Style::default().bg(bg)
+}
+
 struct DiffRenderStyleContext {
     add_bg: Option<Color>,
     del_bg: Option<Color>,
+    add_emphasis: Style,
+    del_emphasis: Style,
 }
 
 impl DiffRenderStyleContext {
     fn new() -> Self {
-        let theme = diff_theme();
-        let level = diff_color_level();
+        Self::for_terminal(diff_theme(), diff_color_level())
+    }
+
+    fn for_terminal(theme: DiffTheme, level: DiffColorLevel) -> Self {
         Self {
             add_bg: resolve_bg(theme, level, true),
             del_bg: resolve_bg(theme, level, false),
+            add_emphasis: resolve_emphasis(theme, level, true),
+            del_emphasis: resolve_emphasis(theme, level, false),
         }
     }
 
     #[cfg(test)]
     fn ansi16() -> Self {
-        Self {
-            add_bg: None,
-            del_bg: None,
-        }
+        Self::for_terminal(DiffTheme::Dark, DiffColorLevel::Ansi16)
+    }
+
+    #[cfg(test)]
+    fn truecolor_dark() -> Self {
+        Self::for_terminal(DiffTheme::Dark, DiffColorLevel::TrueColor)
+    }
+
+    #[cfg(test)]
+    fn is_emphasis(&self, style: Style) -> bool {
+        [self.add_emphasis, self.del_emphasis]
+            .iter()
+            .any(|emphasis| match emphasis.bg {
+                Some(bg) => style.bg == Some(bg),
+                None => style.add_modifier.contains(emphasis.add_modifier),
+            })
     }
 }
 
@@ -383,6 +441,7 @@ fn render_change_with_ctx(
                         .as_ref()
                         .and_then(|lines| lines.get(i))
                         .map(Vec::as_slice),
+                    &[],
                 ));
             }
         }
@@ -404,6 +463,7 @@ fn render_change_with_ctx(
                         .as_ref()
                         .and_then(|lines| lines.get(i))
                         .map(Vec::as_slice),
+                    &[],
                 ));
             }
         }
@@ -455,9 +515,24 @@ fn render_change_with_ctx(
                         (lines.len() == h.lines().len()).then_some(lines)
                     });
 
+                    let hunk_emphasis = emphasis::hunk_emphasis(
+                        &h.lines()
+                            .iter()
+                            .map(|line| match line {
+                                diffy::Line::Insert(text) => {
+                                    (Some(true), text.trim_end_matches('\n'))
+                                }
+                                diffy::Line::Delete(text) => {
+                                    (Some(false), text.trim_end_matches('\n'))
+                                }
+                                diffy::Line::Context(text) => (None, text.trim_end_matches('\n')),
+                            })
+                            .collect::<Vec<_>>(),
+                    );
                     let mut old_ln = h.old_range().start();
                     let mut new_ln = h.new_range().start();
                     for (line_idx, l) in h.lines().iter().enumerate() {
+                        let line_emphasis = hunk_emphasis[line_idx].as_slice();
                         let syntax_spans = hunk_syntax_lines
                             .as_ref()
                             .and_then(|lines| lines.get(line_idx))
@@ -476,6 +551,7 @@ fn render_change_with_ctx(
                                     },
                                     ctx,
                                     syntax_spans,
+                                    line_emphasis,
                                 ));
                                 new_ln += 1;
                             }
@@ -492,6 +568,7 @@ fn render_change_with_ctx(
                                     },
                                     ctx,
                                     syntax_spans,
+                                    line_emphasis,
                                 ));
                                 old_ln += 1;
                             }
@@ -508,6 +585,7 @@ fn render_change_with_ctx(
                                     },
                                     ctx,
                                     syntax_spans,
+                                    line_emphasis,
                                 ));
                                 old_ln += 1;
                                 new_ln += 1;
@@ -573,8 +651,9 @@ fn push_wrapped_diff_line_maybe_syntax(
     layout: DiffLineLayout,
     ctx: &DiffRenderStyleContext,
     syntax_spans: Option<&[RtSpan<'static>]>,
+    emphasis: &[Range<usize>],
 ) -> Vec<RtLine<'static>> {
-    push_wrapped_diff_line_with_syntax(line_number, kind, text, syntax_spans, layout, ctx)
+    push_wrapped_diff_line_with_syntax(line_number, kind, text, syntax_spans, emphasis, layout, ctx)
 }
 
 #[cfg(test)]
@@ -593,6 +672,7 @@ fn push_wrapped_diff_line_for_path(
         kind,
         text,
         syntax_spans.as_deref(),
+        &[],
         layout,
         ctx,
     )
@@ -603,6 +683,7 @@ fn push_wrapped_diff_line_with_syntax(
     kind: DiffLineType,
     text: &str,
     syntax_spans: Option<&[RtSpan<'static>]>,
+    emphasis: &[Range<usize>],
     layout: DiffLineLayout,
     ctx: &DiffRenderStyleContext,
 ) -> Vec<RtLine<'static>> {
@@ -643,6 +724,12 @@ fn push_wrapped_diff_line_with_syntax(
             .collect(),
         None => vec![RtSpan::styled(text.to_string(), line_style)],
     };
+    let emphasis_style = match kind {
+        DiffLineType::Insert => ctx.add_emphasis,
+        DiffLineType::Delete => ctx.del_emphasis,
+        DiffLineType::Context => Style::default(),
+    };
+    let content_spans = emphasis::emphasize_spans(content_spans, emphasis, emphasis_style);
     let wrapped_chunks = wrap_styled_spans(&content_spans, available_content_cols);
 
     for chunk in wrapped_chunks {
@@ -671,7 +758,8 @@ fn push_wrapped_diff_line_with_syntax(
                 spans.push(RtSpan::styled(sign, content_style));
             }
             spans.extend(chunk.into_iter().map(|span| {
-                let style = span.style.patch(bg_style);
+                // The span's own background (word emphasis) wins.
+                let style = bg_style.patch(span.style);
                 RtSpan::styled(span.content.into_owned(), style)
             }));
             let pad = (layout.width + layout.outer_pad).saturating_sub(used_cols);
@@ -1105,11 +1193,7 @@ mod tests {
         let prefix_width: usize = 4;
         let area = Rect::new(0, 0, total_width, 4);
 
-        #[allow(clippy::disallowed_methods)]
-        let ctx = DiffRenderStyleContext {
-            add_bg: Some(Color::Rgb(33, 58, 43)),
-            del_bg: Some(Color::Rgb(74, 34, 29)),
-        };
+        let ctx = DiffRenderStyleContext::truecolor_dark();
 
         // Produce a diff line the same way production code does
         let diff_lines = push_wrapped_diff_line(
@@ -1144,11 +1228,7 @@ mod tests {
     fn diff_bg_fills_full_width() {
         // With a truecolor context, each diff line's spans should cover the
         // full requested width so the background tint extends edge-to-edge.
-        #[allow(clippy::disallowed_methods)]
-        let ctx = DiffRenderStyleContext {
-            add_bg: Some(Color::Rgb(33, 58, 43)),
-            del_bg: Some(Color::Rgb(74, 34, 29)),
-        };
+        let ctx = DiffRenderStyleContext::truecolor_dark();
         let content_width: usize = 36;
         let outer_pad: usize = 4;
         let total_width = content_width + outer_pad;
@@ -1183,11 +1263,7 @@ mod tests {
 
     #[test]
     fn diff_insert_content_uses_syntax_highlighting_when_path_is_known() {
-        #[allow(clippy::disallowed_methods)]
-        let ctx = DiffRenderStyleContext {
-            add_bg: Some(Color::Rgb(33, 58, 43)),
-            del_bg: Some(Color::Rgb(74, 34, 29)),
-        };
+        let ctx = DiffRenderStyleContext::truecolor_dark();
 
         let lines = push_wrapped_diff_line_for_path(
             1,
@@ -1280,6 +1356,142 @@ mod tests {
                     && span.content.as_ref().contains("fn")
             }),
             "expected moved update to highlight inserted Rust using destination path, got {inserted_fn:?}"
+        );
+    }
+
+    /// Render one updated file and show each row's text with the emphasized
+    /// pieces wrapped in `[` `]`.
+    fn emphasis_rows(old: &str, new: &str, ctx: &DiffRenderStyleContext) -> String {
+        let patch = diffy::create_patch(old, new).to_string();
+        let mut out = Vec::new();
+        render_change_with_ctx(
+            &FileChange::Update {
+                unified_diff: patch,
+                move_path: None,
+            },
+            &mut out,
+            80,
+            0,
+            ctx,
+            None,
+        );
+        out.iter()
+            .map(|line| {
+                line.spans
+                    .iter()
+                    .map(|span| {
+                        if ctx.is_emphasis(span.style) {
+                            format!("[{}]", span.content)
+                        } else {
+                            span.content.to_string()
+                        }
+                    })
+                    .collect::<String>()
+                    .trim_end()
+                    .to_string()
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    const EMPHASIS_OLD: &str = "fn price(total: u32) -> u32 {\n    let rate = 2;\n    total * rate\n}\nfn unchanged() {}\n";
+    const EMPHASIS_NEW: &str = "fn price(total: u32, tax: u32) -> u32 {\n    let rate = 3;\n    total * rate + tax\n}\nfn unchanged() {}\nfn added_helper() {}\n";
+
+    #[test]
+    fn edited_lines_emphasize_only_the_changed_words() {
+        assert_snapshot!(
+            "diff_word_emphasis_truecolor",
+            emphasis_rows(
+                EMPHASIS_OLD,
+                EMPHASIS_NEW,
+                &DiffRenderStyleContext::truecolor_dark()
+            )
+        );
+    }
+
+    #[test]
+    fn sixteen_color_terminals_mark_changed_words_too() {
+        assert_eq!(
+            emphasis_rows(
+                "let rate = 2;\n",
+                "let rate = 3;\n",
+                &DiffRenderStyleContext::ansi16()
+            ),
+            "1 -let rate = [2];\n1 +let rate = [3];"
+        );
+    }
+
+    /// Write one updated file to terminal history and return, for the `3` on
+    /// the added line, its background and whether it is bold and underlined.
+    fn changed_word_cell_in_history(level: DiffColorLevel) -> (vt100::Color, vt100::Color, bool) {
+        use crate::test_backend::VT100Backend;
+        use ratatui::layout::Rect;
+
+        let ctx = DiffRenderStyleContext::for_terminal(DiffTheme::Dark, level);
+        let patch = diffy::create_patch("let rate = 2;\n", "let rate = 3;\n").to_string();
+        let mut lines = Vec::new();
+        render_change_with_ctx(
+            &FileChange::Update {
+                unified_diff: patch,
+                move_path: None,
+            },
+            &mut lines,
+            40,
+            0,
+            &ctx,
+            None,
+        );
+        let (width, height) = (40, 8);
+        let mut term =
+            crate::custom_terminal::Terminal::with_options(VT100Backend::new(width, height))
+                .expect("terminal");
+        term.set_viewport_area(Rect::new(0, height - 1, width, 1));
+        crate::insert_history::insert_history_lines(&mut term, lines).expect("insert history");
+
+        let screen = term.backend().vt100().screen();
+        let row = screen
+            .rows(0, width)
+            .position(|row| row.contains("+let rate = 3;"))
+            .expect("added line in history") as u16;
+        let col = screen
+            .rows(0, width)
+            .nth(row as usize)
+            .and_then(|text| text.find("3;"))
+            .expect("changed word") as u16;
+        let changed = screen.cell(row, col).expect("changed cell");
+        let unchanged = screen.cell(row, col - 2).expect("unchanged cell");
+        (
+            changed.bgcolor(),
+            unchanged.bgcolor(),
+            changed.bold() && changed.underline(),
+        )
+    }
+
+    #[test]
+    fn changed_words_keep_their_emphasis_in_terminal_history() {
+        for level in [DiffColorLevel::TrueColor, DiffColorLevel::Ansi256] {
+            let (changed, unchanged, _) = changed_word_cell_in_history(level);
+            assert_ne!(
+                changed, unchanged,
+                "{level:?}: the changed word must keep its stronger tint in history"
+            );
+        }
+        let (_, _, marked) = changed_word_cell_in_history(DiffColorLevel::Ansi16);
+        assert!(
+            marked,
+            "16 colors: the changed word stays bold and underlined"
+        );
+    }
+
+    #[test]
+    fn rewritten_and_unpaired_lines_keep_the_plain_tint() {
+        assert_eq!(
+            emphasis_rows(
+                "alpha beta gamma\n",
+                "one two three four\nbrand new line\n",
+                &DiffRenderStyleContext::truecolor_dark()
+            ),
+            "1 -alpha beta gamma\n1 +one two three four\n2 +brand new line"
         );
     }
 }

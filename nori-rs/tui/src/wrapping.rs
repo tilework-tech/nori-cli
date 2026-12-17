@@ -201,7 +201,10 @@ where
             &mut sliced
                 .spans
                 .into_iter()
-                .map(|s| s.patch_style(line.style))
+                .map(|s| Span {
+                    style: line.style.patch(s.style),
+                    ..s
+                })
                 .collect(),
         );
         first_line.spans = spans;
@@ -229,7 +232,10 @@ where
             &mut sliced
                 .spans
                 .into_iter()
-                .map(|s| s.patch_style(line.style))
+                .map(|s| Span {
+                    style: line.style.patch(s.style),
+                    ..s
+                })
                 .collect(),
         );
         subsequent_line.spans = spans;

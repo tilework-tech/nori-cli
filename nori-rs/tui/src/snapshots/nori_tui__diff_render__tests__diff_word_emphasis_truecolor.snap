@@ -1,0 +1,13 @@
+---
+source: tui/src/diff_render.rs
+expression: "emphasis_rows(EMPHASIS_OLD, EMPHASIS_NEW,\n&DiffRenderStyleContext::truecolor_dark())"
+---
+1 -fn price(total: u32) -> u32 {
+2 -    let rate = [2];
+3 -    total * rate
+1 +fn price(total: u32[, tax: u32]) -> u32 {
+2 +    let rate = [3];
+3 +    total * rate [+ tax]
+4  }
+5  fn unchanged() {}
+6 +fn added_helper() {}
