@@ -23,6 +23,14 @@ aliases: `docs/agents.md`.
 `on-failure`, `on-request`, or `never`. Each value stands for one permission
 mode. See `docs/permissions.md`.
 
+**Carried fork** — A new conversation that continues a saved one on a
+different agent, or on the same agent when it cannot fork natively. ACP
+session IDs belong to the agent that issued them, so the agent starts a new
+session and receives a bounded, labelled record of the
+saved conversation's finished turns ahead of its first prompt. It is not ACP
+`session/fork` and not a replay. Its transcript names the parent in
+`forked_from`. See `nori-rs/harness/docs.md`.
+
 **Child session** — A session that the session manager starts for a parent
 session through delegation. It runs one task and returns its result to the
 parent. Also called a delegated child.
@@ -78,9 +86,11 @@ of steer or queue. Each follow-up has a message ID and gets a receipt. See
 `nori host`) or `machine-client` (the broker on a managed host). The host sets
 it.
 
-**Fork** — ACP `session/fork` at the head of the conversation. It starts a
-new conversation with the full history of the old one. The old session is
-closed. Fork never means going back to an earlier message; that is rewind.
+**Fork** — ACP `session/fork` at the head of the conversation, on the agent
+that owns the session. It starts a new conversation with the full history of
+the old one. `/fork` closes the old session; forking a saved session leaves
+it as it was. Fork never means going back to an earlier message; that is
+rewind. To continue on a different agent, see **carried fork**.
 
 **Goal** — A long-running objective set with `/goal <objective>`. While a goal
 is active, Nori or the agent keeps starting turns toward it until the goal is

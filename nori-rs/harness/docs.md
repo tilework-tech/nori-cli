@@ -11,7 +11,7 @@ the upstream coding-agent project, not this crate.
 The session runtime runs Nori sessions on top of `nori-acp-host`. It prepares
 an agent connection, starts or resumes an ACP session on it, and controls the
 session through typed methods. It owns turns, the prompt queue, follow-ups and
-steering, goals, compaction, rewind and fork, undo, hooks, user shell
+steering, goals, compaction, rewind, fork and carried fork, undo, hooks, user shell
 commands, automatic worktrees, transcripts, message history, and delegation.
 It publishes one ordered stream of `nori_protocol::SessionEvent` per session.
 Its `SessionManager` keeps every live session of one process, keyed by
@@ -23,9 +23,10 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
 
 | Module | Main items | Role |
 |---|---|---|
-| `runtime.rs` | `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `SessionStart`, `launch_session`, `HarnessHandle` | Public embedding API: prepare, activate, control |
+| `runtime.rs` | `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `CarriedFork`, `SessionStart`, `SessionFork`, `launch_session`, `HarnessHandle` | Public embedding API: prepare, activate, control |
 | `backend/` (private) | `AcpBackend`, `session_reducer`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim`, `user_shell` | The per-session engine behind `HarnessHandle` |
 | `normalized/` (private) | session phase | Private reduction of ACP updates |
+| `fork_transfer.rs` | `build_fork_transfer`, `TransferLimits`, `ForkTransfer` | The record a carried fork receives |
 | `session_event_fanout.rs` | | One unbounded primary consumer plus bounded subscribers |
 | `session_manager/` | `SessionManager`, `SessionRecord`, `StartSession`, `ManagedSession`, `SessionSource` | Registry, capacity, envelopes, replay, recovery, delegation |
 | `managed_remote.rs`, `managed_remote/`, `remote_agent.rs` | `ManagedRemoteHost` | Implements `nori_acp_host::remote::ManagedAgent` over the manager, including `_nori/session/queue/*` (`managed_remote/queue.rs`), `_nori/session/goal/*` (`managed_remote/goal.rs`), `_nori/session/context` (`managed_remote/context.rs`), `_nori/session/compact` (`managed_remote/compact.rs`) and `_nori/session/shell` (`managed_remote/shell.rs`); re-exports the transport types |
@@ -43,7 +44,7 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
        |  StartSession                          | registry: ConversationId -> record
        v                                        | capacity (max_sessions, default 8)
  prepare_agent(AgentPrepareSpec) -> PreparedAgent
-       |  + SessionStart (new | load | resume)  |
+       |  + SessionStart (new | resume | fork)   |
        v                                        |
  HarnessHandle --ops--> AcpBackend --> AcpConnection (nori-acp-host) --> agent
        ^                    |
@@ -100,18 +101,62 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   server (`backend/nori_client_mcp.rs`), never by a similarly named agent tool.
 - Steering is gated by an adapter capability (`_meta.steering.supported`) plus
   a minimum adapter version per adapter. Otherwise a follow-up queues.
-- "Fork" means ACP `session/fork` only. Going back to an earlier message is
-  rewind.
+- "Fork" means ACP `session/fork` only, on the agent that issued the session
+  ID. Continuing on another agent is a carried fork. Going back to an earlier
+  message is rewind.
 - Changing a `_nori/*` method or `nori.dev/*` key starts in
   `nori-monorepo: docs/acp-extensions.md`. Managed launch, side sessions, and
   checkpoints follow `nori-monorepo: docs/specs/nori-cli/host-contract.md`.
+
+## Forks
+
+Both kinds start a new conversation with its own transcript. Its
+`session_meta.forked_from` names the parent; the parent session and
+transcript are not touched. Field details are in
+[`docs/storage.md`](../../docs/storage.md).
+
+- **Native fork of a saved session** (`SessionStart::Fork`,
+  `backend/saved_fork.rs`). The agent must advertise
+  `sessionCapabilities.fork` and `loadSession`. The runtime sends
+  `session/fork` with no MCP servers, refuses an answer that repeats the
+  source session ID, and opens the new ID with `session/load`. Any failure
+  leaves only the parent. `/fork` on a live session is a separate path
+  (`backend/session_swap.rs`) that seeds the new transcript from the parent;
+  see [`docs/turns.md`](../../docs/turns.md#fork-rewind-and-undo).
+- **Carried fork** (`PreparedAgent::with_carried_fork`). ACP session IDs and
+  cursors belong to the agent that issued them, so a fork onto another agent
+  is an ordinary new session there. `build_fork_transfer` turns the parent
+  transcript into a labelled record; the first prompt that reaches the agent
+  starts with it, once, verbatim (not as a compaction summary). A queued
+  prompt that is reclaimed before sending hands the record back for the next
+  prompt. The lineage survives the prepared-agent config refresh before
+  activation. The transcript keeps the record in `session_meta.fork`.
+
+The record (`fork_transfer.rs`):
+
+- Carries finished turns only. A turn is finished once its prompt got a
+  response, stop, or error, or the user sent another message after it, so
+  only the last turn can be unfinished; it is left out.
+- Carries user and agent text. Tool calls become past-tense notes with their
+  final status (completed, failed, or did not finish). Thinking, tool output,
+  and permission options and approvals are never carried.
+- Keeps the newest turns within `TransferLimits` (48,000 characters in total
+  and 8,000 per item by default) and shortens marked items. The header says
+  how many turns were left out, that the record is reconstructed and not a
+  replay, not to repeat the listed tool calls, and that permissions start
+  fresh.
+- Passes on the parent's own carried record when the parent was itself a
+  carried fork, only if none of the parent's turns were left out, and inside
+  the same budget.
+- Fails with `TransferError::NothingToCarry` when no turn is finished.
 
 ## Tests
 
 | What | Where |
 |---|---|
-| Runtime, queue, follow-ups, delegation, fork, transcripts, managed launch and remote | `tests/*.rs`, `tests/session_manager/`, `tests/delegation/`, `tests/context_timeline/` |
+| Runtime, queue, follow-ups, delegation, fork and carried fork, transcripts, managed launch and remote | `tests/*.rs`, `tests/session_manager/`, `tests/delegation/`, `tests/context_timeline/` |
 | Shared env helpers and fixtures | `tests/support/`, `tests/fixtures/` |
+| Carried fork record | `src/fork_transfer_tests.rs`, `tests/cross_agent_fork.rs` |
 | Resume through the real runtime | `src/runtime_resume_tests.rs` |
 | Registry rules without a process | `src/session_manager/registry_tests.rs` |
 | Unit tests | `#[cfg(test)]` modules in `src/` |
