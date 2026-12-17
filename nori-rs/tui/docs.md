@@ -312,6 +312,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   approval and API key confirmations) use the same marks through
   `render_focused_rows`. Completion popups (`/`, `@`, `$`) keep their own
   highlight.
+- File diffs (`diff_render.rs`) tint added and removed lines. In a hunk, a
+  run of removed lines followed by a run of added lines is paired in order,
+  and each pair is diffed by word (`diff_render/emphasis.rs`): the changed
+  words get a stronger tint, or bold underline on 16-color terminals. A pair
+  that shares less than 40% of its text, and any line without a partner,
+  keeps the plain line tint.
 - `(current)` marks the chosen value in a list and is the only spelling.
   `/sessions` and the attach list mark the session on screen with
   `(on screen)`. On/off settings show only `(on)` or `(off)`.
