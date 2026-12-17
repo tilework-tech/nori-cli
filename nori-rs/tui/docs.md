@@ -318,6 +318,10 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   words get a stronger tint, or bold underline on 16-color terminals. A pair
   that shares less than 40% of its text, and any line without a partner,
   keeps the plain line tint.
+- Lines written to terminal history (`insert_history.rs`, `wrapping.rs`)
+  style each span as the viewport does: the line's style first, then the
+  span's own style on top. So a span's color or tint, such as a changed
+  word in a diff, survives in scrollback.
 - `(current)` marks the chosen value in a list and is the only spelling.
   `/sessions` and the attach list mark the session on screen with
   `(on screen)`. On/off settings show only `(on)` or `(off)`.

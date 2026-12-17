@@ -1421,6 +1421,68 @@ mod tests {
         );
     }
 
+    /// Write one updated file to terminal history and return, for the `3` on
+    /// the added line, its background and whether it is bold and underlined.
+    fn changed_word_cell_in_history(level: DiffColorLevel) -> (vt100::Color, vt100::Color, bool) {
+        use crate::test_backend::VT100Backend;
+        use ratatui::layout::Rect;
+
+        let ctx = DiffRenderStyleContext::for_terminal(DiffTheme::Dark, level);
+        let patch = diffy::create_patch("let rate = 2;\n", "let rate = 3;\n").to_string();
+        let mut lines = Vec::new();
+        render_change_with_ctx(
+            &FileChange::Update {
+                unified_diff: patch,
+                move_path: None,
+            },
+            &mut lines,
+            40,
+            0,
+            &ctx,
+            None,
+        );
+        let (width, height) = (40, 8);
+        let mut term =
+            crate::custom_terminal::Terminal::with_options(VT100Backend::new(width, height))
+                .expect("terminal");
+        term.set_viewport_area(Rect::new(0, height - 1, width, 1));
+        crate::insert_history::insert_history_lines(&mut term, lines).expect("insert history");
+
+        let screen = term.backend().vt100().screen();
+        let row = screen
+            .rows(0, width)
+            .position(|row| row.contains("+let rate = 3;"))
+            .expect("added line in history") as u16;
+        let col = screen
+            .rows(0, width)
+            .nth(row as usize)
+            .and_then(|text| text.find("3;"))
+            .expect("changed word") as u16;
+        let changed = screen.cell(row, col).expect("changed cell");
+        let unchanged = screen.cell(row, col - 2).expect("unchanged cell");
+        (
+            changed.bgcolor(),
+            unchanged.bgcolor(),
+            changed.bold() && changed.underline(),
+        )
+    }
+
+    #[test]
+    fn changed_words_keep_their_emphasis_in_terminal_history() {
+        for level in [DiffColorLevel::TrueColor, DiffColorLevel::Ansi256] {
+            let (changed, unchanged, _) = changed_word_cell_in_history(level);
+            assert_ne!(
+                changed, unchanged,
+                "{level:?}: the changed word must keep its stronger tint in history"
+            );
+        }
+        let (_, _, marked) = changed_word_cell_in_history(DiffColorLevel::Ansi16);
+        assert!(
+            marked,
+            "16 colors: the changed word stays bold and underlined"
+        );
+    }
+
     #[test]
     fn rewritten_and_unpaired_lines_keep_the_plain_tint() {
         assert_eq!(
