@@ -1,0 +1,59 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"handroll":false,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized",null],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close [854.43ms]
+{"reattach":["mcp/connect","initialize","notifications/initialized","tools/list"],"firstNotificationDelivered":false}
+640 | 	});
+641 | 	expect(seen).toContain("tools/list");
+642 | 	worker.finished.resolve();
+643 | 	await turn.catch(() => {});
+644 | 	if (process.env.STRICT)
+645 | 		expect(seen).toContain("notifications/roots/list_changed");
+                     ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "notifications/roots/list_changed"
+Received: [ "mcp/connect", "initialize", "notifications/initialized", "tools/list" ]
+
+      at <anonymous> (combined-fixture.ts:645:16)
+(fail) ordinary same-account reattach, notification first, then discovery [28.01ms]
+{"afterDeferredClose":["tools/list"],"disconnect":false}
+684 | 		disconnect: a.traffic.some((m) => m.method === "mcp/disconnect"),
+685 | 	});
+686 | 	if (process.env.STRICT)
+687 | 		expect(
+688 | 			a.traffic.slice(before).some((m) => m.params.method === "tools/list"),
+689 | 		).toBe(false);
+          ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (combined-fixture.ts:689:5)
+(fail) session-scoped close while another authorized attachment remains [31.97ms]
+{"afterRotation":["synthetic-tools","synthetic-tools"]}
+698 | 	});
+699 | 	const run = await runningTurn({ ...a, sessionId });
+700 | 	noteResult({ afterRotation: run.installed.map((m) => m.name) });
+701 | 	run.worker.finished.resolve();
+702 | 	await run.turn;
+703 | 	if (process.env.STRICT) expect(run.installed.length).toBe(1);
+                                                            ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 2
+
+      at <anonymous> (combined-fixture.ts:703:55)
+(fail) same server name with a rotated ID [20.29ms]
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+(pass) transcript distinction between callback payload and published tool update [24.57ms]
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+(pass) two permitted prompt authors declare the T3 built-in server [26.81ms]
+
+ 3 pass
+ 3 fail
+ 77 expect() calls
+Ran 6 tests across 1 file. [2.72s]

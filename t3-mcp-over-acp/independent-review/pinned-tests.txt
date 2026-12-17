@@ -1,0 +1,35 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/mcp-over-acp.test.ts:
+(pass) MCP-over-ACP capability > initialize advertises ACP-transport MCP servers [45.49ms]
+(pass) MCP server validation > session/new refuses stdio without a type before allocating anything [13.68ms]
+(pass) MCP server validation > session/new refuses stdio with a type before allocating anything [11.77ms]
+(pass) MCP server validation > session/new refuses http before allocating anything [11.79ms]
+(pass) MCP server validation > session/load refuses http without attaching or acquiring [35.81ms]
+(pass) MCP server validation > session/resume refuses http without attaching or acquiring [23.31ms]
+(pass) MCP server validation > session/new refuses sse before allocating anything [11.70ms]
+(pass) MCP server validation > session/new refuses an unknown type before allocating anything [11.48ms]
+(pass) MCP server validation > session/new refuses acp mixed with http before allocating anything [11.15ms]
+(pass) MCP server validation > session/new refuses acp without a serverId before allocating anything [11.56ms]
+(pass) MCP server validation > session/load refuses acp without a serverId without attaching or acquiring [15.37ms]
+(pass) MCP server validation > session/resume refuses acp without a serverId without attaching or acquiring [14.94ms]
+(pass) MCP server validation > session/new refuses two acp servers with one serverId before allocating anything [13.30ms]
+(pass) MCP traffic through the broker > the harness lists and calls a client tool, with each reply matched to its request [100.31ms]
+(pass) MCP traffic through the broker > a client error reaches the harness with its code and message [18.20ms]
+(pass) MCP traffic through the broker > a server ID that only another conversation declared never reaches its client [19.51ms]
+(pass) MCP calls across detach and reconnect > a call in flight when the client leaves fails at once, and a reconnect neither repeats it nor loses the server [71.61ms]
+(pass) MCP calls across detach and reconnect > session/load from a restarted client rebinds the server to it [21.29ms]
+(pass) MCP calls across detach and reconnect > closing the conversation disconnects the client MCP connections [20.71ms]
+(pass) who holds a server > another person's declaration of the same server ID never takes the route [19.90ms]
+(pass) who holds a server > a reattach that declares another server gives it to the harness before the next turn [21.36ms]
+(pass) workers that cannot tunnel MCP > a worker whose bridge predates MCP-over-ACP is never given ACP servers [18.18ms]
+(pass) MCP payload privacy > declarations, arguments, and results stay out of logs, transcripts, and replay [19.18ms]
+
+test/fleet/acp-bridge-mcp-over-acp.test.ts:
+(pass) bridge MCP-over-ACP tunnel > tells the broker it can tunnel MCP servers [36.61ms]
+(pass) bridge MCP-over-ACP tunnel > carries a tunnelled server between the harness and the broker, and keeps other servers as they were [277.85ms]
+
+ 25 pass
+ 0 fail
+ 153 expect() calls
+Ran 25 tests across 2 files. [3.19s]

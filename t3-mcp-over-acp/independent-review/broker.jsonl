@@ -1,0 +1,15 @@
+{"handroll":false,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized",null],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+{"reattach":["mcp/connect","initialize","notifications/initialized","tools/list"],"firstNotificationDelivered":false}
+{"afterDeferredClose":["tools/list"],"disconnect":false}
+{"afterRotation":["synthetic-tools","synthetic-tools"]}
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+{"handroll":true,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized",null],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+{"reattach":["mcp/connect","initialize","notifications/initialized","tools/list"],"firstNotificationDelivered":false}
+{"afterDeferredClose":["tools/list"],"disconnect":false}
+{"afterRotation":["synthetic-tools","synthetic-tools"]}
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+{"case":"no-reopen","advertised":true,"installed":[],"stop":"end_turn"}
+{"case":"old","advertised":true,"installed":[],"stop":"end_turn"}
+{"case":"native","advertised":false,"installed":[],"stop":"end_turn"}

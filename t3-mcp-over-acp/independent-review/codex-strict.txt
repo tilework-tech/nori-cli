@@ -1,0 +1,12 @@
+{
+  managed: false,
+  late: true,
+  seen: [],
+  error: "AssertionError [ERR_ASSERTION]: no echo tool on first prompt",
+}
+{
+  managed: true,
+  late: true,
+  seen: [],
+  error: "AssertionError [ERR_ASSERTION]: no echo tool on first prompt",
+}

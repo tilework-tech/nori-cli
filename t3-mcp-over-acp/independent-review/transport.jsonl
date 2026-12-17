@@ -1,0 +1,3 @@
+{"release":"stable","mode":"cloud","paths":["/api/sessions/acp-capabilities"],"capable":false}
+{"release":"stable","mode":"remote","paths":["/acp"],"capable":true,"opens":1,"pass":"declaration, duplex messages, correlation, close","recovery":false}
+{"release":"next","mode":"cloud","paths":["/acp","/acp"],"capable":true,"opens":2,"pass":"declaration, duplex messages, correlation, close","recovery":true}
