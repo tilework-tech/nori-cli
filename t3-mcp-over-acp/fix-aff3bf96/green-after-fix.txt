@@ -1,0 +1,6 @@
+# env -i ... bun test --max-concurrency 1 (hub, broker, bridge MCP suites)
+ 81 pass
+ 0 fail
+ 372 expect() calls
+Ran 81 tests across 3 files. [10.74s]
+full broker suite: 42252 pass, 0 fail, 153 skip (42405 tests across 1012 files) [310.36s]
