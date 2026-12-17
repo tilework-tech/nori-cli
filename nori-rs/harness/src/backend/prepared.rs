@@ -69,6 +69,7 @@ impl PreparedAgent {
 
     pub(crate) async fn prepare(
         config: AcpBackendConfig,
+        list_cwd: Option<std::path::PathBuf>,
     ) -> std::result::Result<Self, AgentPrepareFailure> {
         let mut agent_config = get_agent_launch_config(
             &config.agent,
@@ -150,7 +151,7 @@ impl PreparedAgent {
                 .is_some()
             {
                 let list_result = {
-                    let list = connection.list_sessions(&config.cwd);
+                    let list = connection.list_sessions_with_filter(list_cwd.as_deref());
                     tokio::pin!(list);
                     loop {
                         tokio::select! {

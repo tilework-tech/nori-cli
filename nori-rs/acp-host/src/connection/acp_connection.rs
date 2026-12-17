@@ -951,12 +951,17 @@ impl AcpConnection {
         Ok(())
     }
 
-    /// List the agent's known sessions via ACP `session/list`.
-    ///
-    /// `cwd` is forwarded as the spec's working-directory filter. Cursor-based
-    /// pagination is drained internally, so the returned vector contains every
-    /// page concatenated in agent order.
+    /// List the agent's known sessions via ACP `session/list` in the given directory.
     pub async fn list_sessions(&self, cwd: &Path) -> Result<Vec<acp::SessionInfo>> {
+        self.list_sessions_with_filter(Some(cwd)).await
+    }
+
+    /// Drain the catalog in agent order, applying the same optional directory
+    /// filter on every page.
+    pub async fn list_sessions_with_filter(
+        &self,
+        cwd: Option<&Path>,
+    ) -> Result<Vec<acp::SessionInfo>> {
         // Bound pagination so a misbehaving agent that keeps returning a
         // `next_cursor` cannot pin the picker in an unbounded loop.
         const MAX_SESSION_LIST_PAGES: usize = 1000;
@@ -965,7 +970,7 @@ impl AcpConnection {
         let mut cursor: Option<String> = None;
 
         for _ in 0..MAX_SESSION_LIST_PAGES {
-            let mut request = acp::ListSessionsRequest::new().cwd(cwd.to_path_buf());
+            let mut request = acp::ListSessionsRequest::new().cwd(cwd.map(Path::to_path_buf));
             if let Some(cursor) = cursor.take() {
                 request = request.cursor(cursor);
             }

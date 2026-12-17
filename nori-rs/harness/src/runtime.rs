@@ -183,7 +183,7 @@ enum HarnessCommand {
     },
     /// List the agent's known sessions via ACP `session/list`.
     ListSessions {
-        cwd: PathBuf,
+        cwd: Option<PathBuf>,
         response_tx: oneshot::Sender<anyhow::Result<Vec<acp::v1::SessionInfo>>>,
     },
     /// Close (release) the active session via ACP `session/close`.
@@ -793,6 +793,14 @@ impl HarnessHandle {
 
     /// List the agent's known sessions via ACP `session/list`.
     pub async fn list_sessions(&self, cwd: PathBuf) -> anyhow::Result<Vec<acp::v1::SessionInfo>> {
+        self.list_sessions_with_filter(Some(cwd)).await
+    }
+
+    /// List sessions using an optional directory on the connected agent.
+    pub async fn list_sessions_with_filter(
+        &self,
+        cwd: Option<PathBuf>,
+    ) -> anyhow::Result<Vec<acp::v1::SessionInfo>> {
         let (response_tx, response_rx) = oneshot::channel();
         self.command_tx
             .send(HarnessCommand::ListSessions { cwd, response_tx })
@@ -903,7 +911,16 @@ pub struct LaunchedSession {
 /// Initialize an ACP connection and inspect its session catalog without
 /// creating, loading, or resuming a session.
 pub async fn prepare_agent(spec: AgentPrepareSpec) -> anyhow::Result<PreparedAgent> {
-    PreparedAgent::prepare(build_backend_config(spec))
+    let list_cwd = Some(spec.config.cwd.clone());
+    prepare_agent_with_list_cwd(spec, list_cwd).await
+}
+
+/// Prepare the agent, filtering its catalog by the supplied agent-side directory.
+pub async fn prepare_agent_with_list_cwd(
+    spec: AgentPrepareSpec,
+    list_cwd: Option<PathBuf>,
+) -> anyhow::Result<PreparedAgent> {
+    PreparedAgent::prepare(build_backend_config(spec), list_cwd)
         .await
         .map_err(|failure| failure.error)
 }
@@ -1083,7 +1100,8 @@ pub(crate) fn launch_session_from(
             let agent = match source {
                 SessionAgentSource::Prepared(agent) => *agent,
                 SessionAgentSource::Prepare(config) => {
-                    match PreparedAgent::prepare(*config).await {
+                    let list_cwd = Some(config.cwd.clone());
+                    match PreparedAgent::prepare(*config, list_cwd).await {
                         Ok(agent) => agent,
                         Err(failure) => {
                             for event in failure.setup_events {
@@ -1435,7 +1453,10 @@ pub(crate) fn launch_session_from(
                         let _ = response_tx.send(result);
                     }
                     HarnessCommand::ListSessions { cwd, response_tx } => {
-                        let result = backend_for_agent.connection().list_sessions(&cwd).await;
+                        let result = backend_for_agent
+                            .connection()
+                            .list_sessions_with_filter(cwd.as_deref())
+                            .await;
                         let _ = response_tx.send(result);
                     }
                     HarnessCommand::HostClose { response_tx } => {

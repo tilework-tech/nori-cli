@@ -4,10 +4,11 @@ const AGENT_PREPARATION_TIMEOUT: std::time::Duration = std::time::Duration::from
 
 async fn prepare_agent_with_timeout(
     spec: nori_harness::runtime::AgentPrepareSpec,
+    list_cwd: Option<PathBuf>,
 ) -> Result<nori_harness::runtime::PreparedAgent, String> {
     match tokio::time::timeout(
         AGENT_PREPARATION_TIMEOUT,
-        nori_harness::runtime::prepare_agent(spec),
+        nori_harness::runtime::prepare_agent_with_list_cwd(spec, list_cwd),
     )
     .await
     {
@@ -86,9 +87,11 @@ impl App {
             self.config.clone(),
             initial_context.clone(),
         );
+        // A cloud catalog reports directories on the remote machines.
+        let list_cwd = (!self.cloud_mode).then(|| self.config.cwd.clone());
         let tx = self.app_event_tx.clone();
         let task = tokio::spawn(async move {
-            let agent = prepare_agent_with_timeout(spec)
+            let agent = prepare_agent_with_timeout(spec, list_cwd)
                 .await
                 .map(|agent| match fork_parent {
                     Some(parent) => agent.with_fork_parent(parent),

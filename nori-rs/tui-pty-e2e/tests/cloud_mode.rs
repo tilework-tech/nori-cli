@@ -491,6 +491,7 @@ fn test_plain_nori_does_not_boot_into_the_agent_session_picker() {
 fn test_cloud_entry_picker_resume_row_reattaches_live() {
     let fake = FakeHandroll::new();
     let config = cloud_lifecycle_config(&fake)
+        .with_agent_env("MOCK_AGENT_CATALOG_CWD", "/remote/example/workspace")
         .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
         .with_agent_env("MOCK_AGENT_FAIL_NEW_SESSION_FROM", "0")
         .with_mock_response("hello from the reattached session");
@@ -520,6 +521,14 @@ fn test_cloud_entry_picker_resume_row_reattaches_live() {
     session
         .wait_for_text("hello from the reattached session", TIMEOUT)
         .expect("prompt should round-trip on the reattached session");
+
+    session.submit_input("/resume").unwrap();
+    session
+        .wait_for_text("Start a new session", TIMEOUT)
+        .expect("the active session can reopen the cloud picker");
+    session
+        .wait_for_text("First mock session", TIMEOUT)
+        .expect("the active picker also lists sessions in the remote workspace");
 
     // The stderr log covers the one child used for listing and reattachment.
     let agent_stderr = std::fs::read_to_string(fake.marker("agent_stderr")).unwrap_or_default();

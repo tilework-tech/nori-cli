@@ -56,3 +56,22 @@ fn resume_picker_lists_agent_sessions_when_session_list_supported() {
         .wait_for_text("Resuming session with", Duration::from_secs(5))
         .expect("Selecting a listed session should resume it over ACP");
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn local_resume_picker_keeps_the_working_directory_filter() {
+    let config = SessionConfig::new()
+        .with_agent("mock-model".to_owned())
+        .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_LIST", "1")
+        .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+        .with_agent_env("MOCK_AGENT_CATALOG_CWD", "/elsewhere/example");
+    let mut session = TuiSession::spawn_with_config(30, 100, config).unwrap();
+    session.wait_until_ready().unwrap();
+    session.submit_input("/resume").unwrap();
+    session
+        .wait_for_text("Start a new session", Duration::from_secs(5))
+        .expect("the local picker opens even when this folder has no saved sessions");
+    let screen = session.settled_screen();
+    assert!(!screen.contains("First mock session"), "{screen}");
+    assert!(!screen.contains("mock-session-2"), "{screen}");
+}

@@ -106,10 +106,10 @@ impl ChatWidget {
             && (self.session_agent_capabilities.load_session
                 || self.session_agent_capabilities.session_resume)
         {
-            let cwd = self.config.cwd.clone();
+            let list_cwd = (!self.cloud_mode).then(|| self.config.cwd.clone());
             let tx = self.app_event_tx.clone();
             tokio::spawn(async move {
-                match handle.list_sessions(cwd).await {
+                match handle.list_sessions_with_filter(list_cwd).await {
                     // An empty list still opens the picker: the pinned
                     // "Start a new session" row is the entry point.
                     Ok(sessions) => {
