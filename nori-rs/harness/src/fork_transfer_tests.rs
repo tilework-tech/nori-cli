@@ -530,7 +530,10 @@ fn a_child_that_never_sent_a_message_passes_its_record_on() {
 
     let transfer = build_fork_transfer(&child, SOURCE, TransferLimits::default()).unwrap();
 
-    assert_eq!(transfer.turns_carried, 0);
+    assert_eq!(
+        transfer.turns_carried, 1,
+        "the inherited record counts the turn it carried"
+    );
     assert!(transfer.context.contains("record from an unprompted child"));
 }
 
@@ -603,4 +606,196 @@ fn a_chained_record_has_one_header_and_continuous_turn_numbers() {
     ];
     assert!(order.is_sorted(), "{context}");
     assert_eq!(context.matches("[Turn 1]").count(), 1, "{context}");
+}
+
+fn inherit(record: &ForkTransfer, entries: Vec<TranscriptEntry>) -> Transcript {
+    let mut child = transcript(entries);
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some(record.context.clone()),
+        turns_carried: record.turns_carried,
+        turns_omitted: record.turns_omitted,
+    });
+    child
+}
+
+#[test]
+fn a_chained_record_whose_parent_record_lost_its_markers_keeps_one_header() {
+    let parent_record = build_fork_transfer(
+        &transcript(vec![
+            user("one huge question"),
+            agent_says(&"q".repeat(5_000)),
+            turn_done(1),
+        ]),
+        SOURCE,
+        TransferLimits {
+            max_chars: 2_000,
+            max_item_chars: 100_000,
+        },
+    )
+    .unwrap();
+    let child = inherit(
+        &parent_record,
+        vec![
+            user("child question"),
+            agent_says("child answer"),
+            turn_done(1),
+        ],
+    );
+
+    let context = build_fork_transfer(&child, SOURCE, TransferLimits::default())
+        .unwrap()
+        .context;
+
+    assert_eq!(
+        context.matches("[Nori fork record]").count(),
+        1,
+        "{context}"
+    );
+    assert_eq!(
+        context.matches("reconstructed from").count(),
+        1,
+        "{context}"
+    );
+}
+
+#[test]
+fn a_cut_inherited_record_states_the_turns_it_still_holds() {
+    let mut entries = Vec::new();
+    for turn in 1..=6 {
+        entries.push(user(&format!(
+            "ancestral question {turn} {}",
+            "x".repeat(300)
+        )));
+        entries.push(agent_says(&format!("ancestral answer {turn}")));
+        entries.push(turn_done(turn));
+    }
+    let parent_record = build(entries).unwrap();
+    let child = inherit(
+        &parent_record,
+        vec![
+            user("child question"),
+            agent_says("child answer"),
+            turn_done(1),
+        ],
+    );
+
+    let transfer = build_fork_transfer(
+        &child,
+        SOURCE,
+        TransferLimits {
+            max_chars: 2_400,
+            max_item_chars: 1_000,
+        },
+    )
+    .unwrap();
+
+    let context = &transfer.context;
+    assert_eq!(
+        transfer.turns_carried + transfer.turns_omitted,
+        7,
+        "{context}"
+    );
+    assert!(transfer.turns_omitted > 0, "{context}");
+    let first_kept = transfer.turns_omitted + 1;
+    assert!(
+        context.contains(&format!("{} earlier turn", transfer.turns_omitted))
+            && context.contains(&format!("[Turn {first_kept}]"))
+            && !context.contains("Turns 1 to"),
+        "the header and turn numbers agree on what was left out:\n{context}"
+    );
+    assert!(
+        context.contains("[Turn 7]\nUser: child question"),
+        "{context}"
+    );
+}
+
+#[test]
+fn a_follow_up_injected_into_an_unfinished_turn_does_not_finish_it() {
+    let transfer = build(vec![
+        user("first question"),
+        agent_says("first answer"),
+        turn_done(1),
+        user("busy original question"),
+        agent_says("partial busy answer"),
+        user("injected follow-up"),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        (
+            transfer.turns_carried,
+            transfer.turns_omitted,
+            transfer.unfinished_turn_omitted
+        ),
+        (1, 0, true)
+    );
+    assert!(!transfer.context.contains("busy original question"));
+    assert!(!transfer.context.contains("partial busy answer"));
+}
+
+#[test]
+fn finished_history_stops_at_the_last_answered_turn() {
+    let entries = vec![
+        user("first question"),
+        agent_says("first answer"),
+        turn_done(1),
+        user("busy original question"),
+        permission_request("Allow once"),
+        user("injected follow-up"),
+    ];
+
+    let kept = finished_history(entries);
+
+    assert_eq!(kept.len(), 3);
+}
+
+#[test]
+fn a_message_line_that_looks_like_a_turn_marker_is_not_counted() {
+    let parent_record = build(vec![
+        user("notes:\n[Turn 9]\nend of notes"),
+        agent_says("noted"),
+        turn_done(1),
+    ])
+    .unwrap();
+    let child = inherit(
+        &parent_record,
+        vec![
+            user("child question"),
+            agent_says("child answer"),
+            turn_done(1),
+        ],
+    );
+
+    let transfer = build_fork_transfer(&child, SOURCE, TransferLimits::default()).unwrap();
+
+    assert_eq!(transfer.turns_carried, 2, "{}", transfer.context);
+    assert!(transfer.context.contains("[Turn 2]\nUser: child question"));
+}
+
+#[test]
+fn consecutive_legacy_assistant_messages_stay_separate() {
+    let assistant = |id: &str, text: &str| {
+        TranscriptEntry::Assistant(AssistantEntry {
+            id: id.to_string(),
+            content: vec![ContentBlock::Text {
+                text: text.to_string(),
+            }],
+            agent: Some(SOURCE.to_string()),
+        })
+    };
+    let transfer = build(vec![
+        user("legacy question"),
+        assistant("a-1", "first legacy message"),
+        assistant("a-2", "second legacy message"),
+    ])
+    .unwrap();
+
+    assert!(
+        transfer
+            .context
+            .contains("Agent: first legacy message\nAgent: second legacy message"),
+        "{}",
+        transfer.context
+    );
 }

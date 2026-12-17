@@ -824,3 +824,67 @@ async fn a_native_child_of_a_carried_fork_passes_the_record_on_without_resending
         onward.context
     );
 }
+
+#[tokio::test]
+#[serial]
+async fn a_record_sent_with_an_unanswered_prompt_is_not_sent_again_after_resume() {
+    let _env = EnvGuard::set(&[("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")]);
+    let temp = tempfile::tempdir().expect("temp home");
+    let home = temp.path();
+    let (parent_session, parent_id) = parent(home).await;
+    parent_session
+        .handle
+        .shutdown()
+        .await
+        .expect("parent shutdown");
+    let transfer = build_fork_transfer(
+        &load(home, &parent_id).await,
+        "mock-model",
+        TransferLimits::default(),
+    )
+    .expect("parent has a finished turn");
+    let child_agent = prepare_agent(spec("mock-model-alt", home))
+        .await
+        .expect("prepare child")
+        .with_carried_fork(CarriedFork {
+            parent_conversation_id: parent_id.clone(),
+            source_agent: Some("mock-model".to_string()),
+            transfer,
+        });
+    let mut child = launch_session(SessionLaunchSpec {
+        agent: child_agent,
+        start: SessionStart::New,
+    });
+    let child_id = started(&mut child).await.expect("child starts");
+    child
+        .handle
+        .prompt(vec![acp::v1::ContentBlock::Text(
+            acp::v1::TextContent::new("busy child step mock:request-permission"),
+        )])
+        .await
+        .expect("submit busy prompt");
+    tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            if let SessionEvent::Acp(AcpEvent::Request {
+                request: acp::v1::AgentRequest::RequestPermissionRequest(_),
+                ..
+            }) = child.events.recv().await.expect("event stream")
+            {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("the child waits for approval");
+    child.handle.shutdown().await.expect("child shutdown");
+
+    let _echo = EnvGuard::set(&[("MOCK_AGENT_ECHO_PROMPT", "1")]);
+    let mut resumed = resume(home, "mock-model-alt", load(home, &child_id).await).await;
+    started(&mut resumed).await.expect("child resumes");
+    let reply = ask(&mut resumed, "after resume").await;
+    resumed.handle.shutdown().await.expect("resume shutdown");
+    assert!(
+        !reply.contains("[Nori fork record]"),
+        "the agent already received the record with the first prompt: {reply}"
+    );
+}

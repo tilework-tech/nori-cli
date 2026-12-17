@@ -735,8 +735,8 @@ impl AcpBackend {
             goal_ext::GoalExtCapability::from_initialize_meta(connection.initialize_meta());
         // A fresh session rebuilt from the transcript knows nothing of the
         // record a carried fork received, so it goes ahead of the summary
-        // again. An agent that loaded or resumed the session holds it unless
-        // it never answered.
+        // again. An agent that loaded or resumed the session holds it once
+        // any prompt went out.
         let fork_record = super::carried_record(config).or_else(|| {
             let transcript = transcript?;
             if pending_summary.is_some() {

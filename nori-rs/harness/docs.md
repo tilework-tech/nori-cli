@@ -121,16 +121,17 @@ transcript are not touched. Field details are in
   sends `session/fork` with no MCP servers, refuses an answer that repeats
   the source session ID, and opens the new ID with `session/load`. Any
   failure leaves only the parent. The new transcript starts with the parent's
-  finished history only (`fork_transfer::finished_history`): an unfinished
-  last turn, with any pending request in it (for example a busy parent
-  waiting on an approval), is left out. The agent's `session/load` replay is
+  finished history only (`fork_transfer::finished_history`): it is cut at
+  the first user entry after the last answer, so a busy turn (with any
+  pending request in it, such as an approval) and any follow-up injected
+  into it are left out. The agent's `session/load` replay is
   not recorded again. `ForkLineage.seed_from` carries the parent transcript
   path. Like `/fork` on a live session (a separate path,
   `backend/session_swap.rs`; see
   [`docs/turns.md`](../../docs/turns.md#fork-rewind-and-undo)), the child
   copies the parent's `session_meta.fork`, so a later carried fork passes on
   the record the parent received. A native fork sends that record with its
-  first prompt only when the parent never got an answer, because the agent
+  first prompt only when the parent never sent a prompt, because the agent
   would not hold it otherwise.
 - **Carried fork** (`PreparedAgent::with_carried_fork`). ACP session IDs and
   cursors belong to the agent that issued them, so a fork onto another agent
@@ -147,8 +148,8 @@ record to send ahead of the child's first prompt (if any).
 Resuming a carried fork, or a native fork of one:
 
 - When the agent loads or resumes the session, the record is sent again with
-  the next prompt only if no prompt was ever answered (no successful prompt
-  response).
+  the next prompt only if no prompt was ever sent (no `user` record). Once a
+  prompt went out, answered or not, the agent's session holds the record.
 - When the agent cannot load it and Nori rebuilds the session from the
   transcript (`session/new` plus a summary), the stored record is sent again
   ahead of the summary, since the new session knows nothing of it. The new
@@ -156,14 +157,18 @@ Resuming a carried fork, or a native fork of one:
 
 The record (`fork_transfer.rs`):
 
-- Carries finished turns only. A turn is finished once its prompt got a
-  response (including a stop or cancel) or the user sent another message
-  after it, so only the last turn can be unfinished; it is left out. An
-  error response does not finish a turn, since it may belong to another
-  request, so a failed last turn is left out.
+- Carries finished turns only: every turn up to the last prompt the agent
+  answered (a prompt response, including a stop or cancel, or agent text).
+  Every turn after it is left out, such as a busy turn and any follow-up
+  injected into it. An error response does not finish a turn, since it may
+  belong to another request.
 - Carries user and agent text under one header. Agent messages separated by
   a tool call, permission request, thought, or plan become separate `Agent:`
-  lines. Tool calls become past-tense notes with their final status
+  lines. Continuation lines of message text are indented two spaces, so a
+  message line never reads as a `[Turn N]` marker. The record ends with
+  `[End of the fork record.]`, which stays neutral because on a rebuilt
+  resume the summary, not the user's message, follows it. Tool calls become
+  past-tense notes with their final status
   (completed, failed, or did not finish). Thinking, tool output, and
   permission options and approvals are never carried.
 - Keeps the newest turns within `TransferLimits` (48,000 characters in total
@@ -176,13 +181,16 @@ The record (`fork_transfer.rs`):
   and that permissions start fresh.
 - Passes on the parent's own carried record when the parent has one, only
   if none of the parent's own turns were left out, and inside the same
-  budget (cut from the start when it does not fit). Its header and footer are
-  dropped, its turns are renumbered from 1, and it sits after a line saying
-  those turns were carried into that conversation from an earlier one with
-  the earlier agent. The parent's own turns continue the numbering.
+  budget (cut from the start when it does not fit). Its header (found by the
+  header's fixed last sentence) and footer are dropped. Its turn numbers are
+  kept, not renumbered, so numbering continues across generations and
+  matches the header's count of earlier turns left out, ancestor omissions
+  included. An intro line states the range actually kept ("Turns K to N were
+  carried into that conversation from an earlier one with <agent>."), or
+  says part of an earlier conversation was carried when a cut leaves no
+  whole turn. The parent's own turns continue after the inherited last turn.
   `turns_carried` and `turns_omitted` count inherited turns too; inherited
-  turns that are dropped or cut count as omitted, and the header says how
-  many earlier turns were left out.
+  turns that are dropped or cut count as omitted.
 - Fails with `TransferError::NothingToCarry` when no turn is finished and
   there is no inherited record, so a child the agent never answered still
   passes on what it received. Fails with `TransferError::LimitsTooSmall`

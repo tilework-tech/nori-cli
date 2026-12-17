@@ -12,7 +12,10 @@ use nori_protocol::acp::v1 as acp;
 use crate::transcript::Transcript;
 use crate::transcript::TranscriptRecord;
 
-const FOOTER: &str = "[End of the fork record. The user's next message follows.]\n";
+const FOOTER: &str = "[End of the fork record.]\n";
+/// Last sentence of the fixed header, used to find where an inherited
+/// record's turns begin.
+const HEADER_END: &str = "Permissions in this session start fresh.";
 const SHORTENED: &str = " [...shortened]";
 /// Room kept for the omitted-turns line, whose length depends on the count.
 const HEADER_SLACK: i64 = 96;
@@ -60,20 +63,17 @@ pub enum TransferError {
 
 /// Build the record of `transcript` for a child on another agent.
 ///
-/// Only finished turns are carried. A turn is finished once the agent
-/// answered its prompt (including a stop) or the user sent another message
-/// after it; only the last turn can be unfinished. A record this transcript
-/// itself received is passed on when it fits.
+/// Only finished turns are carried: everything up to the last prompt the
+/// agent answered (including a stop). Turns after it, such as a busy turn
+/// and any follow-up injected into it, are left out. A record this
+/// transcript itself received is passed on when it fits, keeping its turn
+/// numbers.
 pub fn build_fork_transfer(
     transcript: &Transcript,
     source_agent: &str,
     limits: TransferLimits,
 ) -> Result<ForkTransfer, TransferError> {
-    let mut turns = read_turns(transcript);
-    let unfinished_turn_omitted = turns.last().is_some_and(|turn| !turn.finished);
-    if unfinished_turn_omitted {
-        turns.pop();
-    }
+    let (turns, unfinished_turn_omitted) = read_turns(transcript);
     let inherited = read_inherited(transcript);
     if turns.is_empty() && inherited.is_none() {
         return Err(TransferError::NothingToCarry);
@@ -84,7 +84,9 @@ pub fn build_fork_transfer(
     if room <= char_len(SHORTENED) {
         return Err(TransferError::LimitsTooSmall);
     }
-    let offset = inherited.as_ref().map_or(0, |inherited| inherited.turns);
+    let offset = inherited
+        .as_ref()
+        .map_or(0, |inherited| inherited.last_turn);
     let mut kept = Vec::new();
     for (index, turn) in turns.iter().enumerate().rev() {
         let rendered = render_turn(offset + index as i64 + 1, turn, limits.max_item_chars);
@@ -106,16 +108,17 @@ pub fn build_fork_transfer(
     let mut earlier = String::new();
     let mut inherited_carried = 0;
     if let Some(inherited) = inherited.filter(|_| own_omitted == 0) {
-        let intro = inherited.intro();
-        let body = if char_len(&intro) + char_len(&inherited.body) <= room {
-            Some(inherited.body)
-        } else if room - char_len(&intro) > char_len(SHORTENED) * 4 {
-            Some(keep_end(&inherited.body, room - char_len(&intro)))
-        } else {
-            None
-        };
-        if let Some(body) = body {
-            inherited_carried = body.lines().filter(|line| turn_marker(line)).count() as i64;
+        let whole = inherited.intro(inherited.first_turn);
+        if char_len(&whole) + char_len(&inherited.body) <= room {
+            inherited_carried = inherited.last_turn - inherited.first_turn + 1;
+            earlier = format!("{whole}{}", inherited.body);
+        } else if room - char_len(&whole) > char_len(SHORTENED) * 4 {
+            let body = keep_end(&inherited.body, room - char_len(&whole));
+            let first_kept = body.lines().find_map(turn_number);
+            if let Some(first_kept) = first_kept {
+                inherited_carried = inherited.last_turn - first_kept + 1;
+            }
+            let intro = inherited.intro(first_kept.unwrap_or(inherited.last_turn + 1));
             earlier = format!("{intro}{body}");
         }
     }
@@ -137,25 +140,32 @@ pub fn build_fork_transfer(
     })
 }
 
-/// The turns of a record this transcript itself received, renumbered from 1
-/// and without that record's own header and footer.
+/// The turns of a record this transcript itself received, without that
+/// record's own header and footer. Turn numbers are kept, so they continue
+/// across generations.
 struct Inherited {
     agent: String,
     body: String,
-    turns: i64,
+    first_turn: i64,
+    last_turn: i64,
 }
 
 impl Inherited {
-    fn intro(&self) -> String {
+    fn intro(&self, first: i64) -> String {
         let agent = &self.agent;
-        match self.turns {
-            0 => format!("\nThat conversation had itself continued an earlier one with {agent}:\n"),
-            1 => format!(
-                "\nTurn 1 was carried into that conversation from an earlier one with {agent}.\n"
-            ),
-            turns => format!(
-                "\nTurns 1 to {turns} were carried into that conversation from an earlier one with {agent}.\n"
-            ),
+        let last = self.last_turn;
+        if first > last {
+            format!(
+                "\nPart of an earlier conversation with {agent} was carried into that conversation:\n"
+            )
+        } else if first == last {
+            format!(
+                "\nTurn {first} was carried into that conversation from an earlier one with {agent}.\n"
+            )
+        } else {
+            format!(
+                "\nTurns {first} to {last} were carried into that conversation from an earlier one with {agent}.\n"
+            )
         }
     }
 }
@@ -163,33 +173,42 @@ impl Inherited {
 fn read_inherited(transcript: &Transcript) -> Option<Inherited> {
     let fork = transcript.meta.fork.as_ref()?;
     let context = fork.carried_context.as_deref()?;
-    let start = context.find("[Turn ").unwrap_or(0);
-    let footer = FOOTER.trim_end();
-    let mut turns = 0;
+    let start = match context.find(HEADER_END) {
+        Some(index) => index + HEADER_END.len(),
+        None => context.find("[Turn ").unwrap_or(0),
+    };
     let mut body = String::new();
-    for line in context[start..].lines().filter(|line| *line != footer) {
-        if turn_marker(line) {
-            turns += 1;
-            body.push_str(&format!("[Turn {turns}]\n"));
-        } else {
-            body.push_str(line);
-            body.push('\n');
+    let mut numbers = Vec::new();
+    for line in context[start..].lines() {
+        let header_rest = body.is_empty()
+            && (line.trim().is_empty() || line.ends_with("left out to keep this record short."));
+        if header_rest || line.starts_with("[End of the fork record") {
+            continue;
         }
+        numbers.extend(turn_number(line));
+        body.push_str(line);
+        body.push('\n');
     }
+    let last_turn = numbers
+        .iter()
+        .copied()
+        .max()
+        .unwrap_or(0)
+        .max(fork.turns_carried + fork.turns_omitted);
+    let first_turn = numbers.first().copied().unwrap_or(fork.turns_omitted + 1);
     Some(Inherited {
         agent: fork
             .source_agent
             .clone()
             .unwrap_or_else(|| "another agent".to_string()),
         body,
-        turns,
+        first_turn,
+        last_turn,
     })
 }
 
-fn turn_marker(line: &str) -> bool {
-    line.strip_prefix("[Turn ")
-        .and_then(|rest| rest.strip_suffix(']'))
-        .is_some_and(|number| number.parse::<i64>().is_ok())
+fn turn_number(line: &str) -> Option<i64> {
+    line.strip_prefix("[Turn ")?.strip_suffix(']')?.parse().ok()
 }
 
 /// The entries of a parent transcript up to its last finished turn: an
@@ -198,13 +217,7 @@ pub(crate) fn finished_history(
     mut entries: Vec<crate::transcript::TranscriptEntry>,
 ) -> Vec<crate::transcript::TranscriptEntry> {
     use crate::transcript::TranscriptEntry;
-    let Some(last_user) = entries
-        .iter()
-        .rposition(|entry| matches!(entry, TranscriptEntry::User(_)))
-    else {
-        return entries;
-    };
-    let finished = entries[last_user..].iter().any(|entry| match entry {
+    let last_finish = entries.iter().rposition(|entry| match entry {
         TranscriptEntry::Assistant(_) => true,
         TranscriptEntry::SessionEvent(event) => matches!(
             event.event,
@@ -220,8 +233,12 @@ pub(crate) fn finished_history(
         | TranscriptEntry::ToolResult(_)
         | TranscriptEntry::PatchApply(_) => false,
     });
-    if !finished {
-        entries.truncate(last_user);
+    let from = last_finish.map_or(0, |index| index + 1);
+    if let Some(cut) = entries[from..]
+        .iter()
+        .position(|entry| matches!(entry, TranscriptEntry::User(_)))
+    {
+        entries.truncate(from + cut);
     }
     entries
 }
@@ -229,7 +246,6 @@ pub(crate) fn finished_history(
 struct Turn {
     user: String,
     items: Vec<Item>,
-    finished: bool,
     /// The last text item is still being streamed as one message.
     text_open: bool,
 }
@@ -262,21 +278,21 @@ impl Turn {
     }
 }
 
-fn read_turns(transcript: &Transcript) -> Vec<Turn> {
+/// The finished turns of `transcript`, and whether any turn after the last
+/// answered prompt was left out.
+fn read_turns(transcript: &Transcript) -> (Vec<Turn>, bool) {
     let mut turns: Vec<Turn> = Vec::new();
+    let mut finished = 0;
     for record in transcript.records() {
         if let TranscriptRecord::User { content } = record {
-            if let Some(previous) = turns.last_mut() {
-                previous.finished = true;
-            }
             turns.push(Turn {
                 user: content.to_string(),
                 items: Vec::new(),
-                finished: false,
                 text_open: false,
             });
             continue;
         }
+        let count = turns.len();
         let Some(turn) = turns.last_mut() else {
             continue;
         };
@@ -285,15 +301,23 @@ fn read_turns(transcript: &Transcript) -> Vec<Turn> {
             TranscriptRecord::Thinking { .. } => turn.text_open = false,
             TranscriptRecord::Assistant { content } => {
                 turn.push_text(content);
-                turn.finished = true;
+                turn.text_open = false;
+                finished = count;
             }
-            TranscriptRecord::SessionEvent(event) => read_event(turn, event),
+            TranscriptRecord::SessionEvent(event) => {
+                if read_event(turn, event) {
+                    finished = count;
+                }
+            }
         }
     }
-    turns
+    let unfinished = turns.len() > finished;
+    turns.truncate(finished);
+    (turns, unfinished)
 }
 
-fn read_event(turn: &mut Turn, event: &SessionEvent) {
+/// Apply `event` to `turn`; true when it answers the turn's prompt.
+fn read_event(turn: &mut Turn, event: &SessionEvent) -> bool {
     match event {
         SessionEvent::Acp(AcpEvent::Notification(acp::AgentNotification::SessionNotification(
             notification,
@@ -336,10 +360,11 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
         SessionEvent::Acp(AcpEvent::Response {
             response: Ok(acp::AgentResponse::PromptResponse(_)),
             ..
-        }) => turn.finished = true,
+        }) => return true,
         SessionEvent::Acp(AcpEvent::Request { .. }) => turn.text_open = false,
         SessionEvent::Acp(_) | SessionEvent::Nori(_) => {}
     }
+    false
 }
 
 fn header(source_agent: &str, turns_omitted: i64) -> String {
@@ -370,12 +395,15 @@ fn header(source_agent: &str, turns_omitted: i64) -> String {
 fn render_turn(number: i64, turn: &Turn, max_item_chars: i64) -> String {
     let mut out = format!(
         "\n[Turn {number}]\nUser: {}\n",
-        shorten(&turn.user, max_item_chars)
+        indent(&shorten(&turn.user, max_item_chars))
     );
     for item in &turn.items {
         match item {
             Item::Text(text) => {
-                out.push_str(&format!("Agent: {}\n", shorten(text, max_item_chars)));
+                out.push_str(&format!(
+                    "Agent: {}\n",
+                    indent(&shorten(text, max_item_chars))
+                ));
             }
             Item::Tool { title, status, .. } => {
                 let outcome = match status {
@@ -389,12 +417,18 @@ fn render_turn(number: i64, turn: &Turn, max_item_chars: i64) -> String {
                 };
                 out.push_str(&format!(
                     "  (earlier tool call, {outcome}: {})\n",
-                    shorten(title, max_item_chars)
+                    indent(&shorten(title, max_item_chars))
                 ));
             }
         }
     }
     out
+}
+
+/// Indent every line after the first, so a message line never reads as a
+/// turn marker.
+fn indent(text: &str) -> String {
+    text.replace('\n', "\n  ")
 }
 
 fn char_len(text: &str) -> i64 {

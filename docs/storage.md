@@ -140,8 +140,8 @@ stay readable.
 Nori writes `session_meta`, `user`, and `session_event` records. A
 transcript seeded from a parent (`/fork`, or a native fork of a saved
 session) starts with the parent's records, so it can hold any record type. A
-native fork of a saved session copies only the parent's finished history and
-leaves out an unfinished last turn. A carried fork is not seeded; it names
+native fork of a saved session copies only the parent's finished history,
+up to its last answered prompt; later turns are left out. A carried fork is not seeded; it names
 the parent in `session_meta`. The other types are read for older files.
 
 | `type` | Written | Fields |

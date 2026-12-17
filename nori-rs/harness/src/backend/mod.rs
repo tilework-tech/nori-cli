@@ -457,21 +457,14 @@ use hooks::route_hook_results;
 use hooks::run_prompt_summary;
 use hooks::run_session_start_hooks;
 
-/// A carried record the agent never answered: a resumed carried fork whose
-/// transcript holds no finished turn sends it again with the next prompt.
+/// A carried record the agent never received: a resumed carried fork whose
+/// transcript holds no prompt sends it again with the next prompt. Once a
+/// prompt went out, the agent's session holds the record, answered or not.
 pub(crate) fn unsent_record(transcript: &crate::transcript::Transcript) -> Option<String> {
-    let answered = transcript.records().any(|record| {
-        matches!(
-            record,
-            crate::transcript::TranscriptRecord::SessionEvent(nori_protocol::SessionEvent::Acp(
-                nori_protocol::AcpEvent::Response {
-                    response: Ok(acp::AgentResponse::PromptResponse(_)),
-                    ..
-                }
-            ))
-        )
-    });
-    if answered {
+    let sent = transcript
+        .records()
+        .any(|record| matches!(record, crate::transcript::TranscriptRecord::User { .. }));
+    if sent {
         return None;
     }
     transcript.meta.fork.as_ref()?.carried_context.clone()

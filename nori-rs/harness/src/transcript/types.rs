@@ -100,8 +100,9 @@ pub struct SessionMetaEntry {
     /// forking the parent at its head (branch-at-head `/fork`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub forked_from: Option<String>,
-    /// How this session continues a conversation from another agent, when it
-    /// does. Absent for native forks and ordinary sessions.
+    /// The carried record this conversation's history includes: set on a
+    /// carried fork, and copied to native and `/fork` children of one.
+    /// Absent for ordinary sessions.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub fork: Option<ForkMeta>,
 }
@@ -111,7 +112,7 @@ pub struct SessionMetaEntry {
 pub struct ForkLineage {
     /// Transcript ID of the parent conversation.
     pub forked_from: String,
-    /// Set when the child received a carried record instead of a native fork.
+    /// The carried record the child's history includes, if any.
     pub fork: Option<ForkMeta>,
     /// Parent transcript whose finished history the child's transcript
     /// starts with.
@@ -132,10 +133,11 @@ pub struct ForkMeta {
     /// later fork of the child can pass it on.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub carried_context: Option<String>,
-    /// Finished parent turns included in the record.
+    /// Finished turns included in the record, counting inherited ones.
     #[serde(default)]
     pub turns_carried: i64,
-    /// Finished parent turns left out to keep the record bounded.
+    /// Finished turns left out to keep the record bounded, counting
+    /// inherited ones.
     #[serde(default)]
     pub turns_omitted: i64,
 }
