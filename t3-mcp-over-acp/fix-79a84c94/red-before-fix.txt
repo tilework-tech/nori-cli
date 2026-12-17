@@ -1,0 +1,6 @@
+(fail) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (at once)
+(fail) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; the first stays)
+(fail) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; then the first leaves)
+(fail) a client connection interrupted while its handshake replays > is closed exactly once (the first leaves; then another attachment takes the same ID)
+(fail) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes another ID)
+6 pass, 10 fail, 0 skip (16 tests across 1 files)

@@ -1,0 +1,40 @@
+== check (d8e2368e retest)
+{"phase":"connect","action":"take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / take
+{"phase":"connect","action":"take-close","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / take-close
+{"phase":"connect","action":"close-take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / close-take
+{"phase":"connect","action":"rotate","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / rotate
+{"phase":"replay","action":"take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1","client-conn-2"]}
+(pass) replay / take
+{"phase":"replay","action":"take-close","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1","client-conn-2"]}
+(pass) replay / take-close
+{"phase":"replay","action":"close-take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1","client-conn-2"]}
+(pass) replay / close-take
+{"phase":"replay","action":"rotate","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1","client-conn-2"]}
+(pass) replay / rotate
+{"phase":"duplex","close":false,"early":[[-32000],[-32000]],"outcomes":[-32000,-32000],"late":[["ok"],["ok"]],"final":[[-32000],[-32000]],"deliveries":[["in-flight"],["fresh"]],"fresh":["ok"],"reverseCount":1,"disconnects":["client-conn-1"]}
+(pass) established duplex takeover, close=false
+{"phase":"duplex","close":true,"early":[[-32000],[-32000]],"outcomes":[-32000,-32000],"late":[["ok"],["ok"]],"final":[[-32000],[-32000]],"deliveries":[["in-flight"],["fresh"]],"fresh":["ok"],"reverseCount":1,"disconnects":["client-conn-1"]}
+(pass) established duplex takeover, close=true
+{"phase":"hub","timing":"cold","old":-32000,"fresh":"ok","deliveries":[[],["fresh"]]}
+(pass) hub pre-dispatch / cold
+{"phase":"hub","timing":"cold-yield","old":-32000,"fresh":"ok","deliveries":[[],["fresh"]]}
+(pass) hub pre-dispatch / cold-yield
+{"phase":"hub","timing":"warm","old":-32000,"fresh":"ok","deliveries":[[],["fresh"]]}
+(pass) hub pre-dispatch / warm
+{"phase":"hub","timing":"same-holder","old":"ok","fresh":"ok","deliveries":[["old","fresh"],[]]}
+(pass) hub pre-dispatch / same-holder
+ 14 pass
+ 0 fail
+== barrier (9f52604b retest)
+ 10 pass
+ 0 fail
+== extra
+ 10 pass
+ 0 fail
+== probe
+ 8 pass
+ 0 fail
