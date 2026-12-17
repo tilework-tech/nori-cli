@@ -1,0 +1,60 @@
+/ T R A N S C R I P T /
+  〉nori CLI v0.0.0
+
+  System       …roject
+  Agent        Mock ACP
+
+• Mock ACP options: Mode
+
+
+
+〉notes please
+
+
+• Hold probe one opens a
+  short emphasis
+  that closes two lines
+  later in the same
+  paragraph and should
+  render as emphasis
+  while streaming at a
+  narrow width.
+
+  Hold probe two begins
+  plain text here
+  line two of a long
+  synthetic paragraph
+  line three of a long
+  synthetic paragraph
+  line four of a long
+  synthetic paragraph
+  2. this line continues
+  the paragraph
+┄ 83 more lines
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+───────────────── 100% ─
+ ↑/↓ to scroll   pgup/pg
+ q to quit   esc to edit
+

@@ -1,0 +1,40 @@
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/ph3-854r-G1000/project
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉notes please
+
+
+  synthetic reply 474 about pallet counts
+  synthetic reply 475 about pallet counts
+  synthetic reply 476 about pallet counts
+  synthetic reply 477 about pallet counts
+  synthetic reply 478 about pallet counts
+  synthetic reply 479 about pallet counts
+  synthetic reply 480 about pallet counts
+  synthetic reply 481 about pallet counts
+  synthetic reply 482 about pallet counts
+  synthetic reply 483 about pallet counts\
+
+• Awaiting further instructions from the void (2s • esc to interrupt)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

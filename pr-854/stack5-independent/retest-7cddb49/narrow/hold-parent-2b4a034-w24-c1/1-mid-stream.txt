@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       …roject
+  Agent        Mock ACP
+
+• Mock ACP options:
+Model=Mock Default
+Model, Thought
+Level=Medium (/config to
+change)
+
+
+〉notes please
+
+
+• Hold probe one opens
+  *a short emphasis
+  that closes two lines
+  later in the same
+  paragraph and should
+  render as emphasis
+  while streaming at a
+  narrow width.
+
+  Hold probe two begins
+  plain text here
+  line two of a long
+  synthetic paragraph
+  line three of a long
+  synthetic paragraph
+
+• Awaiting further instr
+
+
+〉
+
+  / commands · ! shell

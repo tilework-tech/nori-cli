@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m…roject
+[2m  Agent        [0m[39m[49mMock ACP
+
+[2m• [0m[39m[49mMock ACP options:
+Model=[1m[38;5;6mMock Default
+Model[0m[39m[49m, Thought
+Level=[1m[38;5;6mMedium[0;2m[39m[49m (/config to
+change)
+
+
+[1m〉[0m[39m[49mnotes please
+
+
+[2m• [0m[39m[49mHold probe one opens [3ma
+[0m[39m[49m  [3mshort emphasis
+[0m[39m[49m  [3mthat closes two lines
+[0m[39m[49m  [3mlater[0m[39m[49m in the same
+  paragraph and should
+  render as emphasis
+  while streaming at a
+  narrow width.
+  Hold probe two begins
+  plain text here
+  line two of a long
+  synthetic paragraph
+  line three of a long
+  synthetic paragraph
+
+[1m[38;2;128;128;128m•[0m[39m[49m [1m[38;2;128;128;128mShifting bits left and
+
+
+[39m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell

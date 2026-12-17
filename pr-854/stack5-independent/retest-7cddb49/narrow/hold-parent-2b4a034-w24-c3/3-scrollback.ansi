@@ -1,0 +1,171 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m…roject
+[2m  Agent        [0m[39m[49mMock ACP
+
+[2m• [0m[39m[49mMock ACP options:
+Model=[1m[38;5;6mMock Default
+Model[0m[39m[49m, Thought
+Level=[1m[38;5;6mMedium[0;2m[39m[49m (/config to
+change)
+
+
+[1m〉[0m[39m[49mnotes please
+
+
+[2m• [0m[39m[49mHold probe one opens
+  *a short emphasis
+  [3mthat closes two lines
+[0m[39m[49m  [3mlater[0m[39m[49m in the same
+  paragraph and should
+  render as emphasis
+  while streaming at a
+  narrow width.
+
+  Hold probe two begins
+  plain text here
+  line two of a long
+  synthetic paragraph
+  line three of a long
+  synthetic paragraph
+  line four of a long
+  synthetic paragraph
+  2. this line continues
+  the paragraph
+  this indented line
+  continues it too
+  line seven of a long
+  synthetic paragraph
+  line eight of a long
+  synthetic paragraph
+  line nine of a long
+  synthetic paragraph
+  line ten of a long
+  synthetic paragraph
+  line eleven ends the
+  second probe.
+
+  Hold probe three opens
+  *an emphasis
+  line two inside the
+  long emphasis
+  line three inside the
+  long emphasis
+  line four inside the
+  long emphasis
+  line five inside the
+  long emphasis
+  line six inside the
+  long emphasis
+  line seven inside the
+  long emphasis
+  line eight inside the
+  long emphasis
+  line nine inside the
+  long emphasis
+  [3mline ten closes it
+[0m[39m[49m  well past the hold.
+
+  Hold probe four uses
+  hard breaks\
+  crate one\
+  crate two\
+  crate three\
+  crate four\
+  crate five\
+  crate six\
+  crate seven\
+  crate eight\
+  crate nine\
+  crate ten ends the
+  fourth probe.
+
+  Hold probe five starts
+  a long paragraph
+  line two of the fifth
+  synthetic paragraph
+  line three opens *a
+  short emphasis that
+  [3mcloses on line four
+[0m[39m[49m  two lines later and
+  line five opens a
+  `code span that
+  [38;5;6mline six[39m right after
+  it
+  line seven of the
+  fifth synthetic
+  paragraph
+  line eight of the
+  fifth synthetic
+  paragraph
+  line nine of the fifth
+  synthetic paragraph
+  line ten of the fifth
+  synthetic paragraph
+  line eleven of the
+  fifth synthetic
+  paragraph
+  line twelve of the
+  fifth synthetic
+  paragraph
+  line thirteen of
+  the fifth synthetic
+  paragraph
+  line fourteen ends the
+  fifth probe.
+
+  Done.
+
+
+[1m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell

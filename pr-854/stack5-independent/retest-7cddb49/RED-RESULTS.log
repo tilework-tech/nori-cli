@@ -1,0 +1,29 @@
+### GREEN at 7cddb49
+test result: ok. 51 passed; 0 failed; 1 ignored; 0 measured; 2019 filtered out; finished in 13.30s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+### RED: 7cddb49 test a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines on implementation b8a656f6a
+test markdown_stream::incremental_tests::a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines ... FAILED
+thread 'markdown_stream::incremental_tests::a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines' panicked at tui/src/markdown_stream/incremental_tests.rs:455:9:
+after "a hard break\\\n", a commit re-rendered 2000 lines
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2065 filtered out; finished in 2.42s
+error: test failed, to rerun pass `-p nori-tui --lib`
+### RED: ae85c51 settled tests on implementation b8a656f
+test markdown_stream::settled_tests::a_short_span_crossing_the_held_window_streams_like_the_final_render ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2068 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p nori-tui --lib`
+test markdown_stream::settled_tests::a_long_run_of_hard_breaks_streams_like_the_final_render ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2068 filtered out; finished in 0.10s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+test markdown_stream::settled_tests::a_long_run_of_hard_breaks_reaches_history_while_it_streams ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2068 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p nori-tui --lib`
+RED3DONE

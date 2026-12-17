@@ -1,0 +1,180 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/ph3-854c-G3000/project
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉notes please
+
+
+• synthetic reply 0 about pallet counts
+  synthetic reply 1 about pallet counts
+  synthetic reply 2 about pallet counts
+  synthetic reply 3 about pallet counts
+  synthetic reply 4 about pallet counts
+  synthetic reply 5 about pallet counts
+  synthetic reply 6 about pallet counts
+  synthetic reply 7 about pallet counts
+  synthetic reply 8 about pallet counts
+  synthetic reply 9 about pallet counts
+  synthetic reply 10 about pallet counts
+  synthetic reply 11 about pallet counts
+  synthetic reply 12 about pallet counts
+  synthetic reply 13 about pallet counts
+  synthetic reply 14 about pallet counts
+  synthetic reply 15 about pallet counts
+  synthetic reply 16 about pallet counts
+  synthetic reply 17 about pallet counts
+  synthetic reply 18 about pallet counts
+  synthetic reply 19 about pallet counts
+  synthetic reply 20 about pallet counts
+  synthetic reply 21 about pallet counts
+  synthetic reply 22 about pallet counts
+  synthetic reply 23 about pallet counts
+  synthetic reply 24 about pallet counts
+  synthetic reply 25 about pallet counts
+  synthetic reply 26 about pallet counts
+  synthetic reply 27 about pallet counts
+  synthetic reply 28 about pallet counts
+  synthetic reply 29 about pallet counts
+  synthetic reply 30 about pallet counts
+  synthetic reply 31 about pallet counts
+  synthetic reply 32 about pallet counts
+  synthetic reply 33 about pallet counts
+  synthetic reply 34 about pallet counts
+  synthetic reply 35 about pallet counts
+  synthetic reply 36 about pallet counts
+  synthetic reply 37 about pallet counts
+  synthetic reply 38 about pallet counts
+  synthetic reply 39 about pallet counts
+  synthetic reply 40 about pallet counts
+  synthetic reply 41 about pallet counts
+  synthetic reply 42 about pallet counts
+  synthetic reply 43 about pallet counts
+  synthetic reply 44 about pallet counts
+  synthetic reply 45 about pallet counts
+  synthetic reply 46 about pallet counts
+  synthetic reply 47 about pallet counts
+  synthetic reply 48 about pallet counts
+  synthetic reply 49 about pallet counts
+  synthetic reply 50 about pallet counts
+  synthetic reply 51 about pallet counts
+  synthetic reply 52 about pallet counts
+  synthetic reply 53 about pallet counts
+  synthetic reply 54 about pallet counts
+  synthetic reply 55 about pallet counts
+  synthetic reply 56 about pallet counts
+  synthetic reply 57 about pallet counts
+  synthetic reply 58 about pallet counts
+  synthetic reply 59 about pallet counts
+  synthetic reply 60 about pallet counts
+  synthetic reply 61 about pallet counts
+  synthetic reply 62 about pallet counts
+  synthetic reply 63 about pallet counts
+  synthetic reply 64 about pallet counts
+  synthetic reply 65 about pallet counts
+  synthetic reply 66 about pallet counts
+  synthetic reply 67 about pallet counts
+  synthetic reply 68 about pallet counts
+  synthetic reply 69 about pallet counts
+  synthetic reply 70 about pallet counts
+  synthetic reply 71 about pallet counts
+  synthetic reply 72 about pallet counts
+  synthetic reply 73 about pallet counts
+  synthetic reply 74 about pallet counts
+  synthetic reply 75 about pallet counts
+  synthetic reply 76 about pallet counts
+  synthetic reply 77 about pallet counts
+  synthetic reply 78 about pallet counts
+  synthetic reply 79 about pallet counts
+  synthetic reply 80 about pallet counts
+  synthetic reply 81 about pallet counts
+  synthetic reply 82 about pallet counts
+  synthetic reply 83 about pallet counts
+  synthetic reply 84 about pallet counts
+  synthetic reply 85 about pallet counts
+  synthetic reply 86 about pallet counts
+  synthetic reply 87 about pallet counts
+  synthetic reply 88 about pallet counts
+  synthetic reply 89 about pallet counts
+  synthetic reply 90 about pallet counts
+  synthetic reply 91 about pallet counts
+  synthetic reply 92 about pallet counts
+  synthetic reply 93 about pallet counts
+  synthetic reply 94 about pallet counts
+  synthetic reply 95 about pallet counts
+  synthetic reply 96 about pallet counts
+  synthetic reply 97 about pallet counts
+  synthetic reply 98 about pallet counts
+  synthetic reply 99 about pallet counts
+  synthetic reply 100 about pallet counts
+  synthetic reply 101 about pallet counts
+  synthetic reply 102 about pallet counts
+  synthetic reply 103 about pallet counts
+  synthetic reply 104 about pallet counts
+  synthetic reply 105 about pallet counts
+  synthetic reply 106 about pallet counts
+  synthetic reply 107 about pallet counts
+  synthetic reply 108 about pallet counts
+  synthetic reply 109 about pallet counts
+  synthetic reply 110 about pallet counts
+  synthetic reply 111 about pallet counts
+  synthetic reply 112 about pallet counts
+  synthetic reply 113 about pallet counts
+  synthetic reply 114 about pallet counts
+  synthetic reply 115 about pallet counts
+  synthetic reply 116 about pallet counts
+  synthetic reply 117 about pallet counts
+  synthetic reply 118 about pallet counts
+  synthetic reply 119 about pallet counts
+  synthetic reply 120 about pallet counts
+  synthetic reply 121 about pallet counts
+  synthetic reply 122 about pallet counts
+  synthetic reply 123 about pallet counts
+  synthetic reply 124 about pallet counts
+  synthetic reply 125 about pallet counts
+  synthetic reply 126 about pallet counts
+  synthetic reply 127 about pallet counts
+  synthetic reply 128 about pallet counts
+  synthetic reply 129 about pallet counts
+  synthetic reply 130 about pallet counts
+
+• Feeding the hamsters that power the servers (6s • esc to interrupt)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

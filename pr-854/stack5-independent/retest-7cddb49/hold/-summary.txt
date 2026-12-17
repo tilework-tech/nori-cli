@@ -1,0 +1,9 @@
+853r G1000: | t=2s history=18 screen=33 last=50 | t=4s history=58 screen=33 last=90 | t=6s history=968 screen=32 last=999
+854r G1000: | t=2s history=0 screen=10 last=493 | t=4s history=0 screen=10 last=856 | t=6s history=968 screen=32 last=999
+854c G1000: | t=2s history=18 screen=33 last=50 | t=4s history=57 screen=33 last=89 | t=6s history=968 screen=32 last=999
+853r G3000: | t=2s history=17 screen=33 last=49 | t=4s history=57 screen=33 last=89 | t=6s history=97 screen=33 last=129
+854r G3000: | t=2s history=0 screen=10 last=482 | t=4s history=0 screen=10 last=866 | t=6s history=0 screen=10 last=1244
+854c G3000: | t=2s history=17 screen=33 last=49 | t=4s history=57 screen=33 last=89 | t=6s history=98 screen=33 last=130
+853r B1000: | t=2s history=16 screen=33 last=48 | t=4s history=57 screen=33 last=89 | t=6s history=967 screen=33 last=999
+854r B1000: | t=2s history=16 screen=33 last=48 | t=4s history=56 screen=33 last=88 | t=6s history=967 screen=33 last=999
+854c B1000: | t=2s history=17 screen=33 last=49 | t=4s history=57 screen=33 last=89 | t=6s history=967 screen=33 last=999
