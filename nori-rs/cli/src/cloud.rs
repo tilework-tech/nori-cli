@@ -14,12 +14,15 @@ use nori_config::AgentConfigToml;
 /// Registry slug for the pinned cloud agent.
 pub const CLOUD_AGENT_SLUG: &str = "nori-cloud";
 
+/// Official one-liner that installs the stable `nori-handroll` release.
+const HANDROLL_INSTALL_COMMAND: &str = "curl -fsSL https://norisessions.com/install.sh | bash";
+
 /// Resolve the `nori-handroll` binary.
 ///
 /// `env_override` (from `NORI_HANDROLL_BIN`) wins when set, and must exist —
 /// a dangling override is an error, not a fallback. Otherwise the first
-/// `nori-handroll` on `path_var` (the `PATH` value) is used. Errors are
-/// actionable: they tell the user to install Nori Sessions.
+/// `nori-handroll` on `path_var` (the `PATH` value) is used. A binary missing
+/// from `PATH` yields an error that carries the stable install command.
 pub fn resolve_handroll_bin(
     env_override: Option<std::ffi::OsString>,
     path_var: Option<std::ffi::OsString>,
@@ -42,8 +45,8 @@ pub fn resolve_handroll_bin(
         .find(|candidate| is_executable_file(candidate));
     found.ok_or_else(|| {
         anyhow::anyhow!(
-            "nori cloud requires nori-handroll, which was not found on your PATH \u{2014} \
-             install Nori Sessions to get it"
+            "nori cloud requires nori-handroll, which was not found on your PATH.\n\
+             Install the stable release with:\n\n    {HANDROLL_INSTALL_COMMAND}"
         )
     })
 }
@@ -145,9 +148,14 @@ mod tests {
         )
         .expect_err("dangling override must fail loudly");
 
+        let message = err.to_string();
         assert!(
-            err.to_string().contains("NORI_HANDROLL_BIN"),
-            "error should name the env override, got: {err}"
+            message.contains("NORI_HANDROLL_BIN") && message.contains("/nonexistent/nori-handroll"),
+            "error should name the env override and its path, got: {message}"
+        );
+        assert!(
+            !message.contains("install.sh"),
+            "an explicit override is a path problem, not a missing install, got: {message}"
         );
     }
 
@@ -174,8 +182,14 @@ mod tests {
 
         let message = err.to_string();
         assert!(
-            message.contains("nori-handroll") && message.contains("Nori Sessions"),
-            "error must name the binary and point at Nori Sessions, got: {message}"
+            message.contains("nori-handroll"),
+            "error must name the missing binary, got: {message}"
+        );
+        assert!(
+            message
+                .lines()
+                .any(|line| line.trim() == "curl -fsSL https://norisessions.com/install.sh | bash"),
+            "error must give the stable Handroll install command on its own line, got: {message}"
         );
     }
 
