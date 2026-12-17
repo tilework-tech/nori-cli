@@ -170,7 +170,9 @@ impl ChatWidget {
                     self.open_joined_config_popup(Some(config_id));
                 }
             }
-            Err(error) => self.add_error_message(format!("Failed to set {option_name}: {error}")),
+            Err(error) => self.add_error_message(format!(
+                "Couldn't switch {option_name} to {value_name}: {error}"
+            )),
         }
     }
 }

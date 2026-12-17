@@ -2390,3 +2390,80 @@ async fn child_loss_correlates_request_failure_with_the_active_wire_prompt() {
             if ended.reason == nori_protocol::SessionEndReason::ConnectionLost
     ));
 }
+
+/// Start a mock session, ask it to switch model, and return the refusal as
+/// the caller sees it.
+#[expect(clippy::expect_used, reason = "focused failures for a session that does not start or refuse")]
+async fn refused_model_change(refusal_json: &str) -> String {
+    unsafe { std::env::set_var("MOCK_AGENT_CONFIG_REFUSAL_JSON", refusal_json) };
+    let _guard = EnvGuard("MOCK_AGENT_CONFIG_REFUSAL_JSON");
+    let temp = tempfile::tempdir().expect("create session directory");
+    let config = NoriConfig {
+        active_agent: "mock-model".to_string(),
+        cwd: temp.path().to_path_buf(),
+        nori_home: temp.path().to_path_buf(),
+        ..Default::default()
+    };
+    let mut session = launch_session(SessionLaunchSpec {
+        config: Arc::new(config),
+        cli_version: "boundary-test".to_string(),
+        session_context: None,
+        initial_context: None,
+        resume: None,
+    });
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let event = session
+                .events
+                .recv()
+                .await
+                .expect("setup event stream closed");
+            if matches!(event, SessionEvent::Nori(NoriEvent::SessionStarted(_))) {
+                return;
+            }
+        }
+    })
+    .await
+    .expect("session should start");
+    let error = session
+        .handle
+        .set_session_config_option("model".to_string(), "mock-model-fast".to_string())
+        .await
+        .expect_err("the mock refuses the change");
+    session.handle.shutdown().await.expect("shutdown session");
+    // The chain as printed with `{:#}` must read the same as the top error.
+    assert_eq!(format!("{error:#}"), error.to_string());
+    error.to_string()
+}
+
+#[tokio::test]
+#[serial]
+async fn a_refused_config_change_reads_as_the_agents_reason() {
+    assert_eq!(
+        refused_model_change(
+            r#"{"code":-32603,"message":"Internal error","data":{"details":"Rate limit reached for synthetic-fast; try again in 20s"}}"#
+        )
+        .await,
+        "Rate limit reached for synthetic-fast; try again in 20s"
+    );
+    assert_eq!(
+        refused_model_change(
+            r#"{"code":-32602,"message":"Model synthetic-fast needs a paid plan","data":"Upgrade at example.test/plans"}"#
+        )
+        .await,
+        "Model synthetic-fast needs a paid plan: Upgrade at example.test/plans"
+    );
+}
+
+#[tokio::test]
+#[serial]
+async fn a_refusal_without_a_reason_says_so() {
+    assert_eq!(
+        refused_model_change(r#"{"code":-32603,"message":""}"#).await,
+        "the agent gave no reason (error -32603)"
+    );
+    assert_eq!(
+        refused_model_change(r#"{"code":-32603,"message":"Internal error"}"#).await,
+        "the agent gave no reason (error -32603)"
+    );
+}

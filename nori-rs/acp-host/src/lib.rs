@@ -9,6 +9,7 @@ mod error_category;
 pub mod launch;
 pub mod patch;
 pub mod recovery;
+mod refusal;
 pub mod registry;
 pub mod remote;
 mod token_launch;

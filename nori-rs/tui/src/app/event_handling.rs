@@ -1391,11 +1391,10 @@ impl App {
                         self.app_event_tx.send(AppEvent::NewSession);
                     }
                 } else {
-                    let error_msg = error.unwrap_or_else(|| "Unknown error".to_string());
-                    self.chat_widget.add_info_message(
-                        format!("Failed to set {option_name}: {error_msg}"),
-                        None,
-                    );
+                    let reason = error.unwrap_or_else(|| "the agent gave no reason".to_string());
+                    self.chat_widget.add_error_message(format!(
+                        "Couldn't switch {option_name} to {value_name}: {reason}"
+                    ));
                 }
             }
             AppEvent::AcpSessionConfigSnapshot {

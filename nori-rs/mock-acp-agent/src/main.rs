@@ -2293,6 +2293,21 @@ fn mock_agent() -> impl ConnectTo<Client> {
                             .entry(arguments.session_id.to_string())
                             .or_insert_with(default_session_config);
 
+                        // MOCK_AGENT_CONFIG_REFUSAL_JSON: refuse every model change
+                        // with this JSON-RPC error ({"code", "message", "data"}).
+                        let refusal = (arguments.config_id.to_string() == "model")
+                            .then(|| std::env::var("MOCK_AGENT_CONFIG_REFUSAL_JSON").ok())
+                            .flatten()
+                            .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok());
+                        if let Some(refusal) = refusal {
+                            let code = refusal["code"].as_i64().unwrap_or(-32603) as i32;
+                            let message = refusal["message"].as_str().unwrap_or_default().to_string();
+                            let mut error = acp::Error::new(code, message);
+                            if let Some(data) = refusal.get("data") {
+                                error = error.data(data.clone());
+                            }
+                            Err(error)
+                        } else {
                         match arguments.config_id.to_string().as_str() {
                             // Simulate a real adapter rejecting a model outside
                             // its advertised catalog, so tests can exercise the
@@ -2327,6 +2342,7 @@ fn mock_agent() -> impl ConnectTo<Client> {
                                 Ok(config_options_for_state(cfg))
                             }
                             _ => Err(acp::Error::invalid_params()),
+                        }
                         }
                     };
 
