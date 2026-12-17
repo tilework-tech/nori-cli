@@ -1,0 +1,142 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/mcp-over-acp.test.ts:
+2303 |       connection: supplier.connection,
+2304 |       sessionId,
+2305 |     });
+2306 |     expect(result.content[0]!.text).toContain(SECRET_RESULT);
+2307 |     const notices = noticesIn(supplier.updates);
+2308 |     expect(notices).toHaveLength(1);
+                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2308:21)
+(fail) a notice about offered servers that were skipped > names the skipped servers once, on the supplier's next turn, and the shared tool still works [72.55ms]
+2330 |       connection: supplier.connection,
+2331 |       mcpServers: MINIMIZED,
+2332 |     });
+2333 |     await turnUsingTool({ connection: supplier.connection, sessionId });
+2334 |     const notices = noticesIn(supplier.updates);
+2335 |     expect(notices).toHaveLength(1);
+                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2335:21)
+(fail) a notice about offered servers that were skipped > counts the skipped servers by kind when the client sent no names [23.63ms]
+2268 |       severity: string;
+2269 |       title: string;
+2270 |       description?: string | null;
+2271 |     }>;
+2272 |   const noticeText = (notice: { title: string; description?: string | null }) =>
+2273 |     `${notice.title}\n${notice.description ?? ''}`;
+              ^
+TypeError: undefined is not an object (evaluating 'notice.title')
+      at noticeText (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2273:8)
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2353:18)
+(fail) a notice about offered servers that were skipped > a name that is not a plain label is counted, not shown [28.02ms]
+2369 |     const lines = supplier.updates.filter(
+2370 |       (update) =>
+2371 |         update.sessionUpdate === 'agent_message_chunk' &&
+2372 |         JSON.stringify(update).includes('notes'),
+2373 |     );
+2374 |     expect(lines).toHaveLength(1);
+                         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2374:19)
+(fail) a notice about offered servers that were skipped > a client without notices gets the same words once as a line of text [24.36ms]
+2453 |     });
+2454 |     await turnUsingTool({ connection: bob.connection, sessionId });
+2455 |     expect(noticesIn(bob.updates)).toHaveLength(0);
+2456 |     expect(noticesIn(supplier.updates)).toHaveLength(0);
+2457 |     await turnUsingTool({ connection: supplier.connection, sessionId });
+2458 |     expect(noticesIn(supplier.updates)).toHaveLength(1);
+                                               ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2458:41)
+(fail) a notice about offered servers that were skipped > another participant's turn shows them nothing, and the supplier hears it on their own turn [27.65ms]
+2468 |       const sessionId = await newSession({
+2469 |         connection: first.connection,
+2470 |         mcpServers: MIXED,
+2471 |       });
+2472 |       await turnUsingTool({ connection: first.connection, sessionId });
+2473 |       expect(noticesIn(first.updates)).toHaveLength(1);
+                                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2473:40)
+(fail) a notice about offered servers that were skipped > a session/load reconnect offering the same servers in another order says nothing again [21.13ms]
+2468 |       const sessionId = await newSession({
+2469 |         connection: first.connection,
+2470 |         mcpServers: MIXED,
+2471 |       });
+2472 |       await turnUsingTool({ connection: first.connection, sessionId });
+2473 |       expect(noticesIn(first.updates)).toHaveLength(1);
+                                              ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2473:40)
+(fail) a notice about offered servers that were skipped > a session/resume reconnect offering the same servers in another order says nothing again [20.65ms]
+2505 |       cwd: '/client/machine',
+2506 |       mcpServers: MIXED as never,
+2507 |     });
+2508 |     await turnUsingTool({ connection: back.connection, sessionId });
+2509 |     await turnUsingTool({ connection: back.connection, sessionId });
+2510 |     expect(noticesIn(back.updates)).toHaveLength(1);
+                                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2510:37)
+(fail) a notice about offered servers that were skipped > a reconnect before the first turn still hears it once [25.34ms]
+2530 |       cwd: '/client/machine',
+2531 |       mcpServers: MIXED.slice(0, 2) as never,
+2532 |     });
+2533 |     await turnUsingTool({ connection: back.connection, sessionId });
+2534 |     const notices = noticesIn(back.updates);
+2535 |     expect(notices).toHaveLength(1);
+                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2535:21)
+(fail) a notice about offered servers that were skipped > a reconnect that skips a different set says so once more [24.83ms]
+2561 |         files.map(async (file) =>
+2562 |           readFile(join(directory, String(file)), 'utf8').catch(() => ''),
+2563 |         ),
+2564 |       )
+2565 |     ).join('\n');
+2566 |     expect(stored).not.toContain(notice.title);
+                                        ^
+TypeError: undefined is not an object (evaluating 'notice.title')
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2566:34)
+(fail) a notice about offered servers that were skipped > the notice stays out of logs, the stored transcript, and replay [22.82ms]
+
+ 4 pass
+ 89 filtered out
+ 10 fail
+ 36 expect() calls
+Ran 14 tests across 1 file. [1435.00ms]

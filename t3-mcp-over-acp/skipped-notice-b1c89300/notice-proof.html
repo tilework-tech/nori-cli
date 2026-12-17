@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;background:#161616;color:#f2f4f8;font:14px/1.45 Inter,system-ui,sans-serif;padding:28px}
+h1{font-size:18px;margin:0 0 4px} .lede{color:#8a8f98;margin:0 0 20px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:#1c1c1c;border:1px solid #393939;border-radius:10px;padding:18px}
+h2{font-size:15px;margin:0} .sub{color:#8a8f98;margin:2px 0 12px;font-size:12px}
+.decl{background:#262626;border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:14px}
+.decl ul{margin:4px 0 8px;padding-left:18px} .k{color:#8a8f98}
+code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:#dde1e6}
+.thread{display:flex;flex-direction:column;gap:10px}
+.msg.user{align-self:flex-end;background:#393939;border-radius:10px;padding:8px 12px}
+.notice{display:flex;gap:10px;border:1px solid #525252;border-radius:8px;padding:10px 12px;background:#262626}
+.ni{flex:none;width:18px;height:18px;border-radius:50%;border:1px solid #8a8f98;color:#c1c7cd;font-size:11px;text-align:center;line-height:17px}
+.nt{font-weight:600} .nd{color:#c1c7cd;font-size:13px;margin-top:2px}
+.tool{border:1px solid #393939;border-radius:8px;padding:8px 12px;font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#42be65;margin-right:6px}
+.tr{font-family:ui-monospace,monospace;font-size:12px;color:#8a8f98;margin-top:4px}
+.end{color:#8a8f98;font-size:12px}
+.foot{color:#8a8f98;font-size:11px;margin-top:16px}
+</style>
+<h1>Skipped tool servers: one notice, shared tool still works</h1>
+<p class=lede>Forwarding on (<code>NORI_CLOUD_FORWARD_MCP=1</code>). Each panel is one synthetic supplier's first turn.</p>
+<div class=wrap><section class=panel><h2>Client that sends names</h2><p class=sub>Plain labels are shown</p>
+<div class=decl><span class=k>Offered</span><ul><li><code>acp</code> synthetic-tools</li><li><code>stdio</code> notes</li><li><code>http</code> search</li></ul><span class=k>Given to the harness</span> <code>synthetic-tools</code></div>
+<div class=thread>
+<div class="msg user">use the synthetic tool</div>
+<div class=notice><div class=ni>i</div><div><div class=nt>Tool servers skipped: notes, search</div><div class=nd>Nori Cloud can only use tool servers your app shares over this connection, so it left out notes and search. Your shared tool servers still work in this conversation.</div></div></div>
+<div class=tool><span class=dot></span><b>synthetic_echo</b> · completed · 1 call reached the client<div class=tr>{&quot;name&quot;:&quot;synthetic_echo&quot;,&quot;arguments&quot;:{&quot;note&quot;:&quot;hello&quot;}}</div></div>
+<div class=end>turn ended · <code>end_turn</code></div>
+</div></section><section class=panel><h2>Through Handroll</h2><p class=sub>Names stay on the client; counts by kind</p>
+<div class=decl><span class=k>Offered</span><ul><li><code>acp</code> synthetic-tools</li><li><code>stdio</code> (no name sent)</li><li><code>http</code> (no name sent)</li></ul><span class=k>Given to the harness</span> <code>synthetic-tools</code></div>
+<div class=thread>
+<div class="msg user">use the synthetic tool</div>
+<div class=notice><div class=ni>i</div><div><div class=nt>2 tool servers skipped</div><div class=nd>Nori Cloud can only use tool servers your app shares over this connection, so it left out 1 local command server and 1 web server. Your shared tool servers still work in this conversation.</div></div></div>
+<div class=tool><span class=dot></span><b>synthetic_echo</b> · completed · 1 call reached the client<div class=tr>{&quot;name&quot;:&quot;synthetic_echo&quot;,&quot;arguments&quot;:{&quot;note&quot;:&quot;hello&quot;}}</div></div>
+<div class=end>turn ended · <code>end_turn</code></div>
+</div></section></div>
+<p class=foot>Notice text, tool result and stop reason are the exact frames captured from the broker test fixture (synthetic data). The layout is a Nori illustration of how a client shows them, not a T3 Code screenshot.</p>

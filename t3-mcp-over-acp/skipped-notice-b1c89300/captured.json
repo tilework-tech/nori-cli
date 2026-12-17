@@ -1,0 +1,82 @@
+{
+  "named": {
+    "declared": [
+      {
+        "type": "acp",
+        "name": "synthetic-tools"
+      },
+      {
+        "type": "stdio",
+        "name": "notes"
+      },
+      {
+        "type": "http",
+        "name": "search"
+      }
+    ],
+    "notices": [
+      {
+        "severity": "info",
+        "title": "Tool servers skipped: notes, search",
+        "description": "Nori Cloud can only use tool servers your app shares over this connection, so it left out notes and search. Your shared tool servers still work in this conversation.",
+        "sessionUpdate": "notice"
+      }
+    ],
+    "toolCalls": 1,
+    "toolResult": {
+      "content": [
+        {
+          "type": "text",
+          "text": "SYNTHETIC-TOOL-RESULT-SENTINEL-7e08:{\"name\":\"synthetic_echo\",\"arguments\":{\"note\":\"hello\"}}"
+        }
+      ]
+    },
+    "stopReason": "end_turn",
+    "installedUpstream": [
+      {
+        "type": "acp",
+        "name": "synthetic-tools"
+      }
+    ]
+  },
+  "handroll": {
+    "declared": [
+      {
+        "type": "acp",
+        "name": "synthetic-tools"
+      },
+      {
+        "type": "stdio",
+        "name": null
+      },
+      {
+        "type": "http",
+        "name": null
+      }
+    ],
+    "notices": [
+      {
+        "severity": "info",
+        "title": "2 tool servers skipped",
+        "description": "Nori Cloud can only use tool servers your app shares over this connection, so it left out 1 local command server and 1 web server. Your shared tool servers still work in this conversation.",
+        "sessionUpdate": "notice"
+      }
+    ],
+    "toolCalls": 1,
+    "toolResult": {
+      "content": [
+        {
+          "type": "text",
+          "text": "SYNTHETIC-TOOL-RESULT-SENTINEL-7e08:{\"name\":\"synthetic_echo\",\"arguments\":{\"note\":\"hello\"}}"
+        }
+      ]
+    },
+    "stopReason": "end_turn",
+    "installedUpstream": [
+      {
+        "type": "acp",
+        "name": "synthetic-tools"
+      }
+    ]
+  }
+}
