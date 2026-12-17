@@ -1,0 +1,5 @@
+(fail) installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness ignores the retry)
+(fail) installation and teardown, second retest > setup is refused when one server exits before the others have started
+(fail) installation and teardown, second retest > requests queued on a link fail with it on worker disconnect and never reach a replacement connection
+(fail) installation and teardown, second retest > requests queued on a link fail with it on server ID rotation and never reach a replacement connection
+104 pass, 8 fail, 0 skip (112 tests across 2 files)

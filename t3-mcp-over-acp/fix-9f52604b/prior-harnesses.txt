@@ -1,0 +1,37 @@
+== probe (8365bb8e retest)
+== edge
+(pass) additional: held reverse roots/list on disconnect
+(pass) additional: held reverse roots/list on rotate
+(pass) additional: rotate while first client connection opens
+(pass) additional: re-declare after only shim exits
+(pass) additional: refused partial installation stops discovery
+(pass) additional: queued old tells sender
+(pass) additional: queued silent tells sender
+(pass) additional: release attachment before allocation
+ 8 pass
+ 0 fail
+== adoption-routes
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+== lifecycle null-safe
+ 14 pass
+ 0 fail
+== strict
+ 6 pass
+ 0 fail
+== adoption
+ 1 pass
+ 0 fail
+== bridge
+ 1 pass
+ 0 fail
