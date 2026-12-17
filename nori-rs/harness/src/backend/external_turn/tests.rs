@@ -113,3 +113,39 @@ fn a_turn_annotated_after_content_keeps_its_pending_cancellation() {
         start.id
     );
 }
+
+/// Live frames a Dev broker sent a client that ran `session/load` while
+/// another client's turn was running a command, from the end of the load
+/// onward. Account rate-limit fields are redacted. The replayed prompt carried
+/// no turn ID, so the first ID the client sees is on the closing idle frame.
+const REJOIN_MID_TURN: &str = include_str!("rejoin_mid_turn.jsonl");
+
+#[test]
+fn a_turn_joined_mid_flight_ends_on_its_identified_idle() {
+    let mut turns = ExternalActivity::default();
+    let mut changes = Vec::new();
+    let mut session = None;
+    for line in REJOIN_MID_TURN.lines() {
+        let notification: acp::SessionNotification =
+            serde_json::from_value(serde_json::from_str::<Value>(line).unwrap()["params"].clone())
+                .expect("captured session/update");
+        changes.extend(turns.observe(&notification.session_id, &notification.update));
+        session = Some(notification.session_id);
+    }
+
+    let id = changes.first().expect("observed a turn start").id.clone();
+    assert_eq!(
+        changes,
+        [
+            ExternalTurn {
+                id: id.clone(),
+                state: ExternalTurnState::Working
+            },
+            ExternalTurn {
+                id,
+                state: ExternalTurnState::Idle
+            }
+        ]
+    );
+    assert_eq!(turns.current(&session.unwrap()), None);
+}
