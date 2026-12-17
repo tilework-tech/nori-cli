@@ -45,12 +45,15 @@ use crate::tui::job_control::SUSPEND_KEY;
 use crate::tui::job_control::SuspendContext;
 
 mod alt_screen;
+mod covered_history;
 mod input;
 #[cfg(unix)]
 mod job_control;
 
 /// A type alias for the terminal type used in this application
 pub type Terminal = CustomTerminal<CrosstermBackend<Stdout>>;
+
+pub(crate) use covered_history::PlacedLine;
 
 pub fn set_modes() -> Result<()> {
     execute!(stdout(), EnableBracketedPaste)?;
@@ -193,6 +196,7 @@ pub struct Tui {
     draw_tx: tokio::sync::broadcast::Sender<()>,
     pub(crate) terminal: Terminal,
     pending_history_lines: Vec<Line<'static>>,
+    covered_history: covered_history::CoveredHistory,
     alt_saved_viewport: Option<ratatui::layout::Rect>,
     alt_screen_nesting: alt_screen::AltScreenNesting,
     #[cfg(unix)]
@@ -249,6 +253,7 @@ impl Tui {
             draw_tx,
             terminal,
             pending_history_lines: vec![],
+            covered_history: Default::default(),
             alt_saved_viewport: None,
             alt_screen_nesting: Default::default(),
             #[cfg(unix)]
@@ -459,8 +464,11 @@ impl Tui {
         self.frame_requester().schedule_frame();
     }
 
+    /// Drop history not yet printed and forget the history on screen, before
+    /// the screen is cleared for a reprint.
     pub(crate) fn clear_pending_history_lines(&mut self) {
         self.pending_history_lines.clear();
+        self.covered_history.reset();
     }
 
     pub(crate) fn is_alt_screen_active(&self) -> bool {
@@ -518,12 +526,70 @@ impl Tui {
             }
 
             let size = terminal.size()?;
+            let inline = !self.alt_screen_active.load(Ordering::Relaxed);
+            if inline {
+                let uncovered = self
+                    .covered_history
+                    .take_if_moved(terminal.viewport_area.top(), size.width);
+                if !uncovered.is_empty() {
+                    self.pending_history_lines.splice(0..0, uncovered);
+                }
+            }
+            // Cap pending lines to avoid unbounded growth if insertion
+            // is blocked for an extended period (e.g., full-screen widget).
+            const MAX_PENDING_LINES: usize = crate::transcript_reflow::MAX_REFLOW_ROWS;
+            if self.pending_history_lines.len() > MAX_PENDING_LINES {
+                let excess = self.pending_history_lines.len() - MAX_PENDING_LINES;
+                self.pending_history_lines.drain(..excess);
+            }
 
             let mut area = terminal.viewport_area;
             area.height = height.min(size.height);
             area.width = size.width;
-            // If the viewport has expanded, scroll everything else up to make room.
-            if area.bottom() > size.height {
+            let covered = if inline {
+                self.covered_history.covered()
+            } else {
+                0
+            };
+            // Where the viewport top would be if it covered no history.
+            let anchor = area.y + covered;
+            // Covered rows to redraw once the viewport has moved: (from, to).
+            let mut redraw: Option<(u16, u16)> = None;
+            let stretch_top = size.height.saturating_sub(area.height);
+            // New history in this frame is shown above a growing viewport
+            // as before, not hidden under it.
+            if inline
+                && anchor + area.height > size.height
+                && (covered > 0 || self.pending_history_lines.is_empty())
+            {
+                // Taller than the rows below the anchor. Rows above the
+                // recorded history (blank, or output from before Nori)
+                // scroll away first; the newest history is drawn over
+                // rather than scrolled into the scrollback.
+                let need = anchor - stretch_top;
+                let unrecorded = anchor - self.covered_history.rows_above(anchor);
+                let scroll = if covered == 0 {
+                    need.min(unrecorded)
+                } else {
+                    0
+                };
+                if scroll > 0 {
+                    terminal
+                        .backend_mut()
+                        .scroll_region_up(0..area.top(), scroll)?;
+                }
+                if stretch_top > area.y {
+                    redraw = Some((area.y, stretch_top));
+                }
+                area.y = stretch_top;
+                self.covered_history.set_covered(need - scroll);
+            } else if inline && covered > 0 {
+                redraw = Some((area.y, anchor));
+                area.y = anchor;
+                self.covered_history.set_covered(0);
+            } else if area.bottom() > size.height {
+                // If the viewport has expanded, scroll everything else up to make room.
+                self.covered_history.set_covered(0);
                 terminal
                     .backend_mut()
                     .scroll_region_up(0..area.top(), area.bottom() - size.height)?;
@@ -540,15 +606,24 @@ impl Tui {
                 // content we're about to paint above the viewport.
                 terminal.set_viewport_area(area);
                 terminal.clear()?;
+                if inline {
+                    self.covered_history.reset();
+                }
 
                 // Write pending history lines directly into the vacated rows
                 // to avoid pushing stale viewport content into scrollback.
                 if !self.pending_history_lines.is_empty() {
+                    let pending = self.pending_history_lines.clone();
                     crate::insert_history::write_pending_lines_directly(
                         terminal,
                         &mut self.pending_history_lines,
                         new_y,
                     )?;
+                    let written = pending.len() - self.pending_history_lines.len();
+                    if inline {
+                        self.covered_history
+                            .record(&pending[..written], size.height);
+                    }
                 } else {
                     // No pending lines — just clear the stale rows.
                     let writer = terminal.backend_mut();
@@ -564,26 +639,44 @@ impl Tui {
                 }
             }
             if area != terminal.viewport_area {
-                // TODO(nornagon): probably this could be collapsed with the clear + set_viewport_area above.
+                // Erase from whichever top is higher, so neither old viewport
+                // rows nor history the viewport now covers show through.
+                let mut clear_from = area;
+                clear_from.y = area.y.min(terminal.viewport_area.y);
+                terminal.set_viewport_area(clear_from);
                 terminal.clear()?;
                 terminal.set_viewport_area(area);
             }
+            if let Some((from, to)) = redraw {
+                // Only lines that end above the viewport; a line it still
+                // partly covers is redrawn when it is uncovered.
+                let lines: Vec<PlacedLine> = self
+                    .covered_history
+                    .lines_overlapping(anchor, from, to)
+                    .into_iter()
+                    .filter(|placed| placed.top.saturating_add(placed.rows) <= to)
+                    .collect();
+                crate::insert_history::redraw_lines_at(terminal, &lines, from, to)?;
+            }
 
-            if !self.pending_history_lines.is_empty() {
-                // Cap pending lines to avoid unbounded growth if insertion
-                // is blocked for an extended period (e.g., full-screen widget).
-                const MAX_PENDING_LINES: usize = crate::transcript_reflow::MAX_REFLOW_ROWS;
-                if self.pending_history_lines.len() > MAX_PENDING_LINES {
-                    let excess = self.pending_history_lines.len() - MAX_PENDING_LINES;
-                    self.pending_history_lines.drain(..excess);
-                }
-                let inserted = crate::insert_history::insert_history_lines(
+            // While rows are covered, history waits: it belongs after them.
+            let held = inline && self.covered_history.covered() > 0;
+            if !held
+                && !self.pending_history_lines.is_empty()
+                && crate::insert_history::insert_history_lines(
                     terminal,
                     self.pending_history_lines.clone(),
-                )?;
-                if inserted {
-                    self.pending_history_lines.clear();
+                )?
+            {
+                if inline {
+                    self.covered_history
+                        .record(&self.pending_history_lines, size.height);
                 }
+                self.pending_history_lines.clear();
+            }
+            if inline {
+                self.covered_history
+                    .note_viewport_top(terminal.viewport_area.top());
             }
 
             // Update the y position for suspending so Ctrl-Z can place the cursor correctly.

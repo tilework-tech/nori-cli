@@ -197,6 +197,15 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   A match follows the same saved-session path as a picker selection.
   A held prompt waits for activation. Explicit `/new` and `/resume` during
   preparation override the agent's request.
+- A viewport taller than the free rows under it (a tall popup) covers the
+  newest history rows instead of scrolling them away. `Tui` keeps about a
+  screen of the history rows it wrote, wrapped and bottom-aligned at the
+  viewport (`tui/covered_history.rs`). Shrinking the viewport redraws the
+  covered rows in place. Rows above the recorded history (blank rows, output
+  from before Nori) scroll away first. History waits while rows are covered
+  and is inserted once they are uncovered, so it lands after them. A resize,
+  a reprint or a suspend resets the record; rows still covered go back into
+  pending history.
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while
