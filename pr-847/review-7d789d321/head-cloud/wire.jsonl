@@ -1,0 +1,24 @@
+{"event": "dial", "path": "/acp", "auth": "Bearer synthetic-token-alice"}
+{"method": "initialize", "clientInfo": "nori"}
+{"method": "session/list", "params": {}, "returned": ["tr-syn-a1", "tr-syn-a2"], "nextCursor": "2"}
+{"method": "session/list", "params": {"cursor": "2"}, "returned": ["tr-syn-a3", "tr-syn-a4"], "nextCursor": "4"}
+{"method": "session/list", "params": {"cursor": "4"}, "returned": ["tr-syn-target"], "nextCursor": null}
+{"method": "session/load", "sessionId": "tr-syn-target", "cwd": "<run>/local-checkout-xyz", "owned": true}
+{"method": "session/prompt", "sessionId": "tr-syn-target"}
+{"method": "session/list", "params": {}, "returned": ["tr-syn-a1", "tr-syn-a2"], "nextCursor": "2"}
+{"method": "session/list", "params": {"cursor": "2"}, "returned": ["tr-syn-a3", "tr-syn-a4"], "nextCursor": "4"}
+{"method": "session/list", "params": {"cursor": "4"}, "returned": ["tr-syn-target"], "nextCursor": null}
+{"event": "closed", "code": 1000}
+{"event": "dial", "path": "/acp", "auth": "Bearer synthetic-token-alice"}
+{"method": "initialize", "clientInfo": "nori"}
+{"method": "session/list", "params": {}, "returned": ["tr-syn-a1", "tr-syn-a2"], "nextCursor": "2"}
+{"method": "session/list", "params": {"cursor": "2"}, "returned": ["tr-syn-a3", "tr-syn-a4"], "nextCursor": "4"}
+{"method": "session/list", "params": {"cursor": "4"}, "returned": ["tr-syn-target"], "nextCursor": null}
+{"method": "session/load", "sessionId": "tr-syn-target", "cwd": "<run>/second-dir-qrs", "owned": true}
+{"method": "session/close", "sessionId": "tr-syn-target"}
+{"event": "closed", "code": 1000}
+{"event": "dial", "path": "/acp", "auth": "Bearer synthetic-token-alice"}
+{"method": "initialize", "clientInfo": "nori"}
+{"method": "session/list", "params": {}, "returned": ["tr-syn-a1", "tr-syn-a2"], "nextCursor": "2"}
+{"method": "session/list", "params": {"cursor": "2"}, "returned": ["tr-syn-a3", "tr-syn-a4"], "nextCursor": "4"}
+{"method": "session/list", "params": {"cursor": "4"}, "returned": ["tr-syn-target"], "nextCursor": null}

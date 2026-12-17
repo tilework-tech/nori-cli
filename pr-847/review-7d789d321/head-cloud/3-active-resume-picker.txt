@@ -1,0 +1,16 @@
+• Connecting to Nori Cloud…
+• Reattaching to tr-syn-target (Synthetic orchard target)...
+〉synthetic earlier question
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+• synthetic earlier answer
+〉synthetic follow-up
+• synthetic reply on target
+  Resume a live session or start a new one
+     Session                                                                   Source     Updated
+  ▏› Start a new session                                                       CLI        now                                            ▕
+     Synthetic alpha notes                                                     Unknown    2026-12-01 00:00
+     Synthetic beta notes                                                      Unknown    2026-12-01 00:00
+     Synthetic gamma notes                                                     Unknown    2026-12-01 00:00
+     Synthetic delta notes                                                     Unknown    2026-12-01 00:00
+     Synthetic orchard target                                                  Unknown    2026-12-01 00:00
+  ↑↓/j/k move  / search  enter select  esc close

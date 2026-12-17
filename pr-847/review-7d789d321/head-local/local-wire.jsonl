@@ -1,0 +1,2 @@
+{"method": "session/list", "params": {"cwd": "<run>/local-checkout-xyz"}}
+{"method": "session/list", "params": {"cwd": "<run>/local-checkout-xyz"}}

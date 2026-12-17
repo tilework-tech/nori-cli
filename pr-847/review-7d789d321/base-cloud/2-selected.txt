@@ -1,0 +1,6 @@
+• Listing Nori Cloud sessions…
+  The agent reported no resumable sessions
+  ⌕  orchard
+  ◇ No matching options
+    Try a different search term or category.
+  ↑↓ move  type filter  enter select  esc stop search

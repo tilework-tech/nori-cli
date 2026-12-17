@@ -1,0 +1,9 @@
+  〉nori CLI v0.0.0
+  System       <run>/local-checkout-xyz
+  Agent        Synthetic Local
+• Listing Synthetic Local sessions…
+  Resume a live session or start a new one
+     Session                                                        Source     Working directory         Updated           Turn status
+  ▏› Start a new session                                            CLI        Not reported              now               ready         ▕
+     Synthetic same-folder row                                      Local      <run>/local…  unknown           Not reported
+  ↑↓/j/k move  / search  enter select  esc close

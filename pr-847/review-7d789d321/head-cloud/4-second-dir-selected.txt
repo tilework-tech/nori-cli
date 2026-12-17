@@ -1,0 +1,10 @@
+• Connecting to Nori Cloud…
+• Reattaching to tr-syn-target (Synthetic orchard target)...
+〉synthetic earlier question
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+• synthetic earlier answer
+  ▎ nori · tip
+  ▎ Run npx nori-skillsets init to start managing your agent's skills and instructions as skillsets.
+  ▎ Esc dismiss
+〉
+  / commands · ! shell · @ files · ? help · ☁ tr-syn-target                                                                           ⎇ main

@@ -1,0 +1,3 @@
+{"event": "dial", "path": "/acp", "auth": "Bearer synthetic-token-alice"}
+{"method": "initialize", "clientInfo": "nori"}
+{"method": "session/list", "params": {"cwd": "<run>/local-checkout-xyz"}, "returned": [], "nextCursor": null}
