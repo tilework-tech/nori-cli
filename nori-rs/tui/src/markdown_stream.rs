@@ -5,6 +5,7 @@ use ratatui::text::Line;
 use crate::markdown;
 use crate::markdown_render::committable_prefix_len;
 
+mod settled;
 mod split;
 
 /// A point in the buffer up to which the render is final.
@@ -18,6 +19,14 @@ struct Checkpoint {
     blank_after: bool,
     /// The checkpoint falls inside a paragraph that a setext underline could still rewrite.
     inside_paragraph: bool,
+}
+
+/// Where the lines waiting to settle render from: the source after a checkpoint, and how many of
+/// its lines were already committed.
+struct HeldSource {
+    source: String,
+    checkpoint: Checkpoint,
+    committed_line_count: usize,
 }
 
 /// Newline-gated accumulator that renders markdown and commits only fully
@@ -36,6 +45,11 @@ pub(crate) struct MarkdownStreamCollector {
     /// Cleared once the buffer may hold a link reference definition, which can change how text
     /// anywhere in the message renders. Rendering then always starts from the beginning.
     incremental: bool,
+    /// Complete lines that arrived but are not settled yet (see [`settled`]): the source to render
+    /// them from, kept until something asks for them so commits stay cheap.
+    held: Option<HeldSource>,
+    /// The render of `held`, made on first request after a commit.
+    held_lines: std::cell::OnceCell<Vec<Line<'static>>>,
 }
 
 impl MarkdownStreamCollector {
@@ -48,6 +62,8 @@ impl MarkdownStreamCollector {
             checkpoint: Checkpoint::default(),
             block_checkpoint: Checkpoint::default(),
             incremental: true,
+            held: None,
+            held_lines: std::cell::OnceCell::new(),
         }
     }
 
@@ -65,6 +81,40 @@ impl MarkdownStreamCollector {
         self.checkpoint = Checkpoint::default();
         self.block_checkpoint = Checkpoint::default();
         self.incremental = true;
+        self.held = None;
+        self.held_lines = std::cell::OnceCell::new();
+    }
+
+    /// Complete lines that are not committed yet because later text could
+    /// still change them. They can be shown, but not written to history.
+    pub(crate) fn held_lines(&self) -> &[Line<'static>] {
+        self.held_lines.get_or_init(|| {
+            let Some(held) = &self.held else {
+                return Vec::new();
+            };
+            let mut rendered: Vec<Line<'static>> = Vec::new();
+            if held.checkpoint.blank_after {
+                rendered.push(Line::default());
+            }
+            markdown::append_markdown_with_cwd(
+                &held.source,
+                self.width,
+                self.cwd.as_deref(),
+                &mut rendered,
+            );
+            let mut lines: Vec<Line<'static>> = rendered
+                .into_iter()
+                .skip(held.committed_line_count - held.checkpoint.line_count)
+                .skip_while(crate::render::line_utils::is_blank_line_spaces_only)
+                .collect();
+            while lines
+                .last()
+                .is_some_and(crate::render::line_utils::is_blank_line_spaces_only)
+            {
+                lines.pop();
+            }
+            lines
+        })
     }
 
     pub fn push_delta(&mut self, delta: &str) {
@@ -91,8 +141,11 @@ impl MarkdownStreamCollector {
         let source = std::mem::take(&mut self.buffer);
         self.revalidate_checkpoint(&source);
         let tail = &source[self.checkpoint.offset..=last_newline_idx];
-        let tail = &tail[..committable_prefix_len(tail)];
-        let (first_index, rendered) = self.render_after_checkpoint(tail);
+        let full_tail = &tail[..committable_prefix_len(tail)];
+        let settled = settled::settled_prefix(full_tail);
+        let tail = &full_tail[..settled.len];
+        let render_tail = settled::render_source(tail, settled.ends_in_hard_break);
+        let (first_index, rendered) = self.render_after_checkpoint(&render_tail);
         let mut complete_line_count = first_index + rendered.len();
         if rendered
             .last()
@@ -111,10 +164,17 @@ impl MarkdownStreamCollector {
             out
         };
 
+        self.held = (tail.len() < full_tail.len()).then(|| HeldSource {
+            source: full_tail.to_string(),
+            checkpoint: self.checkpoint,
+            committed_line_count: self.committed_line_count,
+        });
+        self.held_lines = std::cell::OnceCell::new();
+
         let joint_len = usize::from(self.checkpoint.blank_after && !rendered.is_empty());
         if self.incremental
             && let Some(split) = split::latest_split(
-                tail,
+                &render_tail,
                 &rendered[joint_len..],
                 self.width,
                 self.cwd.as_deref(),
@@ -204,6 +264,8 @@ impl MarkdownStreamCollector {
 
 #[cfg(test)]
 mod incremental_tests;
+#[cfg(test)]
+mod settled_tests;
 
 #[cfg(test)]
 pub(crate) fn simulate_stream_markdown_for_tests(
@@ -249,8 +311,17 @@ mod tests {
         let out = c.commit_complete_lines();
         assert!(out.is_empty(), "should not commit without newline");
         c.push_delta("!\n");
+        assert!(
+            c.commit_complete_lines().is_empty(),
+            "a trailing paragraph waits: an underline could still follow it"
+        );
+        c.push_delta("\n");
         let out2 = c.commit_complete_lines();
-        assert_eq!(out2.len(), 1, "one completed line after newline");
+        assert_eq!(
+            out2.len(),
+            1,
+            "one completed line once the paragraph closes"
+        );
     }
 
     #[tokio::test]
@@ -388,12 +459,9 @@ mod tests {
                     .join("")
             })
             .collect();
-        assert_eq!(
-            out1.len(),
-            1,
-            "first commit should contain only the paragraph line, got {}: {:?}",
-            out1.len(),
-            s1
+        assert!(
+            out1.is_empty(),
+            "the paragraph waits until the next block arrives, got {s1:?}"
         );
 
         c.push_delta("## Heading\n");
@@ -410,8 +478,8 @@ mod tests {
             .collect();
         assert_eq!(
             s2,
-            vec!["", "## Heading"],
-            "expected a blank separator then the heading line"
+            vec!["Hello.", "", "## Heading"],
+            "expected the paragraph, a blank separator, then the heading line"
         );
 
         let line_to_string = |l: &ratatui::text::Line<'_>| -> String {
@@ -422,8 +490,8 @@ mod tests {
                 .join("")
         };
 
-        assert_eq!(line_to_string(&out1[0]), "Hello.");
-        assert_eq!(line_to_string(&out2[1]), "## Heading");
+        assert_eq!(line_to_string(&out2[0]), "Hello.");
+        assert_eq!(line_to_string(&out2[2]), "## Heading");
     }
 
     #[tokio::test]
@@ -449,10 +517,9 @@ mod tests {
                     .join("")
             })
             .collect();
-        assert_eq!(
-            s1,
-            vec!["Sounds good!"],
-            "expected paragraph followed by blank separator before heading chunk"
+        assert!(
+            s1.is_empty(),
+            "the paragraph waits until the heading line completes, got {s1:?}"
         );
 
         // Now finish the heading line with the trailing newline.
@@ -470,8 +537,8 @@ mod tests {
             .collect();
         assert_eq!(
             s2,
-            vec!["", "## Adding Bird subcommand"],
-            "expected the heading line only on the final commit"
+            vec!["Sounds good!", "", "## Adding Bird subcommand"],
+            "expected the paragraph, then the heading on its own line"
         );
 
         // Sanity check raw markdown rendering for a simple line does not produce spurious extras.

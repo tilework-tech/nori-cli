@@ -1,5 +1,11 @@
 use crate::history_cell::HistoryCell;
 use crate::history_cell::{self};
+use crate::render::Insets;
+use crate::render::renderable::Renderable;
+use crate::render::renderable::RenderableExt;
+use crate::render::renderable::RenderableItem;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
 use ratatui::text::Line;
 
 use super::StreamState;
@@ -76,6 +82,32 @@ impl StreamController {
         (self.emit(step), self.state.is_idle())
     }
 
+    /// The answer's lines that arrived but may still change, to show below
+    /// the history until they settle: at most a few rows, the newest ones.
+    /// Shown only once every settled line is in the history, so the order on
+    /// screen stays the order of the answer.
+    pub(crate) fn preview(&self) -> Option<RenderableItem<'static>> {
+        let held = self.state.collector.held_lines();
+        if !self.state.is_idle() || held.is_empty() {
+            return None;
+        }
+        let cell = history_cell::AgentMessageCell::new(held.to_vec(), !self.header_emitted);
+        let top = u16::from(!cell.is_stream_continuation());
+        Some(HeldPreview(Box::new(cell)).inset(Insets::tlbr(top, 0, 0, 0)))
+    }
+
+    /// Every line of the answer that is final so far, emitted at once, so a
+    /// cell from outside the answer can follow them without splitting a
+    /// paragraph. The stream carries on.
+    pub(crate) fn drain_settled(&mut self) -> Option<Box<dyn HistoryCell>> {
+        if std::mem::take(&mut self.unrendered_lines) {
+            let newly_completed = self.state.collector.commit_complete_lines();
+            self.state.enqueue(newly_completed);
+        }
+        let lines = self.state.drain_all();
+        self.emit(lines)
+    }
+
     fn emit(&mut self, lines: Vec<Line<'static>>) -> Option<Box<dyn HistoryCell>> {
         if lines.is_empty() {
             return None;
@@ -85,6 +117,21 @@ impl StreamController {
             self.header_emitted = true;
             !header_emitted
         })))
+    }
+}
+
+/// Rows of held lines shown at most; a longer held paragraph shows its end.
+const MAX_PREVIEW_ROWS: u16 = 10;
+
+struct HeldPreview(Box<dyn HistoryCell>);
+
+impl Renderable for HeldPreview {
+    fn render(&self, area: Rect, buf: &mut Buffer) {
+        self.0.render(area, buf);
+    }
+
+    fn desired_height(&self, width: u16) -> u16 {
+        Renderable::desired_height(&self.0, width).min(MAX_PREVIEW_ROWS)
     }
 }
 
@@ -238,29 +285,28 @@ mod tests {
     }
 
     #[test]
-    fn each_tick_shows_the_next_finished_line_and_finalize_shows_the_rest_once() {
+    fn each_tick_shows_the_next_settled_line_and_finalize_shows_the_rest_once() {
         let mut controller = StreamController::new(None);
-        controller.push("first synthetic line\nsecond synthetic line\n");
-        controller.push("third synthetic ");
+        controller.push("first synthetic line\n\nsecond synthetic line\n\nthird synthetic ");
         assert_eq!(
             plain(controller.on_commit_tick().0),
             vec!["first synthetic line"]
         );
-        controller.push("line\nfourth");
+        controller.push("line\n\nfourth");
+        let mut shown = Vec::new();
+        loop {
+            let (cell, idle) = controller.on_commit_tick();
+            shown.extend(plain(cell));
+            if idle {
+                break;
+            }
+        }
         assert_eq!(
-            plain(controller.on_commit_tick().0),
-            vec!["second synthetic line"]
+            shown,
+            vec!["", "second synthetic line", "", "third synthetic line"],
+            "one settled line per tick; the unfinished line waits for its newline"
         );
-        assert_eq!(
-            plain(controller.on_commit_tick().0),
-            vec!["third synthetic line"]
-        );
-        let (idle_cell, idle) = controller.on_commit_tick();
-        assert!(
-            idle_cell.is_none() && idle,
-            "the unfinished line waits for its newline"
-        );
-        assert_eq!(plain(controller.finalize().0), vec!["fourth"]);
+        assert_eq!(plain(controller.finalize().0), vec!["", "fourth"]);
     }
 
     #[test]

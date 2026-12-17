@@ -53,6 +53,14 @@ impl ChatWidget {
     }
 
     pub(crate) fn add_boxed_history(&mut self, cell: Box<dyn HistoryCell>) {
+        // A cell from outside a streaming answer (a hook's output, a warning)
+        // goes after the answer's settled lines, between its paragraphs.
+        if !cell.as_any().is::<history_cell::AgentMessageCell>()
+            && let Some(controller) = self.stream_controller.as_mut()
+            && let Some(settled) = controller.drain_settled()
+        {
+            self.app_event_tx.send(AppEvent::InsertHistoryCell(settled));
+        }
         // A pending thought block precedes whatever ends it.
         if !self.pending_thought.is_empty() {
             self.flush_thought_block();

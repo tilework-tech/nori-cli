@@ -34,8 +34,11 @@ impl WholeBufferCollector {
         };
         let source = &self.buffer[..=last_newline_idx];
         let source = &source[..committable_prefix_len(source)];
+        let settled = super::settled::settled_prefix(source);
+        let source =
+            super::settled::render_source(&source[..settled.len], settled.ends_in_hard_break);
         let mut rendered = Vec::new();
-        markdown::append_markdown(source, self.width, &mut rendered);
+        markdown::append_markdown(&source, self.width, &mut rendered);
         let mut complete_line_count = rendered.len();
         if complete_line_count > 0
             && crate::render::line_utils::is_blank_line_spaces_only(
@@ -421,4 +424,39 @@ fn streaming_cost_grows_linearly_with_message_length() {
         double < single * 3,
         "streaming 8,000 lines took {double:?}, more than 3x the {single:?} for 4,000 lines"
     );
+}
+
+/// A paragraph whose first line holds something that could open an inline
+/// construct (an intraword `_`, arithmetic `*`, an emphasis never closed), or
+/// whose every line ends in a hard break, streams at bounded cost per line:
+/// what each commit renders again, the source after the last checkpoint,
+/// stays a few lines long however long the paragraph grows.
+#[test]
+fn a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines() {
+    for first_line in [
+        "the pallet_count field\n",
+        "a total of 4*6 boxes\n",
+        "an *unclosed emphasis\n",
+        "a hard break\\\n",
+    ] {
+        let end = if first_line.ends_with("\\\n") {
+            "\\"
+        } else {
+            ""
+        };
+        let mut collector = MarkdownStreamCollector::new(Some(80));
+        collector.push_delta(first_line);
+        collector.commit_complete_lines();
+        let mut longest_rerender = 0;
+        for index in 1..2_000 {
+            collector.push_delta(&format!("synthetic reply {index:04}{end}\n"));
+            collector.commit_complete_lines();
+            let rerendered = &collector.buffer[collector.checkpoint.offset..];
+            longest_rerender = longest_rerender.max(rerendered.lines().count());
+        }
+        assert!(
+            longest_rerender <= 2 * super::settled::HELD_LINES,
+            "after {first_line:?}, a commit re-rendered {longest_rerender} lines"
+        );
+    }
 }
