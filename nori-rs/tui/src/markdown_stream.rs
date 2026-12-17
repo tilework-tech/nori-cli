@@ -21,6 +21,14 @@ struct Checkpoint {
     inside_paragraph: bool,
 }
 
+/// Where the lines waiting to settle render from: the source after a checkpoint, and how many of
+/// its lines were already committed.
+struct HeldSource {
+    source: String,
+    checkpoint: Checkpoint,
+    committed_line_count: usize,
+}
+
 /// Newline-gated accumulator that renders markdown and commits only fully
 /// completed logical lines.
 ///
@@ -37,8 +45,11 @@ pub(crate) struct MarkdownStreamCollector {
     /// Cleared once the buffer may hold a link reference definition, which can change how text
     /// anywhere in the message renders. Rendering then always starts from the beginning.
     incremental: bool,
-    /// Complete lines that arrived but are not settled yet (see [`settled`]), as they render now.
-    held: Vec<Line<'static>>,
+    /// Complete lines that arrived but are not settled yet (see [`settled`]): the source to render
+    /// them from, kept until something asks for them so commits stay cheap.
+    held: Option<HeldSource>,
+    /// The render of `held`, made on first request after a commit.
+    held_lines: std::cell::OnceCell<Vec<Line<'static>>>,
 }
 
 impl MarkdownStreamCollector {
@@ -51,7 +62,8 @@ impl MarkdownStreamCollector {
             checkpoint: Checkpoint::default(),
             block_checkpoint: Checkpoint::default(),
             incremental: true,
-            held: Vec::new(),
+            held: None,
+            held_lines: std::cell::OnceCell::new(),
         }
     }
 
@@ -69,13 +81,40 @@ impl MarkdownStreamCollector {
         self.checkpoint = Checkpoint::default();
         self.block_checkpoint = Checkpoint::default();
         self.incremental = true;
-        self.held.clear();
+        self.held = None;
+        self.held_lines = std::cell::OnceCell::new();
     }
 
     /// Complete lines that are not committed yet because later text could
     /// still change them. They can be shown, but not written to history.
     pub(crate) fn held_lines(&self) -> &[Line<'static>] {
-        &self.held
+        self.held_lines.get_or_init(|| {
+            let Some(held) = &self.held else {
+                return Vec::new();
+            };
+            let mut rendered: Vec<Line<'static>> = Vec::new();
+            if held.checkpoint.blank_after {
+                rendered.push(Line::default());
+            }
+            markdown::append_markdown_with_cwd(
+                &held.source,
+                self.width,
+                self.cwd.as_deref(),
+                &mut rendered,
+            );
+            let mut lines: Vec<Line<'static>> = rendered
+                .into_iter()
+                .skip(held.committed_line_count - held.checkpoint.line_count)
+                .skip_while(crate::render::line_utils::is_blank_line_spaces_only)
+                .collect();
+            while lines
+                .last()
+                .is_some_and(crate::render::line_utils::is_blank_line_spaces_only)
+            {
+                lines.pop();
+            }
+            lines
+        })
     }
 
     pub fn push_delta(&mut self, delta: &str) {
@@ -123,23 +162,12 @@ impl MarkdownStreamCollector {
             out
         };
 
-        self.held = if tail.len() < full_tail.len() {
-            let (first_index, with_held) = self.render_after_checkpoint(full_tail);
-            let mut held: Vec<Line<'static>> = with_held
-                .into_iter()
-                .skip(self.committed_line_count.saturating_sub(first_index))
-                .skip_while(crate::render::line_utils::is_blank_line_spaces_only)
-                .collect();
-            while held
-                .last()
-                .is_some_and(crate::render::line_utils::is_blank_line_spaces_only)
-            {
-                held.pop();
-            }
-            held
-        } else {
-            Vec::new()
-        };
+        self.held = (tail.len() < full_tail.len()).then(|| HeldSource {
+            source: full_tail.to_string(),
+            checkpoint: self.checkpoint,
+            committed_line_count: self.committed_line_count,
+        });
+        self.held_lines = std::cell::OnceCell::new();
 
         let joint_len = usize::from(self.checkpoint.blank_after && !rendered.is_empty());
         if self.incremental
