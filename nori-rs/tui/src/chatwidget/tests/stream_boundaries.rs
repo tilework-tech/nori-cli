@@ -149,13 +149,17 @@ fn a_line_that_may_still_change_shows_below_the_history_until_it_settles() {
 #[test]
 fn a_long_waiting_paragraph_shows_only_its_newest_rows() {
     let (mut chat, _rx, _op_rx) = make_chatwidget_manual();
-    let lines: String = (1..=12)
-        .map(|n| format!("pending row {n:02} *still open\n"))
+    // Eight lines that may still change, each wrapping onto two rows at 80
+    // columns.
+    let lines: String = (1..=8)
+        .map(|n| {
+            format!(
+                "pending line {n:02} with enough synthetic words to wrap past the eighty column edge\n"
+            )
+        })
         .collect();
     send(&mut chat, &lines);
-    for _ in 0..3 {
-        chat.on_commit_tick();
-    }
+    chat.on_commit_tick();
     let screen = render_widget(&chat);
     let preview = screen.split("\n\n").next().unwrap_or_default();
     insta::assert_snapshot!("held_preview_newest_rows", preview);

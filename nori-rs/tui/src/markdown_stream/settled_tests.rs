@@ -161,9 +161,33 @@ fn a_long_plain_paragraph_still_streams_before_it_ends() {
     );
 }
 
+#[test]
+fn a_long_paragraph_with_an_unclosed_marker_still_streams_before_it_ends() {
+    for first_line in [
+        "the pallet_count field\n",
+        "a total of 4*6 boxes\n",
+        "an *unclosed emphasis\n",
+    ] {
+        let mut collector = MarkdownStreamCollector::new(Some(40));
+        collector.push_delta(first_line);
+        let mut committed = collector.commit_complete_lines();
+        for n in 0..40 {
+            collector.push_delta(&format!("plain line {n:02}\n"));
+            committed.extend(collector.commit_complete_lines());
+        }
+        assert!(
+            plain(&committed).contains(&"plain line 00".to_string()),
+            "after {first_line:?}, early lines are committed while the paragraph streams: {:?}",
+            plain(&committed)
+        );
+    }
+}
+
 /// Streamed lines are never rewritten, so text that uses a reference before
-/// its definition arrives stays literal in the scrollback; parity would mean
-/// holding every paragraph with a `[label]` until the reply ends.
+/// its definition arrives stays literal in the scrollback, and at a narrow
+/// width, where the resolved link takes more rows, a later line is committed
+/// twice. Parity would mean holding every paragraph with a `[label]` until
+/// the reply ends.
 #[test]
 #[ignore = "late reference definitions: trade-off awaiting a product decision"]
 fn a_reference_defined_after_its_use_streams_like_the_final_render() {
@@ -174,5 +198,13 @@ fn a_reference_defined_after_its_use_streams_like_the_final_render() {
             "[the guide]: https://example.test/guide\n",
         ],
         None,
+    );
+    assert_streams_like_final(
+        &[
+            "See [the guide] for setup.\n\n",
+            "Run the installer next.\n\n",
+            "[the guide]: https://example.test/guide\n\nDone.\n",
+        ],
+        Some(30),
     );
 }

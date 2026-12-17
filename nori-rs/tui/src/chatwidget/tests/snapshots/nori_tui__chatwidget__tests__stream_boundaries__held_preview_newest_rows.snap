@@ -1,14 +1,15 @@
 ---
 source: tui/src/chatwidget/tests/stream_boundaries.rs
+assertion_line: 165
 expression: preview
 ---
-  pending row 03 *still open
-  pending row 04 *still open
-  pending row 05 *still open
-  pending row 06 *still open
-  pending row 07 *still open
-  pending row 08 *still open
-  pending row 09 *still open
-  pending row 10 *still open
-  pending row 11 *still open
-  pending row 12 *still open
+  pending line 04 with enough synthetic words to wrap past the eighty column
+  edge
+  pending line 05 with enough synthetic words to wrap past the eighty column
+  edge
+  pending line 06 with enough synthetic words to wrap past the eighty column
+  edge
+  pending line 07 with enough synthetic words to wrap past the eighty column
+  edge
+  pending line 08 with enough synthetic words to wrap past the eighty column
+  edge

@@ -423,3 +423,32 @@ fn streaming_cost_grows_linearly_with_message_length() {
         "streaming 8,000 lines took {double:?}, more than 3x the {single:?} for 4,000 lines"
     );
 }
+
+/// A paragraph whose first line holds something that could open an inline
+/// construct (an intraword `_`, arithmetic `*`, an emphasis never closed)
+/// streams at the same linear cost as plain text.
+#[test]
+fn streaming_cost_stays_linear_when_a_long_paragraph_opens_with_a_marker() {
+    for first_line in [
+        "the pallet_count field\n",
+        "a total of 4*6 boxes\n",
+        "an *unclosed emphasis\n",
+    ] {
+        let lines = |count: i64| {
+            std::iter::once(first_line.to_string())
+                .chain((1..count).map(|index| format!("synthetic reply {index}\n")))
+                .collect::<Vec<_>>()
+        };
+        let (single_lines, double_lines) = (lines(4_000), lines(8_000));
+        let mut single = Duration::MAX;
+        let mut double = Duration::MAX;
+        for _ in 0..5 {
+            single = single.min(stream_time(&single_lines));
+            double = double.min(stream_time(&double_lines));
+        }
+        assert!(
+            double < single * 3,
+            "after {first_line:?}, streaming 8,000 lines took {double:?}, more than 3x the {single:?} for 4,000 lines"
+        );
+    }
+}

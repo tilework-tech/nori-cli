@@ -7,11 +7,12 @@
 //!
 //! - **Between blocks.** `B` starts a top-level block (or a table/prose segment). Every block
 //!   before it is closed for good, and the renderer joins the two sides with one blank line.
-//! - **Inside a paragraph.** `B` continues a top-level paragraph whose text so far holds no
-//!   character that could open an inline construct closed on a later line. The renderer emits each
-//!   source line of such a paragraph as its own line, so the sides join with nothing between.
-//!   A later setext underline would still turn the whole paragraph into a heading; the collector
-//!   watches for that and falls back to its last cut between blocks.
+//! - **Inside a paragraph.** `B` continues a top-level paragraph with a line of text. The renderer
+//!   emits each source line of a paragraph as its own line, so the sides join with nothing
+//!   between. The collector only looks for cuts in text it has settled (see [`super::settled`]),
+//!   so no later line can close an inline construct across the cut. A later setext underline
+//!   would still turn the whole paragraph into a heading; the collector watches for that and falls
+//!   back to its last cut between blocks.
 //!
 //! Each candidate is also checked against the current render before it is used, so a cut is only
 //! taken when it reproduces today's output exactly.
@@ -38,10 +39,6 @@ pub(super) struct Split {
     /// The cut falls between two lines of one paragraph.
     pub(super) inside_paragraph: bool,
 }
-
-/// Characters that can open an inline construct (emphasis, code span, link, autolink, inline
-/// HTML, strikethrough, escape) that a later line could close.
-const INLINE_OPENERS: &[char] = &['*', '_', '`', '[', ']', '<', '~', '\\', '!', '&'];
 
 /// True when a later line could be a setext underline that turns an open paragraph into a heading.
 pub(super) fn contains_setext_underline(source: &str) -> bool {
@@ -130,15 +127,13 @@ fn latest_prose_candidate(prose: &str) -> Option<(usize, bool)> {
     latest
 }
 
-/// The latest line start inside the paragraph spanning `range` that continues it with plain text
-/// and follows only plain text.
+/// The latest line start inside the paragraph spanning `range` that continues it with text.
 fn latest_line_inside_paragraph(prose: &str, range: std::ops::Range<usize>) -> Option<usize> {
     let text = &prose[range.clone()];
-    let plain_len = text.find(INLINE_OPENERS).unwrap_or(text.len());
     let content_len = text.trim_end().len();
     text.match_indices('\n')
         .map(|(index, _)| index + 1)
-        .filter(|start| *start <= plain_len && *start < content_len)
+        .filter(|start| *start < content_len)
         .map(|start| range.start + start)
         .filter(|start| {
             let line = line_at(prose, *start);

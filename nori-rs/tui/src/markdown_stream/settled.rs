@@ -4,20 +4,23 @@
 //! While a paragraph is the last block, its next line may continue it
 //! (closing an emphasis, a code span or a link opened on an earlier line, or
 //! turning a trailing backslash into a hard break) or underline it into a
-//! setext heading. So its last lines wait, and so does everything from the
-//! first line holding a character that could open an inline construct or
+//! setext heading. So its last [`HELD_LINES`] lines wait, and so does a line
 //! ending in a backslash. The same holds for the text of the last tight list
 //! item and the last paragraph in a quote. Once a blank line or a new block
 //! follows, the paragraph is closed and everything before it is final.
 //!
-//! The last [`SETEXT_LINES`] lines of an open paragraph wait, so an underline
-//! can still make them a heading. A paragraph longer than that keeps
-//! streaming: its earlier plain lines settle, and an underline after it would
-//! leave them plain until the message is reflowed.
+//! Earlier lines of a longer paragraph settle as they arrive, whatever they
+//! hold, so streaming stays incremental and its cost linear. An emphasis,
+//! code span or link that closes more than [`HELD_LINES`] lines after it
+//! opens, or an underline after more lines than that, leaves those lines as
+//! streamed until the message is reflowed.
 //!
 //! A link reference definition can change text anywhere before it. Lines
 //! already committed are not rewritten, so a `[label]` used before its
-//! definition arrives stays literal until the message is reflowed.
+//! definition arrives stays literal until the message is reflowed. When the
+//! resolved link wraps onto more rows than the literal text did (at a narrow
+//! width), the lines after it shift, and a line already committed can be
+//! committed again.
 
 use pulldown_cmark::Event;
 use pulldown_cmark::Options;
@@ -96,41 +99,34 @@ fn open_paragraph_cut(source: &str) -> usize {
     let Some(content_start) = open_start else {
         return source.len();
     };
-    // Earlier lines of the open paragraph are settled when nothing before
-    // them could be closed later: no inline opener and no trailing backslash.
-    // The last SETEXT_LINES lines always wait, since an underline could turn
-    // them, with the rest of the paragraph, into a heading.
+    // The last HELD_LINES lines of the open paragraph wait: a later line could
+    // close an emphasis, code span or link they open, or underline them into
+    // a setext heading. Earlier lines settle, except a line ending in a
+    // backslash, which only the next line turns into a hard break.
     let paragraph_start = source[..content_start]
         .rfind('\n')
         .map_or(0, |newline| newline + 1);
-    let paragraph_lines = source[paragraph_start..].split_inclusive('\n').count();
-    let settled_lines = paragraph_lines.saturating_sub(SETEXT_LINES);
-    let mut cut = paragraph_start;
-    let mut text_start = content_start;
-    for line in source[paragraph_start..]
-        .split_inclusive('\n')
-        .take(settled_lines)
+    let lines: Vec<&str> = source[paragraph_start..].split_inclusive('\n').collect();
+    let mut settled_lines = lines.len().saturating_sub(HELD_LINES);
+    while settled_lines > 0
+        && lines[settled_lines - 1]
+            .trim_end_matches('\n')
+            .ends_with('\\')
     {
-        let line_start = cut;
-        let line_end = line_start + line.len();
-        let text = source[text_start.max(line_start)..line_end].trim_end_matches('\n');
-        if text.contains(INLINE_OPENERS) || text.ends_with('\\') {
-            break;
-        }
-        cut = line_end;
-        text_start = line_end;
+        settled_lines -= 1;
     }
-    cut
+    paragraph_start
+        + lines[..settled_lines]
+            .iter()
+            .map(|line| line.len())
+            .sum::<usize>()
 }
 
-/// Lines at the end of an open paragraph that wait for a possible setext
-/// underline. A heading written over more lines than this streams as plain
-/// lines; it is shown as a heading once the reply is reflowed.
-pub(super) const SETEXT_LINES: usize = 8;
-
-/// Characters that can open an inline construct a later line could close.
-/// A trailing backslash (a hard break) is checked on its own.
-const INLINE_OPENERS: &[char] = &['*', '_', '`', '[', ']', '<', '~'];
+/// Lines at the end of an open paragraph that wait for the text that could
+/// still change them. An emphasis, code span or link spanning more lines than
+/// this, or a setext heading written over more, streams as plain text; it is
+/// shown resolved once the reply is reflowed.
+pub(super) const HELD_LINES: usize = 8;
 
 #[cfg(test)]
 mod tests {
