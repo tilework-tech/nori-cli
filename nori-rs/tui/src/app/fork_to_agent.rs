@@ -45,7 +45,11 @@ impl App {
         let parent_id = parent.meta.session_id.clone();
         let source = parent.meta.agent.clone().unwrap_or_default();
         let target = self.config.active_agent.clone();
-        let source_name = nori_harness::get_agent_display_name(&source);
+        let source_name = if source.is_empty() {
+            "an unrecorded agent".to_string()
+        } else {
+            nori_harness::get_agent_display_name(&source)
+        };
         let target_name = nori_harness::get_agent_display_name(&target);
         let capabilities = agent.capabilities();
         let native = nori_harness::resolve_agent_slug(&source)
@@ -71,7 +75,7 @@ impl App {
                             carried_notice(&parent_id, &source_name, &target_name, &transfer);
                         let agent = agent.with_carried_fork(CarriedFork {
                             parent_conversation_id: parent_id,
-                            source_agent: Some(source),
+                            source_agent: (!source.is_empty()).then_some(source),
                             transfer,
                         });
                         (agent, SessionStart::New, notice)

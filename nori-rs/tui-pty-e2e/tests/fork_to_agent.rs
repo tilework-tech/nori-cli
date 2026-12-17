@@ -75,6 +75,16 @@ fn session_id(path: &Path) -> String {
         .to_string()
 }
 
+/// The screen as one line of words, so a phrase split by wrapping still
+/// matches.
+fn flat(screen: &str) -> String {
+    screen.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn wait_for_phrase(session: &mut TuiSession, phrase: &str) -> Result<(), String> {
+    session.wait_for(|screen| flat(screen).contains(phrase), TIMEOUT)
+}
+
 fn quit(mut session: TuiSession) {
     session.submit_input("/quit").unwrap();
     assert!(
@@ -138,19 +148,21 @@ fn a_saved_session_continues_on_another_agent() {
             .with_agent_env("MOCK_AGENT_ECHO_PROMPT", "1"),
     )
     .expect("spawn fork");
-    child
-        .wait_for_text("reconstructed record", TIMEOUT)
+    wait_for_phrase(&mut child, "reconstructed record of 1 finished turn")
         .expect("the notice says what was carried");
-    let notice = child.screen_contents();
+    let notice = flat(&child.screen_contents());
     assert!(
-        notice.contains("1 finished turn") && notice.contains(&session_id(&parent)),
-        "the notice names the parent and the carried turns:\n{notice}"
+        notice.contains(&session_id(&parent)),
+        "the notice names the parent:\n{notice}"
     );
     std::thread::sleep(TIMEOUT_INPUT);
     child.submit_input("child question about tests").unwrap();
-    child
-        .wait_for_text(PARENT_PROMPT, TIMEOUT)
-        .expect("the alternate agent received the parent's history");
+    wait_for_phrase(&mut child, "[Nori fork record]")
+        .expect("the alternate agent echoes the record it received");
+    assert!(
+        flat(&child.screen_contents()).contains(PARENT_PROMPT),
+        "the record holds the parent's history"
+    );
     child.settle(Duration::from_millis(500));
     quit(child);
 
@@ -197,8 +209,7 @@ fn a_saved_session_forks_natively_on_its_own_agent() {
             .with_mock_response("native child answer"),
     )
     .expect("spawn fork");
-    child
-        .wait_for_text("session/fork", TIMEOUT)
+    wait_for_phrase(&mut child, "with ACP session/fork")
         .expect("the notice says the agent forked natively");
     std::thread::sleep(TIMEOUT_INPUT);
     child.submit_input("child after native fork").unwrap();
@@ -245,10 +256,8 @@ fn a_session_with_no_finished_turn_is_not_forked() {
     let mut child =
         TuiSession::spawn_with_config(30, 110, fork_to(&workspace, &parent, "mock-model-alt"))
             .expect("spawn fork");
-    child
-        .wait_for_text("no finished turns", TIMEOUT)
-        .expect("the refusal explains why");
-    let screen = child.screen_contents();
+    wait_for_phrase(&mut child, "no finished turns").expect("the refusal explains why");
+    let screen = flat(&child.screen_contents());
     assert!(
         screen.contains(&session_id(&parent)),
         "the refusal names the parent:\n{screen}"
@@ -276,4 +285,34 @@ fn an_unknown_target_agent_is_refused_before_starting() {
         "the error names the unknown agent:\n{output}"
     );
     assert_eq!(workspace.transcripts(), vec![parent]);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn the_same_agent_without_native_fork_gets_a_carried_record() {
+    let workspace = Workspace::new();
+    let parent = record_parent(&workspace, workspace.config());
+
+    let mut child = TuiSession::spawn_with_config(
+        30,
+        110,
+        fork_to(&workspace, &parent, "mock-model").with_agent_env("MOCK_AGENT_ECHO_PROMPT", "1"),
+    )
+    .expect("spawn fork");
+    wait_for_phrase(&mut child, "reconstructed record of 1 finished turn")
+        .expect("an agent without session/fork falls back to a carried record");
+    std::thread::sleep(TIMEOUT_INPUT);
+    child.submit_input("child on the same agent").unwrap();
+    wait_for_phrase(&mut child, "[Nori fork record]").expect("the record reaches the agent");
+    child.settle(Duration::from_millis(500));
+    quit(child);
+
+    let child_meta = meta(&child_transcript(&workspace, &parent));
+    assert_eq!(
+        (
+            child_meta["agent"].as_str(),
+            child_meta["fork"]["source_agent"].as_str(),
+        ),
+        (Some("mock-model"), Some("mock-model"))
+    );
 }
