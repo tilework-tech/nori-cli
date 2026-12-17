@@ -1,0 +1,51 @@
+• Listing Nori Cloud sessions…
+
+
+  Resume a live session or start a new one
+
+     Session                                                                   Source     Updated
+  ▏› Start a new session                                                       CLI        now                        ▕
+     Synthetic orchard target                                                  CLI        14 hours ago
+     Synthetic orchard decoy                                                   CLI        yesterday
+  ↑↓/j/k move  / search  enter select  esc close
+
+
+After searching for the second-page title
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Listing Nori Cloud sessions…
+
+
+  Resume a live session or start a new one
+  ⌕  Synthetic orchard target
+
+     Session                                                                   Source     Updated
+  ▏› Synthetic orchard target                                                  CLI        14 hours ago               ▕
+  ↑↓ move  type filter  enter select  esc stop search

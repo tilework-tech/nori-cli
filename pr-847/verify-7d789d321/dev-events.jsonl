@@ -1,0 +1,22 @@
+{"phase": "create", "event": "initialize", "nori": true}
+{"phase": "create", "event": "list", "unscoped": true}
+{"phase": "create", "event": "listed"}
+{"phase": "create", "event": "new"}
+{"phase": "create", "event": "created"}
+{"phase": "create", "event": "session/prompt"}
+{"phase": "create", "event": "ack", "method": "session/prompt"}
+{"phase": "replay", "event": "initialize", "nori": true}
+{"phase": "replay", "event": "list", "unscoped": true}
+{"phase": "replay", "event": "owned-row", "remote_cwd_different": true, "live": null}
+{"phase": "replay", "event": "listed"}
+{"phase": "replay", "event": "session/load"}
+{"phase": "replay", "event": "marked-update", "kind": "user_message_chunk"}
+{"phase": "replay", "event": "marked-update", "kind": "agent_message_chunk"}
+{"phase": "replay", "event": "ack", "method": "session/load"}
+{"phase": "replay", "event": "session/close"}
+{"phase": "replay", "event": "ack", "method": "session/close"}
+{"phase": "replay", "event": "initialize", "nori": true}
+{"phase": "replay", "event": "list", "unscoped": true}
+{"phase": "replay", "event": "owned-row", "remote_cwd_different": true, "live": null}
+{"phase": "replay", "event": "listed"}
+{"phase":"verify","event":"independent-summary","target-matched":true,"live":false}

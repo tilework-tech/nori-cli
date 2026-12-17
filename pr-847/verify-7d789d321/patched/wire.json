@@ -1,0 +1,28 @@
+[
+  {
+    "method": "initialize",
+    "client": "nori"
+  },
+  {
+    "method": "session/list",
+    "params": {},
+    "emitted": [
+      "transcript-synthetic-first"
+    ],
+    "nextCursor": "synthetic-page-two"
+  },
+  {
+    "method": "session/list",
+    "params": {
+      "cursor": "synthetic-page-two"
+    },
+    "emitted": [
+      "transcript-synthetic-page-two"
+    ],
+    "nextCursor": null
+  },
+  {
+    "method": "session/load",
+    "sessionId": "transcript-synthetic-page-two"
+  }
+]

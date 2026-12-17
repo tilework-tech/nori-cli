@@ -1,0 +1,13 @@
+  〉_ ▐
+
+  System       <local-project>
+  Agent        Synthetic Orchard
+
+• Listing Synthetic Orchard sessions…
+
+
+  The agent reported no resumable sessions
+
+     Session                                       Source     Working directory      Updated           Turn status
+  ▏› Start a new session                           CLI        Not reported           now               ready         ▕
+  ↑↓/j/k move  / search  enter select  esc close

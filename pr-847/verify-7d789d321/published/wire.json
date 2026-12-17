@@ -1,0 +1,14 @@
+[
+  {
+    "method": "initialize",
+    "client": "nori"
+  },
+  {
+    "method": "session/list",
+    "params": {
+      "cwd": "<local-project>"
+    },
+    "emitted": [],
+    "nextCursor": null
+  }
+]
