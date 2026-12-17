@@ -1,0 +1,109 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/p852-852-close/project
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config
+to change)
+
+
+〉show synthetic rows
+
+
+• synthetic row 01
+
+  synthetic row 02
+
+  synthetic row 03
+
+  synthetic row 04
+
+  synthetic row 05
+
+  synthetic row 06
+
+  synthetic row 07
+
+  synthetic row 08
+
+  synthetic row 09
+
+  synthetic row 10
+
+  synthetic row 11
+
+  synthetic row 12
+
+  synthetic row 13
+
+  synthetic row 14
+
+  synthetic row 15
+
+  synthetic row 16
+
+  synthetic row 17
+
+  synthetic row 18
+
+  synthetic row 19
+
+  synthetic row 20
+
+  synthetic row 21
+
+  synthetic row 22
+
+  synthetic row 23
+
+  synthetic row 24
+
+  synthetic row 25
+
+  synthetic row 26
+
+  synthetic row 27
+
+  synthetic row 28
+
+  synthetic row 29
+
+  synthetic row 30
+
+  synthetic row 31
+
+  synthetic row 32
+
+  synthetic row 33
+
+  synthetic row 34
+
+  synthetic row 35
+
+  synthetic row 36
+
+  synthetic row 37
+
+  synthetic row 38
+
+  synthetic row 39
+
+  synthetic row 40
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

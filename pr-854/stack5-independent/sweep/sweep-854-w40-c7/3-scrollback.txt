@@ -1,0 +1,90 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/…/project
+  Agent        Mock ACP
+
+• Mock ACP options: Model=Mock Default
+Model, Thought Level=Medium (/config
+to change)
+
+
+〉notes please
+
+
+• Shipping notes for the synthetic
+  warehouse team,
+  covering late orders and
+  pallet_counting_procedures_for_overnig
+  ht_shifts today.
+
+  ## First plain line
+  second plain line
+  third plain line
+
+  - a list item that wraps across the
+    narrow terminal width easily
+  - an item with emphasis
+    continuing on the next line
+  - a third item
+
+  1. alpha step
+  2. beta step
+
+  Ends with a hard break
+  then continues here.
+
+  Done.
+
+
+〉
+
+  / commands · ! shell · @ files

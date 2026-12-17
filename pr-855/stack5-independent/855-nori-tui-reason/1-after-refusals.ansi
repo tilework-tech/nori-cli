@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/s5v/p855-855-nori-tui-reason/project
+[2m  Agent        [0m[39m[49mOrbit Synthetic
+
+[2m• [0m[39m[49mOrbit Synthetic options: Model=[1m[38;5;6mOrbit Standard[0m[39m[49m, Thought Level=[1m[38;5;6mMedium[0;2m[39m[49m (/config to change)
+
+[0m[38;5;1m[49m■ Couldn't switch Model to Orbit Swift: Orbit Swift is paused for this synthetic workspace until
+09:00
+
+■ Couldn't switch Thought Level to High: High thought level needs the synthetic Pro plan
+
+
+[1m[39m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell · [0;1m[39m[49m@[0;2m[39m[49m files · [0;1m[39m[49m?[0;2m[39m[49m help
+
+
+

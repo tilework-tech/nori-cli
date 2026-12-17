@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/p855-854-nori-tui-reason/project
+  Agent        Orbit Synthetic
+
+• Orbit Synthetic options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+• Failed to set Model: Failed to set ACP session config option
+
+• Failed to set Thought Level: Failed to set ACP session config option
+
+
+  Model
+  Select a value for this ACP session setting
+
+  ▏› 1. Orbit Standard (current)                                                                 ▕
+  ▏                                                                                              ▕
+     2. Orbit Swift
+
+     3. Use custom model...
+        Enter any model ID
+  ↑↓/j/k move  / search  enter select  esc close
+

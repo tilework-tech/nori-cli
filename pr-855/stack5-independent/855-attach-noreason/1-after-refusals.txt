@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• orbit options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Couldn't switch Model to Orbit Swift: the agent gave no reason (error -32603)
+
+■ Couldn't switch Thought Level to High: the agent gave no reason (error -32603)
+
+
+〉
+
+  / commands · ! shell · controlling · project · orbit · ready · Approvals: Agent · ctrl+d detach

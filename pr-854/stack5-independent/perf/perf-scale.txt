@@ -1,0 +1,4 @@
+853 A2000-plain wall_s=10.9 nori_cpu_s=1.77 vmhwm_mb=68 rows=1842
+856 A2000-plain wall_s=10.9 nori_cpu_s=1.76 vmhwm_mb=70 rows=1842
+853 B2000-open-emphasis wall_s=10.9 nori_cpu_s=2.18 vmhwm_mb=69 rows=1841
+856 B2000-open-emphasis wall_s=11.0 nori_cpu_s=8.47 vmhwm_mb=70 rows=1843

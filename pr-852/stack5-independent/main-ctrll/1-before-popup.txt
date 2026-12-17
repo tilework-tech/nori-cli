@@ -1,0 +1,24 @@
+  synthetic row 10
+
+  synthetic row 11
+
+  synthetic row 12
+
+  synthetic row 13
+
+  synthetic row 14
+
+  synthetic row 15
+
+  synthetic row 16
+
+  synthetic row 17
+
+  synthetic row 18
+
+• Asking the magic 8-ball (13s • esc to interrupt)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

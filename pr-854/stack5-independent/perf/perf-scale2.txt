@@ -1,0 +1,6 @@
+853 E2000-snake wall_s=10.9 nori_cpu_s=2.02 vmhwm_mb=70 rows=1843
+856 E2000-snake wall_s=10.9 nori_cpu_s=8.34 vmhwm_mb=71 rows=1843
+853 F2000-star-math wall_s=10.9 nori_cpu_s=1.98 vmhwm_mb=70 rows=1841
+856 F2000-star-math wall_s=11.1 nori_cpu_s=8.5 vmhwm_mb=71 rows=1843
+853 B3000-open-emphasis wall_s=16.1 nori_cpu_s=3.35 vmhwm_mb=76 rows=1843
+856 B3000-open-emphasis wall_s=16.4 nori_cpu_s=14.32 vmhwm_mb=77 rows=1843

@@ -1,0 +1,14 @@
+session_start|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a
+pre_user_prompt|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a
+REL pre_user_prompt|pwd=<tmp>/work-a
+session_start|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+pre_user_prompt|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+REL pre_user_prompt|pwd=<tmp>/work-b
+post_agent_response|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a
+post_user_prompt|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a
+post_agent_response|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a
+post_agent_response|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+post_user_prompt|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+post_agent_response|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+session_end|conv=f80fff01-591d-4e5b-b2ae-32415a74dc7a|acp=0|cwd=<tmp>/work-b|pwd=<tmp>/work-b
+session_end|conv=a9201f45-5cc2-498a-bcdf-669fd135f9db|acp=0|cwd=<tmp>/work-a|pwd=<tmp>/work-a

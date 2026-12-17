@@ -1,0 +1,24 @@
+  synthetic row 17
+
+  synthetic row 18
+
+  synthetic row 19
+
+  synthetic row 20
+
+  synthetic row 21
+
+  synthetic row 22
+
+  synthetic row 23
+
+  synthetic row 24
+
+  synthetic row 25
+
+• Turning it off and on again (18s • esc to interrupt)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

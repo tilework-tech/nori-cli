@@ -1,0 +1,24 @@
+  synthetic row 31
+
+  synthetic row 32
+
+  synthetic row 33
+
+  synthetic row 34
+
+
+/
+
+  /agent            switch between available ACP agents (current: Mock ACP) (○
+                    rec off)
+  /model            choose what model and reasoning effort to use (current:
+                    Mock ACP)
+  /config           configure ACP agent settings (if exposed by the agent)
+  /approvals        set how this session asks for approval (current: Agent)
+  /settings         configure nori CLI settings (theme, hotkeys, layout, …)
+  /vim              configure Vim mode and Enter key behavior
+  /goal             The active agent advertises neither HTTP MCP support nor the
+                    goal extension, so /goal is unavailable.
+  /new              start a new chat during a conversation
+  /sessions         list sessions and move between them
+  /delegate         delegate a task: /delegate <agent> <task>

@@ -1,0 +1,24 @@
+  synthetic row 14
+
+  synthetic row 15
+
+  synthetic row 16
+
+  synthetic row 17
+
+  synthetic row 18
+
+  synthetic row 19
+
+  synthetic row 20
+
+  synthetic row 21
+
+  synthetic row 22
+
+• Refactoring the refactoring (16s • esc to interrupt)
+
+
+〉
+
+  / commands · ! shell · @ files · ? help

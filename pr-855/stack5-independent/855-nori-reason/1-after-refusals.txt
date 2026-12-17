@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/p855-855-nori-reason/project
+  Agent        Orbit Synthetic
+
+• Orbit Synthetic options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Couldn't switch Model to Orbit Swift: Orbit Swift is paused for this synthetic workspace until
+09:00
+
+■ Couldn't switch Thought Level to High: High thought level needs the synthetic Pro plan
+
+
+〉
+
+  / commands · ! shell · @ files · ? help
+
+
+

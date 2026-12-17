@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/s5v/p855-855-nori-noreason/project
+  Agent        Orbit Synthetic
+
+• Orbit Synthetic options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Couldn't switch Model to Orbit Swift: the agent gave no reason (error -32603)
+
+■ Couldn't switch Thought Level to High: the agent gave no reason (error -32603)
+
+
+  Model
+  Select a value for this ACP session setting
+
+  ▏› 1. Orbit Standard (current)                                                                 ▕
+  ▏                                                                                              ▕
+     2. Orbit Swift
+
+     3. Use custom model...
+        Enter any model ID
+  ↑↓/j/k move  / search  enter select  esc close
+

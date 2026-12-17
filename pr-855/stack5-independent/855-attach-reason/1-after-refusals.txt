@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• orbit options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Couldn't switch Model to Orbit Swift: Orbit Swift is paused for this synthetic workspace until
+09:00
+
+■ Couldn't switch Thought Level to High: High thought level needs the synthetic Pro plan
+
+
+〉
+
+  / commands · ! shell · controlling · project · orbit · ready · Approvals: Agent · ctrl+d detach

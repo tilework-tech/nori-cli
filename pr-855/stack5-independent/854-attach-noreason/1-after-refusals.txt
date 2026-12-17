@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• orbit options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Failed to set Model: Failed to set ACP session config option: Internal error
+
+■ Failed to set Thought Level: Failed to set ACP session config option: -32603
+
+
+〉
+
+  / commands · ! shell · controlling · project · orbit · ready · Approvals: Agent · ctrl+d detach

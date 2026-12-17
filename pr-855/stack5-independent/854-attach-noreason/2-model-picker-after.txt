@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• orbit options: Model=Orbit Standard, Thought Level=Medium (/config to change)
+
+■ Failed to set Model: Failed to set ACP session config option: Internal error
+
+■ Failed to set Thought Level: Failed to set ACP session config option: -32603
+
+
+  Model
+  Select a value for this ACP session setting
+
+  ▏› 1. Orbit Standard (current)                                                                 ▕
+     2. Orbit Swift
+
+  ↑↓/j/k move  / search  enter select  esc close
+

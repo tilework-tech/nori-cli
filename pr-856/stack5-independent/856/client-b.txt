@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉synthetic question from b
+
+
+• Synthetic answer.
+
+  2 ready
+
+
+〉
+
+  / commands · controlling · work-b · mock-model · ready · Approvals: Agent · ctrl+d detach

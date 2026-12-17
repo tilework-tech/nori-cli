@@ -1,0 +1,30 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+• Mock ACP options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉synthetic question from b
+
+
+  2 working
+
+• Yelling at the compiler (0s • esc to interrupt)
+
+
+〉
+
+  / commands · controlling · work-b · mock-model · working · Approvals: Agent · ctrl+d detach
