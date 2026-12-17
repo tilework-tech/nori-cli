@@ -1,0 +1,117 @@
+{
+  "sessions": "79a84c94e772f350a38278996f4176ac51527088",
+  "bun": "1.4.2",
+  "acpSdk": "1.5.0",
+  "nativeTests": [
+    {
+      "path": "broker/server/test/features/acp-middleman/mcp-over-acp-hub.test.ts",
+      "sha256": "d3364c454db0654a4886e86f7153658b6e8e9369f3201b98fd337c2147fd1cc2"
+    },
+    {
+      "path": "broker/server/test/features/acp-middleman/mcp-over-acp.test.ts",
+      "sha256": "4c6ea28af7a895d66f77b70a01a5b0318249b78314bf88d4c3cf27ad5d9142d9"
+    },
+    {
+      "path": "broker/server/test/fleet/acp-bridge-mcp-over-acp.test.ts",
+      "sha256": "5fea20f6d8bcd27f3e3d8e8dd342be89ec08b62c16de833f7479ac9b970b6441"
+    }
+  ],
+  "independentRuns": [
+    {
+      "run": "mcp-over-acp-hub",
+      "passed": 8,
+      "failed": 0,
+      "assertions": 31
+    },
+    {
+      "run": "hub2",
+      "passed": 8,
+      "failed": 0,
+      "assertions": 31
+    },
+    {
+      "run": "hub3",
+      "passed": 8,
+      "failed": 0,
+      "assertions": 31
+    },
+    {
+      "run": "mcp-over-acp",
+      "passed": 59,
+      "failed": 0,
+      "assertions": 252
+    },
+    {
+      "run": "acp-bridge-mcp-over-acp",
+      "passed": 5,
+      "failed": 0,
+      "assertions": 61
+    },
+    {
+      "run": "together",
+      "passed": 72,
+      "failed": 0,
+      "assertions": 344
+    }
+  ],
+  "staticLauncherComparison": [
+    {
+      "revision": "8365bb8ea3b96c91a26b35bca124b11821e3270a",
+      "path": "broker/server/test/features/acp-middleman/mcp-over-acp.test.ts",
+      "sha256": "c0b2b40598e39b6daa49304ad54c98116e8e8d87c23bb51c6b108b3fda9a9e8b",
+      "prefixLines": 505,
+      "patterns": [
+        {
+          "text": "const toAgent = new TransformStream()",
+          "count": 1
+        },
+        {
+          "text": "const toClient = new TransformStream()",
+          "count": 1
+        },
+        {
+          "text": "middleman.agentFor({",
+          "count": 1
+        },
+        {
+          "text": "worker.links.set(server.serverId!, connectionId);",
+          "count": 1
+        },
+        {
+          "text": "args.hold != null && connections === 1",
+          "count": 1
+        }
+      ],
+      "fixtureTree": "3191dfb0ee5e1e20e3b986cecf9ab62f99a6eff3"
+    },
+    {
+      "revision": "79a84c94e772f350a38278996f4176ac51527088",
+      "path": "broker/server/test/features/acp-middleman/mcp-over-acp.test.ts",
+      "sha256": "4c6ea28af7a895d66f77b70a01a5b0318249b78314bf88d4c3cf27ad5d9142d9",
+      "prefixLines": 518,
+      "patterns": [
+        {
+          "text": "const toAgent = new TransformStream()",
+          "count": 1
+        },
+        {
+          "text": "const toClient = new TransformStream()",
+          "count": 1
+        },
+        {
+          "text": "middleman.agentFor({",
+          "count": 1
+        },
+        {
+          "text": "worker.links.set(server.serverId!, connectionId);",
+          "count": 1
+        },
+        {
+          "text": "args.hold != null && connections === 1",
+          "count": 0
+        }
+      ],
+      "fixtureTree": "3191dfb0ee5e1e20e3b986cecf9ab62f99a6eff3"
+    }
+  ]
+}

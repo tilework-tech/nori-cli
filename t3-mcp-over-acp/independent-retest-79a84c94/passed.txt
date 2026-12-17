@@ -1,0 +1,74 @@
+Bun 1.4.2 | Combined run | 79a84c94e772f350a38278996f4176ac51527088
+
+work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (at once)
+work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (after a microtask)
+work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (with the client side open)
+work accepted before another attachment takes the server > a call accepted for one attachment stays with it when it declares the server again
+a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; the first stays)
+a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; then the first leaves)
+a client connection interrupted while its handshake replays > is closed exactly once (the first leaves; then another attachment takes the same ID)
+a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes another ID)
+MCP-over-ACP capability > initialize advertises ACP-transport MCP servers
+MCP server validation > session/new refuses stdio without a type before allocating anything
+MCP server validation > session/new refuses stdio with a type before allocating anything
+MCP server validation > session/new refuses http before allocating anything
+MCP server validation > session/load refuses http without attaching or acquiring
+MCP server validation > session/resume refuses http without attaching or acquiring
+MCP server validation > session/new refuses sse before allocating anything
+MCP server validation > session/new refuses an unknown type before allocating anything
+MCP server validation > session/new refuses acp mixed with http before allocating anything
+MCP server validation > session/new refuses acp without a serverId before allocating anything
+MCP server validation > session/load refuses acp without a serverId without attaching or acquiring
+MCP server validation > session/resume refuses acp without a serverId without attaching or acquiring
+MCP server validation > session/new refuses two acp servers with one serverId before allocating anything
+MCP traffic through the broker > the harness lists and calls a client tool, with each reply matched to its request
+MCP traffic through the broker > a client error reaches the harness with its code and message
+MCP traffic through the broker > a server ID that only another conversation declared never reaches its client
+MCP calls across detach and reconnect > a call in flight when the client leaves fails at once, and a reconnect neither repeats it nor loses the server
+MCP calls across detach and reconnect > session/load from a restarted client rebinds the server to it
+MCP calls across detach and reconnect > closing the conversation disconnects the client MCP connections
+who holds a server > another person's declaration of the same server ID never takes the route
+who holds a server > a reattach that adds a server to a running harness that starts it succeeds
+who holds a server > a reattach that adds a server to a running harness that cannot start it is refused clearly
+servers on the first session the harness opens > a new conversation gives the harness its client servers on session/new
+servers on the first session the harness opens > reopening a released conversation gives the restored harness its servers on its first session
+servers on the first session the harness opens > a conversation started on a worker that cannot tunnel MCP is refused and released
+attachments that leave and servers that change > closing one device's session stops its server traffic while another device stays
+attachments that leave and servers that change > a rotated server ID with the same name replaces the server without reconfiguring the harness
+attachments that leave and servers that change > a harness notification sent first after a reconnect reaches the client, after the client's handshake
+attachments that leave and servers that change > a client cannot reach the harness through a link of a session it closed
+where MCP-over-ACP cannot run > a Native managed host refuses ACP servers before acquiring anything
+installation that cannot be verified > a harness that never starts the servers it was given is refused at creation, and the conversation released
+installation that cannot be verified > retrying the same addition a running harness ignored is refused again, not accepted without the server
+calls held across a link that ends > a call held on a link ends at once on worker disconnect, and its late answer is dropped
+calls held across a link that ends > a call held on a link ends at once on server ID rotation, and its late answer is dropped
+queued prompts and conversations without a machine > a queued prompt is not run on a worker that cannot serve its MCP servers
+queued prompts and conversations without a machine > closing a conversation before any machine ran it stops its servers reaching the closed client
+a harness that outlived its broker > an adopted harness serving other servers than the client declares is known to need them
+a harness that outlived its broker > an adopted harness reporting the declared servers in another order is left alone
+a harness that outlived its broker > an adopted harness already serving the declared servers is left alone
+attribution in both directions > a client's toolCallId on a request to the harness's side is passed on
+lifecycle edges after a retest > a declaration refused because one server did not start leaves no route to the refused client
+lifecycle edges after a retest > a server ID rotated while its first connection opens is never used
+lifecycle edges after a retest > a server whose last connection the harness closed no longer counts as installed
+lifecycle edges after a retest > a client request to the harness's side ends at once on worker disconnect, and its late answer is dropped
+lifecycle edges after a retest > a client request to the harness's side ends at once on server ID rotation, and its late answer is dropped
+installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness ignores the retry)
+installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness starts it again)
+installation and teardown, second retest > setup is refused when one server exits before the others have started
+installation and teardown, second retest > requests queued on a link fail with it on worker disconnect and never reach a replacement connection
+installation and teardown, second retest > requests queued on a link fail with it on server ID rotation and never reach a replacement connection
+handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (old closes, then new attachment declares)
+handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares another server ID)
+handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (old closes, then new attachment declares)
+handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares another server ID)
+MCP payload privacy > declarations, arguments, and results stay out of logs, transcripts, and replay
+bridge MCP-over-ACP tunnel > tells the broker it can tunnel MCP servers
+bridge MCP-over-ACP tunnel > carries a tunnelled server between the harness and the broker, and keeps other servers as they were
+bridge MCP-over-ACP tunnel > tells the broker it cannot tunnel when the machine disables it
+bridge MCP-over-ACP tunnel > opens a fresh MCP session when the broker no longer knows the link, without repeating the call
+bridge MCP-over-ACP tunnel > tells a reconnecting broker which tunnelled servers its harness is running
