@@ -660,17 +660,38 @@ impl AcpBackend {
                 .await?,
             ))
         } else {
-            match TranscriptRecorder::new_with_session_id(
-                &config.nori_home,
-                &cwd,
-                Some(config.agent.clone()),
-                &config.cli_version,
-                Some(session_id.to_string()),
-                config.conversation_id.map(|id| id.to_string()),
-                config.fork_lineage.clone(),
-            )
-            .await
+            let recorder = match config
+                .fork_lineage
+                .as_ref()
+                .and_then(|lineage| Some((lineage, lineage.seed_from.as_deref()?)))
             {
+                Some((lineage, parent_path)) => {
+                    let seed_entries = crate::transcript::read_seed_entries(parent_path).await?;
+                    TranscriptRecorder::new_forked(
+                        &config.nori_home,
+                        &cwd,
+                        Some(config.agent.clone()),
+                        &config.cli_version,
+                        session_id.to_string(),
+                        lineage.forked_from.clone(),
+                        seed_entries,
+                    )
+                    .await
+                }
+                None => {
+                    TranscriptRecorder::new_with_session_id(
+                        &config.nori_home,
+                        &cwd,
+                        Some(config.agent.clone()),
+                        &config.cli_version,
+                        Some(session_id.to_string()),
+                        config.conversation_id.map(|id| id.to_string()),
+                        config.fork_lineage.clone(),
+                    )
+                    .await
+                }
+            };
+            match recorder {
                 Ok(recorder) => Some(Arc::new(recorder)),
                 Err(e) => {
                     warn!("Failed to initialize transcript recorder: {e}");
@@ -717,7 +738,9 @@ impl AcpBackend {
             conversation_id: Arc::new(RwLock::new(conversation_id)),
             approval_policy_tx,
             pending_compact_summary: Arc::new(Mutex::new(pending_summary)),
-            pending_fork_record: Arc::new(Mutex::new(super::carried_record(config))),
+            pending_fork_record: Arc::new(Mutex::new(
+                super::carried_record(config).or_else(|| transcript.and_then(super::unsent_record)),
+            )),
             thread_goal_state,
             goal_mcp_connected,
             goal_mcp_http_server,

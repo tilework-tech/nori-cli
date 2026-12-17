@@ -342,11 +342,7 @@ fn a_long_message_is_shortened() {
 }
 
 #[test]
-fn a_stopped_or_failed_turn_still_counts_as_finished() {
-    let failed = event(SessionEvent::Acp(AcpEvent::Response {
-        request_id: acp::RequestId::Number(2),
-        response: Err(acp::Error::new(-32603, "synthetic failure")),
-    }));
+fn a_stopped_turn_counts_as_finished() {
     let stopped = event(SessionEvent::Acp(AcpEvent::Response {
         request_id: acp::RequestId::Number(1),
         response: Ok(acp::AgentResponse::PromptResponse(
@@ -357,17 +353,77 @@ fn a_stopped_or_failed_turn_still_counts_as_finished() {
         user("stopped question"),
         agent_says("half an answer"),
         stopped,
-        user("failed question"),
-        failed,
     ])
     .unwrap();
 
     assert_eq!(
         (transfer.turns_carried, transfer.unfinished_turn_omitted),
-        (2, false)
+        (1, false)
     );
     assert!(transfer.context.contains("half an answer"));
-    assert!(transfer.context.contains("failed question"));
+}
+
+#[test]
+fn an_error_from_another_request_does_not_finish_the_running_turn() {
+    let option_refused = event(SessionEvent::Acp(AcpEvent::Response {
+        request_id: acp::RequestId::Number(7),
+        response: Err(acp::Error::new(-32602, "synthetic option refusal")),
+    }));
+    let transfer = build(vec![
+        user("first question"),
+        agent_says("first answer"),
+        turn_done(1),
+        user("running question"),
+        agent_says("partial running answer"),
+        option_refused,
+    ])
+    .unwrap();
+
+    assert_eq!(
+        (transfer.turns_carried, transfer.unfinished_turn_omitted),
+        (1, true)
+    );
+    assert!(!transfer.context.contains("partial running answer"));
+}
+
+#[test]
+fn an_oversized_newest_turn_keeps_its_ending_within_the_budget() {
+    let transfer = build_fork_transfer(
+        &transcript(vec![
+            user("explain everything"),
+            agent_says(&format!("{} FINAL CONCLUSION", "z".repeat(10_000))),
+            turn_done(1),
+        ]),
+        SOURCE,
+        TransferLimits {
+            max_chars: 2_000,
+            max_item_chars: 100_000,
+        },
+    )
+    .unwrap();
+
+    assert_eq!(transfer.turns_carried, 1);
+    assert!(transfer.context.chars().count() <= 2_000);
+    assert!(
+        transfer.context.contains("FINAL CONCLUSION"),
+        "the end of the answer is kept:\n{}",
+        transfer.context
+    );
+    assert!(transfer.context.ends_with('\n'));
+}
+
+#[test]
+fn limits_too_small_for_the_header_are_refused() {
+    let result = build_fork_transfer(
+        &transcript(vec![user("q"), agent_says("a"), turn_done(1)]),
+        SOURCE,
+        TransferLimits {
+            max_chars: 50,
+            max_item_chars: 50,
+        },
+    );
+
+    assert_eq!(result, Err(TransferError::LimitsTooSmall));
 }
 
 #[test]
@@ -429,4 +485,51 @@ fn an_inherited_record_stays_within_the_budget() {
 
     assert!(transfer.context.chars().count() <= 4_000);
     assert!(transfer.context.contains("newest question indigo"));
+}
+
+#[test]
+fn a_nested_record_ends_once() {
+    let grandparent = build(vec![
+        user("oldest question"),
+        agent_says("oldest answer"),
+        turn_done(1),
+    ])
+    .unwrap();
+    let mut child = transcript(vec![
+        user("newer question"),
+        agent_says("newer answer"),
+        turn_done(1),
+    ]);
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some(grandparent.context),
+        turns_carried: 1,
+        turns_omitted: 0,
+    });
+
+    let transfer = build_fork_transfer(&child, SOURCE, TransferLimits::default()).unwrap();
+
+    assert_eq!(
+        transfer.context.matches("[End of the fork record").count(),
+        1,
+        "{}",
+        transfer.context
+    );
+    assert!(transfer.context.contains("oldest question"));
+}
+
+#[test]
+fn a_child_that_never_sent_a_message_passes_its_record_on() {
+    let mut child = transcript(Vec::new());
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some("record from an unprompted child".to_string()),
+        turns_carried: 1,
+        turns_omitted: 0,
+    });
+
+    let transfer = build_fork_transfer(&child, SOURCE, TransferLimits::default()).unwrap();
+
+    assert_eq!(transfer.turns_carried, 0);
+    assert!(transfer.context.contains("record from an unprompted child"));
 }

@@ -54,13 +54,16 @@ pub struct ForkTransfer {
 pub enum TransferError {
     #[error("the source conversation has no finished turns to carry")]
     NothingToCarry,
+    #[error("the limits are too small to hold the fork record's header")]
+    LimitsTooSmall,
 }
 
 /// Build the record of `transcript` for a child on another agent.
 ///
 /// Only finished turns are carried. A turn is finished once the agent
-/// answered its prompt (including a stop or an error) or the user sent
-/// another message after it; only the last turn can be unfinished.
+/// answered its prompt (including a stop) or the user sent another message
+/// after it; only the last turn can be unfinished. A record this transcript
+/// itself received is passed on when it fits.
 pub fn build_fork_transfer(
     transcript: &Transcript,
     source_agent: &str,
@@ -71,29 +74,32 @@ pub fn build_fork_transfer(
     if unfinished_turn_omitted {
         turns.pop();
     }
-    if turns.is_empty() {
-        return Err(TransferError::NothingToCarry);
-    }
-
     let inherited = transcript.meta.fork.as_ref().and_then(|fork| {
         let context = fork.carried_context.as_deref()?;
+        let context = context.strip_suffix(FOOTER).unwrap_or(context);
         let agent = fork.source_agent.as_deref().unwrap_or("another agent");
         Some(format!(
             "This conversation had itself continued an earlier one from {agent}. The record it received:\n{context}\n"
         ))
     });
+    if turns.is_empty() && inherited.is_none() {
+        return Err(TransferError::NothingToCarry);
+    }
 
-    let header_estimate = header(source_agent, 0).chars().count() as i64;
+    let header_estimate = char_len(&header(source_agent, 0));
     let mut room = limits.max_chars - header_estimate - HEADER_SLACK - char_len(FOOTER);
+    if room <= char_len(SHORTENED) {
+        return Err(TransferError::LimitsTooSmall);
+    }
     let mut kept = Vec::new();
     for (index, turn) in turns.iter().enumerate().rev() {
-        let rendered = render_turn(index + 1, turn, limits.max_item_chars);
+        let rendered = render_turn(index as i64 + 1, turn, limits.max_item_chars);
         let len = char_len(&rendered);
         if len <= room {
             room -= len;
             kept.push(rendered);
         } else if kept.is_empty() {
-            kept.push(shorten(&rendered, room));
+            kept.push(keep_end(&rendered, room));
             room = 0;
             break;
         } else {
@@ -225,7 +231,7 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
             _ => {}
         },
         SessionEvent::Acp(AcpEvent::Response {
-            response: Ok(acp::AgentResponse::PromptResponse(_)) | Err(_),
+            response: Ok(acp::AgentResponse::PromptResponse(_)),
             ..
         }) => turn.finished = true,
         SessionEvent::Acp(_) | SessionEvent::Nori(_) => {}
@@ -233,24 +239,31 @@ fn read_event(turn: &mut Turn, event: &SessionEvent) {
 }
 
 fn header(source_agent: &str, turns_omitted: i64) -> String {
+    let source_agent = if source_agent.is_empty() {
+        "an unrecorded agent"
+    } else {
+        source_agent
+    };
     let mut header = format!(
         "[Nori fork record]\n\
-         This session continues a conversation the user began with another agent ({source_agent}). \
+         This session continues a conversation the user had in an earlier session with {source_agent}. \
          The record below is reconstructed from that conversation's visible messages; it is not a \
          replay of the other agent's session. It leaves out that agent's private reasoning, tool \
          output, and any approvals the user gave it. Tool calls listed below already ran, failed, \
          or stopped in the earlier session: treat them as history and do not repeat them unless \
          the user asks. Permissions in this session start fresh.\n"
     );
-    if turns_omitted > 0 {
-        header.push_str(&format!(
+    match turns_omitted {
+        0 => {}
+        1 => header.push_str("1 earlier turn was left out to keep this record short.\n"),
+        _ => header.push_str(&format!(
             "{turns_omitted} earlier turns were left out to keep this record short.\n"
-        ));
+        )),
     }
     header
 }
 
-fn render_turn(number: usize, turn: &Turn, max_item_chars: i64) -> String {
+fn render_turn(number: i64, turn: &Turn, max_item_chars: i64) -> String {
     let mut out = format!(
         "\n[Turn {number}]\nUser: {}\n",
         shorten(&turn.user, max_item_chars)
@@ -282,6 +295,21 @@ fn render_turn(number: usize, turn: &Turn, max_item_chars: i64) -> String {
 
 fn char_len(text: &str) -> i64 {
     text.chars().count() as i64
+}
+
+/// Cut `text` to at most `max` characters from its start, marking the cut
+/// and keeping the ending, where an answer usually concludes.
+fn keep_end(text: &str, max: i64) -> String {
+    let total = char_len(text);
+    if total <= max {
+        return text.to_string();
+    }
+    let keep = (max - char_len(SHORTENED)).max(0);
+    let skip = usize::try_from(total - keep).unwrap_or(0);
+    let mut out = SHORTENED.trim_start().to_string();
+    out.push(' ');
+    out.extend(text.chars().skip(skip));
+    out
 }
 
 /// Cut `text` to at most `max` characters, marking the cut.

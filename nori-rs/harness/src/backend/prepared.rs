@@ -92,6 +92,7 @@ impl PreparedAgent {
                     turns_carried: transfer.turns_carried,
                     turns_omitted: transfer.turns_omitted,
                 }),
+                seed_from: None,
             });
         }
         self
@@ -253,7 +254,7 @@ impl PreparedAgent {
 
     pub(crate) fn replace_activation_config(
         &mut self,
-        mut config: AcpBackendConfig,
+        config: AcpBackendConfig,
     ) -> anyhow::Result<()> {
         let prepared_config = self
             .config
@@ -284,9 +285,6 @@ impl PreparedAgent {
             prepared_config.default_model == config.default_model,
             "prepared agent default model changed while the agent was preparing; retry the switch"
         );
-        if config.fork_lineage.is_none() {
-            config.fork_lineage = prepared_config.fork_lineage.clone();
-        }
         self.config = Some(config);
         Ok(())
     }

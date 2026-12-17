@@ -24,10 +24,16 @@ impl AcpBackend {
             acp_session_id,
             parent_conversation_id,
         } = fork;
-        let (agent, cwd) = prepared
+        let (agent, cwd, nori_home) = prepared
             .activation_config_mut()
-            .map(|config| (config.agent.clone(), config.cwd.clone()))
-            .unwrap_or_default();
+            .map(|config| {
+                (
+                    config.agent.clone(),
+                    config.cwd.clone(),
+                    config.nori_home.clone(),
+                )
+            })
+            .ok_or_else(|| anyhow::anyhow!("the prepared agent was already activated"))?;
         let capabilities = prepared.capabilities();
         anyhow::ensure!(
             capabilities.session_capabilities.fork.is_some(),
@@ -49,10 +55,15 @@ impl AcpBackend {
             child != acp_session_id,
             "{agent} answered the fork with the same session ID as its source ({child}); the parent was left as it was"
         );
+        let seed_from = crate::transcript::TranscriptLoader::new(nori_home)
+            .find_stored_session(&parent_conversation_id)
+            .await?
+            .map(|stored| stored.path);
         if let Some(config) = prepared.activation_config_mut() {
             config.fork_lineage = Some(crate::transcript::ForkLineage {
                 forked_from: parent_conversation_id,
                 fork: None,
+                seed_from,
             });
         }
         Self::resume_with_cancel(

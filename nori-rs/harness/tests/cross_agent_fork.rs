@@ -25,6 +25,7 @@ use nori_harness::runtime::prepare_agent;
 use nori_harness::transcript::ForkMeta;
 use nori_harness::transcript::Transcript;
 use nori_harness::transcript::TranscriptLoader;
+use nori_harness::transcript::TranscriptRecord;
 use nori_protocol::AcpEvent;
 use nori_protocol::NoriEvent;
 use nori_protocol::SessionEvent;
@@ -273,6 +274,68 @@ async fn a_carried_fork_continues_on_another_agent_and_leaves_the_parent_intact(
     resumed.handle.shutdown().await.expect("resume shutdown");
 }
 
+fn user_texts(transcript: &Transcript) -> Vec<String> {
+    transcript
+        .records()
+        .filter_map(|record| match record {
+            TranscriptRecord::User { content } => Some(content.to_string()),
+            TranscriptRecord::Assistant { .. }
+            | TranscriptRecord::Thinking { .. }
+            | TranscriptRecord::SessionEvent(_) => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+#[serial]
+async fn a_record_the_child_never_sent_is_sent_after_resume() {
+    let _env = EnvGuard::set(&[
+        ("MOCK_AGENT_ECHO_PROMPT", "1"),
+        ("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1"),
+    ]);
+    let temp = tempfile::tempdir().expect("temp home");
+    let home = temp.path();
+    let (parent_session, parent_id) = parent(home).await;
+    parent_session
+        .handle
+        .shutdown()
+        .await
+        .expect("parent shutdown");
+    let transfer = build_fork_transfer(
+        &load(home, &parent_id).await,
+        "mock-model",
+        TransferLimits::default(),
+    )
+    .expect("parent has a finished turn");
+    let child_agent = prepare_agent(spec("mock-model-alt", home))
+        .await
+        .expect("prepare child")
+        .with_carried_fork(CarriedFork {
+            parent_conversation_id: parent_id.clone(),
+            source_agent: Some("mock-model".to_string()),
+            transfer,
+        });
+    let mut child = launch_session(SessionLaunchSpec {
+        agent: child_agent,
+        start: SessionStart::New,
+    });
+    let child_id = started(&mut child).await.expect("child starts");
+    child
+        .handle
+        .shutdown()
+        .await
+        .expect("child closes unprompted");
+
+    let mut resumed = resume(home, "mock-model-alt", load(home, &child_id).await).await;
+    started(&mut resumed).await.expect("child resumes");
+    let reply = ask(&mut resumed, "first message after resume").await;
+    assert!(
+        reply.contains("parent question about the lilac parser"),
+        "the unsent record goes with the first message after resume: {reply}"
+    );
+    resumed.handle.shutdown().await.expect("resume shutdown");
+}
+
 #[expect(clippy::expect_used, reason = "focused failure for resume setup")]
 async fn resume(home: &Path, agent: &str, transcript: Transcript) -> LaunchedSession {
     let prepared = prepare_agent(spec(agent, home))
@@ -331,6 +394,14 @@ async fn a_saved_session_forks_natively_on_the_same_agent() {
     child.handle.shutdown().await.expect("child shutdown");
 
     let child_transcript = load(home, &child_id).await;
+    assert_eq!(
+        user_texts(&child_transcript),
+        vec![
+            "parent question about the lilac parser".to_string(),
+            "child after native fork".to_string()
+        ],
+        "the child's transcript starts with the parent's history"
+    );
     assert_eq!(
         (
             child_transcript.meta.agent.clone(),

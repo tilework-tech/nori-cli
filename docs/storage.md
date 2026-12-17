@@ -138,9 +138,9 @@ stay readable.
 ### Record types
 
 Nori writes `session_meta`, `user`, and `session_event` records. A
-transcript seeded from a parent (`/fork`) starts with the parent's records,
-so it can hold any record type. A fork of a saved session and a carried fork
-are not seeded; they name the parent in `session_meta`. The other types are read for older files.
+transcript seeded from a parent (`/fork`, or a native fork of a saved
+session) starts with the parent's records, so it can hold any record type. A
+carried fork is not seeded; it names the parent in `session_meta`. The other types are read for older files.
 
 | `type` | Written | Fields |
 |---|---|---|
