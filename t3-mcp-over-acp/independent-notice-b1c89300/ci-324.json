@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-12-17T20:31:59Z",
+  "pr": {
+    "baseRefName": "docs/mcp-declaration-minimization",
+    "baseRefOid": "fe62b65bf2343a667b44d4c935350f13906560f5",
+    "headRefName": "docs/mcp-skipped-server-notice",
+    "headRefOid": "2bfecda46f5e9dc2e9c0d793062016e0d63aa5a1",
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-17T20:13:24Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50147207699/job/154634948353",
+        "name": "check",
+        "startedAt": "2026-12-17T20:12:41Z",
+        "status": "COMPLETED",
+        "workflowName": "Monorepo Sanity"
+      }
+    ],
+    "url": "https://github.com/tilework-tech/nori-monorepo/pull/324"
+  },
+  "checks": {
+    "checks": [
+      {
+        "conclusion": "success",
+        "head_sha": "2bfecda46f5e9dc2e9c0d793062016e0d63aa5a1",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50147207699/job/154634948353",
+        "name": "check",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1
+  },
+  "workflows": {
+    "runs": [
+      {
+        "conclusion": "success",
+        "head_sha": "2bfecda46f5e9dc2e9c0d793062016e0d63aa5a1",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50147207699",
+        "name": "Monorepo Sanity",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1
+  }
+}

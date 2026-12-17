@@ -1,0 +1,32 @@
+// Append to the stock fixture, inside the "a notice about offered servers" block.
+for (const mode of ['drop','close','overlap']) {
+ test('same principal '+mode,async()=>{
+  const a=await connectClient({notices:true,clientId:'one'});
+  const sessionId=await newSession({connection:a.connection,mcpServers:MINIMIZED});
+  const load=async()=>{
+    const b=await connectClient({notices:true,clientId:'two'});
+    await b.connection.agent.request('session/load',{sessionId,cwd:'/fixture',mcpServers:MINIMIZED});
+    return b;
+  };
+  let b=mode==='overlap'?await load():null;
+  const run=async(peer)=>{
+    const w=workers.get(sessionId)!;
+    w.started=deferred<void>(); w.finished=deferred<void>();
+    const done=prompt({connection:peer.connection,sessionId});
+    await w.started.promise;
+    w.finished.resolve();
+    expect((await done).stopReason).toBe('end_turn');
+  };
+  await run(a);
+  if(mode==='close') await a.connection.agent.request('session/close',{sessionId});
+  if(mode!=='overlap') a.connection.close();
+  b??=await load();
+  const before=noticesIn(b.updates).length;
+  await run(b);
+  process.stdout.write(JSON.stringify({mode,first:noticesIn(a.updates).length,secondAtLoad:before,secondAfterTurn:noticesIn(b.updates).length})+'\n');
+  expect(noticesIn(a.updates)).toHaveLength(1);
+  expect(before).toBe(0);
+  expect(noticesIn(b.updates)).toHaveLength(0);
+ });
+}
+});

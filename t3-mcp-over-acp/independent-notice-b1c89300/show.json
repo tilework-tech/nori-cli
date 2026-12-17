@@ -1,0 +1,15 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "runId": "run:thread:mcp%3A7c067f00-bd69-4d35-b8df-74d02a678be6:ordinal:1",
+      "text": "Check shared tools"
+    },
+    {
+      "role": "assistant",
+      "runId": "run:thread:mcp%3A7c067f00-bd69-4d35-b8df-74d02a678be6:ordinal:1",
+      "text": "synthetic reply"
+    }
+  ],
+  "threadId": "mcp:7c067f00-bd69-4d35-b8df-74d02a678be6"
+}

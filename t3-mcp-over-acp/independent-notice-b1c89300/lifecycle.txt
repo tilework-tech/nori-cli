@@ -1,0 +1,40 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/lifecycle.test.ts:
+{"mode":"drop","first":1,"secondAtLoad":0,"secondAfterTurn":0}
+(pass) a notice about offered servers that were skipped > same principal drop [84.52ms]
+{"mode":"close","first":1,"secondAtLoad":0,"secondAfterTurn":1}
+606 |   const before=noticesIn(b.updates).length;
+607 |   await run(b);
+608 |   process.stdout.write(JSON.stringify({mode,first:noticesIn(a.updates).length,secondAtLoad:before,secondAfterTurn:noticesIn(b.updates).length})+'\n');
+609 |   expect(noticesIn(a.updates)).toHaveLength(1);
+610 |   expect(before).toBe(0);
+611 |   expect(noticesIn(b.updates)).toHaveLength(0);
+                                     ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 1
+
+      at <anonymous> (/home/sprite/org/workspace/.local/notice/test/features/acp-middleman/lifecycle.test.ts:611:32)
+(fail) a notice about offered servers that were skipped > same principal close [32.40ms]
+{"mode":"overlap","first":1,"secondAtLoad":0,"secondAfterTurn":1}
+606 |   const before=noticesIn(b.updates).length;
+607 |   await run(b);
+608 |   process.stdout.write(JSON.stringify({mode,first:noticesIn(a.updates).length,secondAtLoad:before,secondAfterTurn:noticesIn(b.updates).length})+'\n');
+609 |   expect(noticesIn(a.updates)).toHaveLength(1);
+610 |   expect(before).toBe(0);
+611 |   expect(noticesIn(b.updates)).toHaveLength(0);
+                                     ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 1
+
+      at <anonymous> (/home/sprite/org/workspace/.local/notice/test/features/acp-middleman/lifecycle.test.ts:611:32)
+(fail) a notice about offered servers that were skipped > same principal overlap [34.82ms]
+
+ 1 pass
+ 2 fail
+ 15 expect() calls
+Ran 3 tests across 1 file. [1.57s]

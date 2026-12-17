@@ -1,0 +1,192 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/mcp-over-acp-hub.test.ts:
+{"timestamp":"2026-12-17T20:24:25.203Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.210Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.210Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (at once) [8.12ms]
+{"timestamp":"2026-12-17T20:24:25.210Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.216Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.216Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (after a microtask) [5.48ms]
+{"timestamp":"2026-12-17T20:24:25.216Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.221Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (with the client side open) [5.23ms]
+{"timestamp":"2026-12-17T20:24:25.221Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.227Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.227Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment stays with it when it declares the server again [5.51ms]
+{"timestamp":"2026-12-17T20:24:25.227Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.232Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.237Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; the first stays) [30.90ms]
+{"timestamp":"2026-12-17T20:24:25.258Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.263Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.268Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; then the first leaves) [31.37ms]
+{"timestamp":"2026-12-17T20:24:25.289Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.294Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.299Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (the first leaves; then another attachment takes the same ID) [31.22ms]
+{"timestamp":"2026-12-17T20:24:25.320Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.327Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.333Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes another ID) [32.65ms]
+{"timestamp":"2026-12-17T20:24:25.353Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.359Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.364Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.364Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.notification_undelivered","message":"client MCP notification was not delivered","org_id":"local","host":"modal","sessionId":"synthetic-conversation","code":-32000}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (0 microtasks after the open) [51.25ms]
+{"timestamp":"2026-12-17T20:24:25.404Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.410Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.415Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.415Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.notification_undelivered","message":"client MCP notification was not delivered","org_id":"local","host":"modal","sessionId":"synthetic-conversation","code":-32000}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (1 microtasks after the open) [50.86ms]
+{"timestamp":"2026-12-17T20:24:25.455Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.460Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.466Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.466Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.notification_undelivered","message":"client MCP notification was not delivered","org_id":"local","host":"modal","sessionId":"synthetic-conversation","code":-32000}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (2 microtasks after the open) [50.83ms]
+{"timestamp":"2026-12-17T20:24:25.506Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.511Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.517Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.517Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.notification_undelivered","message":"client MCP notification was not delivered","org_id":"local","host":"modal","sessionId":"synthetic-conversation","code":-32000}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (3 microtasks after the open) [50.91ms]
+{"timestamp":"2026-12-17T20:24:25.557Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.562Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.567Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.567Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.notification_undelivered","message":"client MCP notification was not delivered","org_id":"local","host":"modal","sessionId":"synthetic-conversation","code":-32000}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (4 microtasks after the open) [50.70ms]
+{"timestamp":"2026-12-17T20:24:25.608Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.613Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.618Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (5 microtasks after the open) [51.22ms]
+{"timestamp":"2026-12-17T20:24:25.659Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.670Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.675Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (6 microtasks after the open) [56.82ms]
+{"timestamp":"2026-12-17T20:24:25.716Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.721Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.726Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (8 microtasks after the open) [50.91ms]
+{"timestamp":"2026-12-17T20:24:25.767Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.772Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+{"timestamp":"2026-12-17T20:24:25.772Z","level":"info","service":"nori-broker","component":"AcpMiddlemanMcp","event":"mcp_over_acp.declared","message":"client MCP servers declared","org_id":"local","host":"modal","sessionId":"synthetic-conversation","servers":1,"refused":0}
+(pass) harness notifications across a handoff > a notification for an attachment that keeps the server is delivered once [25.87ms]
+
+test/features/acp-middleman/mcp-over-acp.test.ts:
+(pass) MCP-over-ACP capability > initialize advertises ACP-transport MCP servers to a client that opts in to forwarding [43.89ms]
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in is not offered ACP-transport MCP [15.63ms]
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares its stdio fallback gets a working conversation with no client tool traffic [48.09ms]
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares ACP servers anyway gets a working conversation with no client tool traffic [33.72ms]
+(pass) forwarding client MCP servers is off unless the client opts in > session/load from a client that does not opt in ignores its declarations [25.57ms]
+(pass) forwarding client MCP servers is off unless the client opts in > session/resume from a client that does not opt in ignores its declarations [30.41ms]
+(pass) forwarding client MCP servers is off unless the client opts in > once the supplier opts in, another participant's prompt can use the offered tool [27.52ms]
+(pass) forwarding client MCP servers is off unless the client opts in > opting in through clientCapabilities._meta works like initialize _meta [15.16ms]
+(pass) forwarding client MCP servers is off unless the client opts in > a supplier whose socket drops and who reattaches without opting in gets no client tool traffic, and the chat still works [22.29ms]
+(pass) forwarding client MCP servers is off unless the client opts in > a supplier who reconnects without opting in gets no client tool traffic [24.62ms]
+(pass) MCP server validation > session/new from an opted-in client drops stdio without a type unread and forwards only its ACP servers [18.57ms]
+(pass) MCP server validation > session/new from an opted-in client drops stdio with a type unread and forwards only its ACP servers [18.01ms]
+(pass) MCP server validation > session/new from an opted-in client drops http unread and forwards only its ACP servers [18.19ms]
+(pass) MCP server validation > session/new from an opted-in client drops sse unread and forwards only its ACP servers [18.32ms]
+(pass) MCP server validation > session/new from an opted-in client drops an unknown type unread and forwards only its ACP servers [18.73ms]
+(pass) MCP server validation > session/new from an opted-in client drops acp mixed with http unread and forwards only its ACP servers [18.23ms]
+(pass) MCP server validation > an opted-in session/new declaring only stdio without a type is refused clearly before allocating anything [15.40ms]
+(pass) MCP server validation > an opted-in session/load declaring only stdio without a type is refused clearly without attaching [18.42ms]
+(pass) MCP server validation > an opted-in session/resume declaring only stdio without a type is refused clearly without attaching [18.21ms]
+(pass) MCP server validation > an opted-in session/new declaring only stdio with a type is refused clearly before allocating anything [14.51ms]
+(pass) MCP server validation > an opted-in session/load declaring only stdio with a type is refused clearly without attaching [18.19ms]
+(pass) MCP server validation > an opted-in session/resume declaring only stdio with a type is refused clearly without attaching [17.36ms]
+(pass) MCP server validation > an opted-in session/new declaring only http is refused clearly before allocating anything [15.06ms]
+(pass) MCP server validation > an opted-in session/load declaring only http is refused clearly without attaching [18.67ms]
+(pass) MCP server validation > an opted-in session/resume declaring only http is refused clearly without attaching [18.81ms]
+(pass) MCP server validation > an opted-in session/new declaring only sse is refused clearly before allocating anything [15.53ms]
+(pass) MCP server validation > an opted-in session/load declaring only sse is refused clearly without attaching [19.73ms]
+(pass) MCP server validation > an opted-in session/resume declaring only sse is refused clearly without attaching [18.35ms]
+(pass) MCP server validation > an opted-in session/new declaring only an unknown type is refused clearly before allocating anything [14.75ms]
+(pass) MCP server validation > an opted-in session/load declaring only an unknown type is refused clearly without attaching [17.44ms]
+(pass) MCP server validation > an opted-in session/resume declaring only an unknown type is refused clearly without attaching [17.55ms]
+(pass) MCP server validation > an opted-in session/new declaring only stdio, http, and sse together is refused clearly before allocating anything [14.95ms]
+(pass) MCP server validation > an opted-in session/load declaring only stdio, http, and sse together is refused clearly without attaching [19.34ms]
+(pass) MCP server validation > an opted-in session/resume declaring only stdio, http, and sse together is refused clearly without attaching [18.25ms]
+(pass) MCP server validation > an opted-in session/new declaring only transports reduced by Handroll is refused clearly before allocating anything [14.59ms]
+(pass) MCP server validation > an opted-in session/load declaring only transports reduced by Handroll is refused clearly without attaching [18.12ms]
+(pass) MCP server validation > an opted-in session/resume declaring only transports reduced by Handroll is refused clearly without attaching [18.98ms]
+(pass) MCP server validation > session/new refuses acp without a serverId before allocating anything [15.78ms]
+(pass) MCP server validation > session/load refuses acp without a serverId without attaching or acquiring [19.14ms]
+(pass) MCP server validation > session/resume refuses acp without a serverId without attaching or acquiring [17.63ms]
+(pass) MCP server validation > session/new refuses two acp servers with one serverId before allocating anything [14.45ms]
+(pass) MCP server validation > session/load refuses two acp servers with one serverId without attaching or acquiring [24.04ms]
+(pass) MCP server validation > session/resume refuses two acp servers with one serverId without attaching or acquiring [17.38ms]
+(pass) MCP traffic through the broker > the harness lists and calls a client tool, with each reply matched to its request [140.21ms]
+(pass) MCP traffic through the broker > a client error reaches the harness with its code and message [20.92ms]
+(pass) MCP traffic through the broker > a server ID that only another conversation declared never reaches its client [24.39ms]
+(pass) MCP calls across detach and reconnect > a call in flight when the client leaves fails at once, and a reconnect neither repeats it nor loses the server [123.01ms]
+(pass) MCP calls across detach and reconnect > session/load from a restarted client rebinds the server to it [22.07ms]
+(pass) MCP calls across detach and reconnect > closing the conversation disconnects the client MCP connections [21.95ms]
+(pass) who holds a server > another person's declaration of the same server ID never takes the route [23.06ms]
+(pass) who holds a server > a reattach that adds a server to a running harness that starts it succeeds [21.10ms]
+(pass) who holds a server > a reattach that adds a server to a running harness that cannot start it is refused clearly [322.29ms]
+(pass) servers on the first session the harness opens > a new conversation gives the harness its client servers on session/new [21.86ms]
+(pass) servers on the first session the harness opens > reopening a released conversation gives the restored harness its servers on its first session [21.74ms]
+(pass) servers on the first session the harness opens > a conversation started on a worker that cannot tunnel MCP is refused and released [18.42ms]
+(pass) attachments that leave and servers that change > closing one device's session stops its server traffic while another device stays [24.03ms]
+(pass) attachments that leave and servers that change > a rotated server ID with the same name replaces the server without reconfiguring the harness [18.80ms]
+(pass) attachments that leave and servers that change > a harness notification sent first after a reconnect reaches the client, after the client's handshake [18.94ms]
+(pass) attachments that leave and servers that change > a client cannot reach the harness through a link of a session it closed [18.92ms]
+(pass) where MCP-over-ACP cannot run > a Native managed host does not grant forwarding, and ignores the servers a client declares [21.87ms]
+(pass) installation that cannot be verified > a harness that never starts the servers it was given is refused at creation, and the conversation released [325.03ms]
+(pass) installation that cannot be verified > retrying the same addition a running harness ignored is refused again, not accepted without the server [622.79ms]
+(pass) calls held across a link that ends > a call held on a link ends at once on worker disconnect, and its late answer is dropped [69.01ms]
+(pass) calls held across a link that ends > a call held on a link ends at once on server ID rotation, and its late answer is dropped [69.06ms]
+(pass) queued prompts and conversations without a machine > a queued prompt is not run on a worker that cannot serve its MCP servers [669.28ms]
+(pass) queued prompts and conversations without a machine > closing a conversation before any machine ran it stops its servers reaching the closed client [19.07ms]
+(pass) a harness that outlived its broker > an adopted harness serving other servers than the client declares is known to need them [14.39ms]
+(pass) a harness that outlived its broker > an adopted harness reporting the declared servers in another order is left alone [14.06ms]
+(pass) a harness that outlived its broker > an adopted harness already serving the declared servers is left alone [14.42ms]
+(pass) attribution in both directions > a client's toolCallId on a request to the harness's side is passed on [20.07ms]
+(pass) lifecycle edges after a retest > a declaration refused because one server did not start leaves no route to the refused client [320.24ms]
+(pass) lifecycle edges after a retest > a server ID rotated while its first connection opens is never used [69.82ms]
+(pass) lifecycle edges after a retest > a server whose last connection the harness closed no longer counts as installed [319.76ms]
+(pass) lifecycle edges after a retest > a client request to the harness's side ends at once on worker disconnect, and its late answer is dropped [69.26ms]
+(pass) lifecycle edges after a retest > a client request to the harness's side ends at once on server ID rotation, and its late answer is dropped [68.77ms]
+(pass) installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness ignores the retry) [625.13ms]
+(pass) installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness starts it again) [320.28ms]
+(pass) installation and teardown, second retest > setup is refused when one server exits before the others have started [318.99ms]
+(pass) installation and teardown, second retest > requests queued on a link fail with it on worker disconnect and never reach a replacement connection [289.73ms]
+(pass) installation and teardown, second retest > requests queued on a link fail with it on server ID rotation and never reach a replacement connection [295.06ms]
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, old stays open) [291.16ms]
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, then old closes) [290.75ms]
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (old closes, then new attachment declares) [296.96ms]
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares another server ID) [289.85ms]
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, old stays open) [290.17ms]
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, then old closes) [295.45ms]
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (old closes, then new attachment declares) [290.88ms]
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares another server ID) [291.08ms]
+(pass) a notice about offered servers that were skipped > names the skipped servers once, on the supplier's next turn, and the shared tool still works [26.26ms]
+(pass) a notice about offered servers that were skipped > counts the skipped servers by kind when the client sent no names [21.45ms]
+(pass) a notice about offered servers that were skipped > a name that is not a plain label is counted, not shown [21.57ms]
+(pass) a notice about offered servers that were skipped > a client without notices gets the same words once as a line of text [22.74ms]
+(pass) a notice about offered servers that were skipped > a supplier that offered only ACP servers gets no notice [20.54ms]
+(pass) a notice about offered servers that were skipped > a supplier that offered no servers gets no notice [19.28ms]
+(pass) a notice about offered servers that were skipped > with forwarding off, a mixed list gets no notice and the chat works [21.85ms]
+(pass) a notice about offered servers that were skipped > the unsupported-only refusal is unchanged and sends no notice [15.36ms]
+(pass) a notice about offered servers that were skipped > another participant's turn shows them nothing, and the supplier hears it on their own turn [25.61ms]
+(pass) a notice about offered servers that were skipped > a session/load reconnect offering the same servers in another order says nothing again [23.69ms]
+(pass) a notice about offered servers that were skipped > a session/resume reconnect offering the same servers in another order says nothing again [23.85ms]
+(pass) a notice about offered servers that were skipped > a reconnect before the first turn still hears it once [23.58ms]
+(pass) a notice about offered servers that were skipped > a reconnect that skips a different set says so once more [25.10ms]
+(pass) a notice about offered servers that were skipped > the notice stays out of logs, the stored transcript, and replay [23.05ms]
+(pass) MCP payload privacy > declarations, arguments, and results stay out of logs, transcripts, and replay [23.23ms]
+
+test/fleet/acp-bridge-mcp-over-acp.test.ts:
+(pass) bridge MCP-over-ACP tunnel > tells the broker it can tunnel MCP servers [34.81ms]
+(pass) bridge MCP-over-ACP tunnel > carries a tunnelled server between the harness and the broker, and keeps other servers as they were [261.88ms]
+(pass) bridge MCP-over-ACP tunnel > tells the broker it cannot tunnel when the machine disables it [33.81ms]
+(pass) bridge MCP-over-ACP tunnel > opens a fresh MCP session when the broker no longer knows the link, without repeating the call [205.53ms]
+(pass) bridge MCP-over-ACP tunnel > tells a reconnecting broker which tunnelled servers its harness is running [75.85ms]
+
+ 125 pass
+ 0 fail
+ 599 expect() calls
+Ran 125 tests across 3 files. [11.82s]

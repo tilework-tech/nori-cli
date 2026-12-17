@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-17T20:31:57Z",
+  "pr": {
+    "baseRefName": "feat/mcp-unsupported-only-refusal",
+    "baseRefOid": "a18819fbcd58b9dbcf11608ff1cb798a25e0e98f",
+    "headRefName": "feat/mcp-skipped-server-notice",
+    "headRefOid": "b1c893000c34a73c65bbc9f57b04bf61f411bcc7",
+    "state": "OPEN",
+    "statusCheckRollup": [],
+    "url": "https://github.com/tilework-tech/nori-sessions/pull/3722"
+  },
+  "checks": {
+    "checks": [],
+    "total_count": 0
+  },
+  "workflows": {
+    "runs": [],
+    "total_count": 0
+  }
+}

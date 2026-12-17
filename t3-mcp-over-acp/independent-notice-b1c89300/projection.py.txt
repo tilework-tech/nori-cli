@@ -1,0 +1,6 @@
+import sqlite3,json,sys
+c=sqlite3.connect('file:data/userdata/statev2.sqlite?mode=ro',uri=True)
+for f in sys.argv[1:]:
+ tid=json.load(open(f))['threadId']
+ rows=[json.loads(row[0]) for row in c.execute("select payload_json from orchestration_v2_projection_turn_items where thread_id=? order by ordinal",(tid,))]
+ print(json.dumps(dict(threadId=tid,items=[{k:r.get(k) for k in (['type','runId','startedAt','completedAt','level','message'] if r.get('type')=='system_notice' else ['type','runId','startedAt','completedAt'])} for r in rows])))

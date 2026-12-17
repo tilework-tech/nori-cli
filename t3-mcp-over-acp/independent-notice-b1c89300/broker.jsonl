@@ -1,0 +1,51 @@
+{"listening":41723}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/new","servers":[]}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/new","servers":[{"name":"t3-code","serverId":"t3-code","type":"acp"},{"type":"stdio"}]}
+{"method":"session/prompt","session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"turn":1,"installed":["t3-code"]}
+{"server":{"name":"T3 Code","version":"0.1.16"},"tools":["orchestrator_capabilities","delegate_task","task_status","tool_search","tool_call"]}
+{"turn":1,"name":"tool_search","error":false,"answer":"{\"tools\":[{\"name\":\"t3_project_list\",\"description\":\"List projects. Pages can shift.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"type\":\"string\"},\"cursor\":{\"type\":\"integer\",\"minimum\":0},\"limit\":{\"type\":\"integer\",\"minimum\":1}}}},{\"name\":\"t3_project_read\",\"description\":\"Read one project: workspace and saved scripts.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"typ"}
+{"replay":"01a285b0-6522-7024-9473-c38a3fad3d40","updates":["user_message_chunk","user_message_chunk","agent_message_chunk"],"hasReply":true,"storedReply":true,"storedSkip":false,"replaySkip":false}
+{"drop":true}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/resume","servers":[{"name":"t3-code","serverId":"t3-code","type":"acp"},{"type":"stdio"}],"session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"method":"session/prompt","session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"turn":2,"installed":["t3-code"]}
+{"server":{"name":"T3 Code","version":"0.1.16"},"tools":["orchestrator_capabilities","delegate_task","task_status","tool_search","tool_call"]}
+{"turn":2,"name":"tool_search","error":false,"answer":"{\"tools\":[{\"name\":\"t3_project_list\",\"description\":\"List projects. Pages can shift.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"type\":\"string\"},\"cursor\":{\"type\":\"integer\",\"minimum\":0},\"limit\":{\"type\":\"integer\",\"minimum\":1}}}},{\"name\":\"t3_project_read\",\"description\":\"Read one project: workspace and saved scripts.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"typ"}
+{"replay":"01a285b0-6522-7024-9473-c38a3fad3d40","updates":["user_message_chunk","user_message_chunk","agent_message_chunk","user_message_chunk","agent_message_chunk"],"hasReply":true,"storedReply":true,"storedSkip":false,"replaySkip":false}
+{"method":"session/close","session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/new","servers":[]}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/load","servers":[{"name":"t3-code","serverId":"t3-code","type":"acp"},{"type":"stdio"}],"session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"method":"session/prompt","session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"turn":3,"installed":["t3-code"]}
+{"server":{"name":"T3 Code","version":"0.1.16"},"tools":["orchestrator_capabilities","delegate_task","task_status","tool_search","tool_call"]}
+{"turn":3,"name":"tool_search","error":false,"answer":"{\"tools\":[{\"name\":\"t3_project_list\",\"description\":\"List projects. Pages can shift.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"type\":\"string\"},\"cursor\":{\"type\":\"integer\",\"minimum\":0},\"limit\":{\"type\":\"integer\",\"minimum\":1}}}},{\"name\":\"t3_project_read\",\"description\":\"Read one project: workspace and saved scripts.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"typ"}
+{"replay":"01a285b0-6522-7024-9473-c38a3fad3d40","updates":["user_message_chunk","user_message_chunk","agent_message_chunk","user_message_chunk","agent_message_chunk","user_message_chunk","user_message_chunk","agent_message_chunk"],"hasReply":true,"storedReply":true,"storedSkip":false,"replaySkip":false}
+{"method":"session/close","session":"01a285b0-6522-7024-9473-c38a3fad3d40"}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/new","servers":[]}
+{"method":"initialize","notices":{},"forward":true}
+{"method":"session/new","servers":[{"name":"t3-code","serverId":"t3-code","type":"acp"},{"type":"stdio"}]}
+{"method":"session/prompt","session":"01a285b1-bdac-7127-a875-9e677e0e7c57"}
+{"turn":4,"installed":["t3-code"]}
+{"server":{"name":"T3 Code","version":"0.1.16"},"tools":["orchestrator_capabilities","delegate_task","task_status","tool_search","tool_call"]}
+{"turn":4,"name":"tool_search","error":false,"answer":"{\"tools\":[{\"name\":\"t3_project_list\",\"description\":\"List projects. Pages can shift.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"type\":\"string\"},\"cursor\":{\"type\":\"integer\",\"minimum\":0},\"limit\":{\"type\":\"integer\",\"minimum\":1}}}},{\"name\":\"t3_project_read\",\"description\":\"Read one project: workspace and saved scripts.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"environmentId\":{\"typ"}
+{"replay":"01a285b1-bdac-7127-a875-9e677e0e7c57","updates":["user_message_chunk","user_message_chunk","agent_message_chunk"],"hasReply":true,"storedReply":true,"storedSkip":false,"replaySkip":false}
+{"method":"session/close","session":"01a285b1-bdac-7127-a875-9e677e0e7c57"}
+{"method":"initialize","notices":{}}
+{"method":"initialize","notices":{}}
+{"method":"session/new","servers":[]}
+{"method":"initialize","notices":{}}
+{"method":"session/new","servers":[{"type":"stdio"},{"type":"stdio"}]}
+{"method":"session/prompt","session":"01a285b2-2a4e-7139-b903-29ced8d064df"}
+{"turn":5,"installed":[]}
+{"replay":"01a285b2-2a4e-7139-b903-29ced8d064df","updates":["user_message_chunk","user_message_chunk","agent_message_chunk"],"hasReply":true,"storedReply":true,"storedSkip":false,"replaySkip":false}
+{"method":"session/close","session":"01a285b2-2a4e-7139-b903-29ced8d064df"}

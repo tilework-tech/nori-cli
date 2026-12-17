@@ -1,0 +1,58 @@
+// Append to the setup portion of the stock broker test. The only synthetic
+// endpoints are identity, machine and upstream harness, as in that suite.
+import { createRemoteTransport, serveRemoteTransport } from '@/nori-acp-middleman/transport/index.js';
+import {existsSync,unlinkSync} from 'node:fs';
+const note=(x:object)=>process.stdout.write(JSON.stringify(x)+'\n');
+test('local supplier through the Cloud ACP entry point',async()=>{
+ let active, last, prompts=0;
+ const transport=createRemoteTransport({enabled:async()=>true,authenticate:async({token})=>token==='fixture'?identity:null,agentFor:p=>middleman.agentFor(p)});
+ const receive=transport.websocket.message;
+ transport.websocket.message=(s,d)=>{
+   const f=JSON.parse(String(d)); active=s;
+   if (f.method) note({method:f.method,notices:f.params.clientCapabilities?.session?.notices,forward:f.params._meta?.['nori/forwardClientMcp'],servers:f.params.mcpServers,session:f.params.sessionId});
+   if(f.method==='session/prompt') {
+    last=f.params.sessionId;
+    const w=workers.get(last);
+    if(w) {
+     w.started=deferred<void>(); w.finished=deferred<void>();
+     const num=++prompts;
+     w.started.promise.then(async()=>{
+       try {
+         note({turn:num,installed:w.opened[0].mcpServers.map(x=>x.name)});
+         if(!w.links.size) return;
+         const {connectionId}=await workerRequest(w,'mcp/connect',{serverId:w.opened[0].mcpServers[0].serverId});
+         const call=(method,params)=>workerRequest(w,'mcp/message',{connectionId,method,params});
+         const init=await call('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'synthetic',version:'1'}});
+         await w.connection.client.notify('mcp/message',{connectionId,method:'notifications/initialized'});
+         const list=await call('tools/list',{});
+         note({server:init.serverInfo,tools:list.tools.map(t=>t.name)});
+         const name=list.tools.some(t=>t.name==='t3_project_list')?'t3_project_list':list.tools.find(t=>t.name.includes('search'))?.name;
+         if(name){
+           const result=await call('tools/call',{name,arguments:name==='t3_project_list'?{}:{query:'project'}});
+           note({turn:num,name,error:result.isError??false,answer:result.content[0].text.slice(0,400)});
+         }
+       } catch(e) {note({problem:String(e)})}
+       finally {await Bun.sleep(1100);w.finished.resolve()}
+     })
+    }
+   }
+   return receive(s,d)
+ };
+ const listener=serveRemoteTransport({transport,port:41723});
+ note({listening:listener.port});
+ try {
+  for(let i=0;i<18000&&!existsSync('stop');i++) {
+   if(existsSync('drop')) {unlinkSync('drop');active?.terminate();note({drop:true})}
+   if(last&&existsSync('replay')) {
+    unlinkSync('replay');
+    const client=await connectClient({clientId:'fresh-reader',notices:true,forward:false});
+    await client.connection.agent.request('session/load',{sessionId:last,cwd:'/fixture',mcpServers:[]});
+    const files=await readdir(directory,{recursive:true});
+    const stored=(await Promise.all(files.map(f=>readFile(join(directory,String(f)),'utf8').catch(()=>'')))).join('\n');
+    note({replay:last,updates:client.updates.map(x=>x.sessionUpdate),hasReply:JSON.stringify(client.updates).includes('synthetic reply'),storedReply:stored.includes('synthetic reply'),storedSkip:/tool server[s]? skipped|Nori Cloud can only use/i.test(stored),replaySkip:/tool server[s]? skipped|Nori Cloud can only use/i.test(JSON.stringify(client.updates))});
+    client.connection.close();
+   }
+   await Bun.sleep(100)
+  }
+ } finally {await transport.close();listener.stop(true)}
+},1900000);
