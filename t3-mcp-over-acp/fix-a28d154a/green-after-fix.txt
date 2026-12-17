@@ -1,0 +1,30 @@
+# bun test --max-concurrency 1 (NORI_ORG=local), per file
+test/features/acp-middleman/mcp-over-acp.test.ts: 31 pass, 0 fail
+test/fleet/acp-bridge-mcp-over-acp.test.ts: 4 pass, 0 fail
+
+## Test names
+'tells the broker it can tunnel MCP servers'
+'carries a tunnelled server between the harness and the broker, and keeps other servers as they were'
+'tells the broker it cannot tunnel when the machine disables it'
+'opens a fresh MCP session when the broker no longer knows the link, without repeating the call'
+'initialize advertises ACP-transport MCP servers'
+`session/new refuses ${label} before allocating anything`
+`${method} refuses ${label} without attaching or acquiring`
+'the harness lists and calls a client tool, with each reply matched to its request'
+'a client error reaches the harness with its code and message'
+'a server ID that only another conversation declared never reaches its client'
+'a call in flight when the client leaves fails at once, and a reconnect neither repeats it nor loses the server'
+'session/load from a restarted client rebinds the server to it'
+'closing the conversation disconnects the client MCP connections'
+"another person's declaration of the same server ID never takes the route"
+'a reattach that adds a server to a running harness that starts it succeeds'
+'a reattach that adds a server to a running harness that cannot start it is refused clearly'
+'a new conversation gives the harness its client servers on session/new'
+'reopening a released conversation gives the restored harness its servers on its first session'
+'a conversation started on a worker that cannot tunnel MCP is refused and released'
+"closing one device's session stops its server traffic while another device stays"
+'a rotated server ID with the same name replaces the server without reconfiguring the harness'
+"a harness notification sent first after a reconnect reaches the client, after the client's handshake"
+'a client cannot reach the harness through a link of a session it closed'
+'a Native managed host refuses ACP servers before acquiring anything'
+'declarations, arguments, and results stay out of logs, transcripts, and replay'

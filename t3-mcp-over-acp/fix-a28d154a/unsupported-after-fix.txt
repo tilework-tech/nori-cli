@@ -1,0 +1,9 @@
+{"case":"no-reopen","advertised":true,"installed":[{"name":"synthetic-tools","serverId":"nori-mcp-2e2d858dcc7e3700deb36aae7e26f019","type":"acp"}],"stop":"end_turn"}
+(pass) unsupported setup [65.61ms]
+{"case":"old","advertised":true,"installed":[{"name":"synthetic-tools","serverId":"nori-mcp-376400e171020c7f7b7f7fabd3c209e7","type":"acp"}],"stop":"end_turn"}
+(pass) unsupported setup [64.61ms]
+(fail) unsupported setup [33.40ms]
+native:
+RequestError: This deployment cannot serve client MCP servers. Declare none, or connect to a cloud workspace.
+old worker:
+RequestError: This conversation's workspace cannot serve client MCP servers yet. Start a new conversation once the workspace has been refreshed, or attach without MCP servers.

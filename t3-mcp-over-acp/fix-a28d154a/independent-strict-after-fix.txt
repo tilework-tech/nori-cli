@@ -1,0 +1,14 @@
+{"handroll":false,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized","note-ref"],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close
+{"reattach":["mcp/connect","initialize","notifications/initialized","notifications/roots/list_changed","tools/list"],"firstNotificationDelivered":true}
+(pass) ordinary same-account reattach, notification first, then discovery
+{"afterDeferredClose":[],"disconnect":true}
+(pass) session-scoped close while another authorized attachment remains
+{"afterRotation":["synthetic-tools"]}
+(pass) same server name with a rotated ID
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+(pass) transcript distinction between callback payload and published tool update
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+(pass) two permitted prompt authors declare the T3 built-in server
+ 6 pass
+ 0 fail
