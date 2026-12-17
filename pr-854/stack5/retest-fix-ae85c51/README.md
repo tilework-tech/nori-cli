@@ -1,7 +1,7 @@
 # #854 retest fixes: spans across the held window, hard-break runs
 
-Head `ae85c51` (new commit on the retested `b8a656f`). Actual parent: #853 head `2b4a034`.
-Binaries were built from `9f62d1b`, which differs from `ae85c51` only by rustfmt in a unit test (`git diff 9f62d1b ae85c51`: `settled.rs` test layout).
+PR head `7cddb49`: the fix `ae85c51` on the retested `b8a656f`, plus a test-only commit (see Tests). Actual parent: #853 head `2b4a034`.
+Binaries were built from `9f62d1b`. It has the same product code as `7cddb49` (`git diff 9f62d1b 7cddb49 -- ':!*tests.rs' ':!*settled.rs'` is empty; `settled.rs` differs only in unit-test rustfmt).
 The retested head `b8a656f` was captured too.
 
 All data is synthetic: `kit/md-span-probe.md` and `kit/*-gen.md`, streamed by `mock_acp_agent`. Real `nori` (release, debug assertions) ran in tmux, and Ghostty Web rendered the PNGs.
@@ -60,10 +60,10 @@ For scale, the retest measured `b8a656f` at 3.06 / 8.75 / 15.49 s for the hard-b
 - New, failing first on `b8a656f`:
   - `a_short_span_crossing_the_held_window_streams_like_the_final_render`: widths None/24/40, per line plus 10 chunkings, styled lines compared after every chunk.
   - `a_long_run_of_hard_breaks_reaches_history_while_it_streams`.
-  - The hard-break case of `streaming_cost_stays_linear_when_a_long_paragraph_opens_with_a_marker`: 32.5 s vs 8.2 s before the fix.
+  - The hard-break case of the marker cost test: 32.5 s vs 8.2 s before the fix. On shared CI runners that timing test overlapped the plain-text timing test, and both missed their 3x bound on linear code (locally both are 2.0x). In `7cddb49` it became a deterministic `a_long_paragraph_opening_with_a_marker_rerenders_only_its_last_lines`: each commit re-renders at most 16 lines of a 2,000-line paragraph. It fails with 2,000 lines under the old backslash backoff or the old opener rule.
   - `the_cut_never_splits_a_construct_whose_closer_has_arrived`.
 - Guarding (passes on both): `a_long_run_of_hard_breaks_streams_like_the_final_render`, and escaped `\\` stays text in `render_source`.
-- At stack head `4abf948` (same tree as tested `10c6c5d` plus rustfmt): nori-tui 2068 passed with 3 ignored, and across nori-tui, nori-harness, nori-acp-host and tui-pty-e2e 3168 passed, 0 failed.
+- At stack head `06f591b`: nori-tui 2068 passed with 3 ignored, and across nori-tui, nori-harness, nori-acp-host and tui-pty-e2e 3168 passed, 0 failed. CI passed 5/5 on all five PRs.
 - `exit_reaps_in_flight_preparation` (process reaping at exit) failed 2 of 5 runs during this work (1 of 3 when run alone) and passed in the final full run. It is unrelated to this stack.
 
 ## Still open
