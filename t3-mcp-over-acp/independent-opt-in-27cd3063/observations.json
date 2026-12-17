@@ -1,0 +1,489 @@
+{
+  "comparisons": [
+    {
+      "peer": "parent",
+      "flag": "unset",
+      "clientKey": false,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "refused",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "parent",
+      "flag": "1",
+      "clientKey": false,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "refused",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "parent",
+      "flag": "0",
+      "clientKey": false,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "refused",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "parent",
+      "flag": "0",
+      "clientKey": true,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "refused",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "next",
+      "flag": "unset",
+      "clientKey": false,
+      "acp": false,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 0,
+      "calls": 0,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "next",
+      "flag": "1",
+      "clientKey": false,
+      "acp": false,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 0,
+      "calls": 0,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "next",
+      "flag": "0",
+      "clientKey": false,
+      "acp": false,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 0,
+      "calls": 0,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "next",
+      "flag": "0",
+      "clientKey": true,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "router",
+      "flag": "unset",
+      "clientKey": false,
+      "acp": false,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 0,
+      "calls": 0,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "router",
+      "flag": "1",
+      "clientKey": false,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "router",
+      "change": "1 to 0",
+      "sameConversation": true,
+      "acp": false,
+      "offline": -32000,
+      "callbacks": 0,
+      "endTurn": true
+    },
+    {
+      "peer": "router",
+      "flag": "0",
+      "clientKey": false,
+      "acp": false,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 0,
+      "calls": 0,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "peer": "router",
+      "flag": "0",
+      "clientKey": true,
+      "acp": true,
+      "setup": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/history",
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "mixedSetup": "accepted",
+      "installed": 1,
+      "calls": 1,
+      "endTurn": true,
+      "notice": false,
+      "canaryReturned": false
+    },
+    {
+      "transport": "stdio",
+      "only": true,
+      "methods": [
+        "new",
+        "load",
+        "resume"
+      ],
+      "accepted": 3,
+      "rejected": 0,
+      "replyMeta": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/history"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "installed": 0,
+      "callbacks": 0,
+      "endTurn": true
+    },
+    {
+      "transport": "http",
+      "only": true,
+      "methods": [
+        "new",
+        "load",
+        "resume"
+      ],
+      "accepted": 3,
+      "rejected": 0,
+      "replyMeta": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/history"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "installed": 0,
+      "callbacks": 0,
+      "endTurn": true
+    },
+    {
+      "transport": "sse",
+      "only": true,
+      "methods": [
+        "new",
+        "load",
+        "resume"
+      ],
+      "accepted": 3,
+      "rejected": 0,
+      "replyMeta": [
+        [
+          "nori/thinkingDefaultNotice"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/history"
+        ],
+        [
+          "nori/thinkingDefaultNotice",
+          "nori/turnState"
+        ]
+      ],
+      "installed": 0,
+      "callbacks": 0,
+      "endTurn": true
+    }
+  ],
+  "recovery": [
+    {
+      "kind": "next",
+      "value": "1",
+      "requested": [
+        false,
+        false
+      ],
+      "otherMetaPreserved": true,
+      "conversations": 2,
+      "resumed": 2,
+      "envAndHeaderAtReceiver": 4
+    },
+    {
+      "kind": "next",
+      "value": "0",
+      "requested": [
+        false,
+        false
+      ],
+      "otherMetaPreserved": true,
+      "conversations": 2,
+      "resumed": 2,
+      "envAndHeaderAtReceiver": 4
+    },
+    {
+      "kind": "router",
+      "value": "1",
+      "requested": [
+        true,
+        true
+      ],
+      "otherMetaPreserved": true,
+      "conversations": 2,
+      "resumed": 2,
+      "envAndHeaderAtReceiver": 4
+    },
+    {
+      "kind": "router",
+      "value": "0",
+      "requested": [
+        false,
+        false
+      ],
+      "otherMetaPreserved": true,
+      "conversations": 2,
+      "resumed": 2,
+      "envAndHeaderAtReceiver": 4
+    }
+  ],
+  "releasedWithScriptedPeer": [
+    {
+      "release": "stable",
+      "mode": "cloud",
+      "paths": [
+        "/api/sessions/acp-capabilities"
+      ],
+      "capable": false
+    },
+    {
+      "release": "stable",
+      "mode": "remote",
+      "paths": [
+        "/acp"
+      ],
+      "capable": true,
+      "opens": 1,
+      "pass": "declaration, duplex messages, correlation, close",
+      "recovery": false
+    },
+    {
+      "release": "next",
+      "mode": "cloud",
+      "paths": [
+        "/acp",
+        "/acp"
+      ],
+      "capable": true,
+      "opens": 2,
+      "pass": "declaration, duplex messages, correlation, close",
+      "recovery": true
+    }
+  ],
+  "configurationErrors": [
+    "failed to connect to the cloud backend: NORI_CLOUD_FORWARD_MCP=1 needs NORI_CLOUD_TRANSPORT=acp",
+    "exit=1",
+    "failed to connect to the cloud backend: NORI_CLOUD_FORWARD_MCP must be 1 or 0",
+    "exit=1",
+    "failed to connect to the cloud backend: NORI_CLOUD_TRANSPORT must be acp or legacy",
+    "exit=1"
+  ],
+  "binarySHA256": {
+    "nori-handroll": "f3a331ba329508041f45932822c5db1904c625b361377f5ca94dea35cfe2303c",
+    "next/nori-handroll": "a9f52256bcb18d983a3870a65927c8fa2366263f974418f75425578fbefc938a"
+  }
+}

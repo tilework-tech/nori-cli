@@ -1,0 +1,56 @@
+{
+  "observedUTC": "2026-12-17T16:35:39Z",
+  "sources": [
+    "PR head and base",
+    "commit check runs",
+    "PR statusCheckRollup"
+  ],
+  "legacyStatus": "The separate Sessions combined-status endpoint returned HTTP 403. No legacy status inferred.",
+  "sessions": {
+    "base": "aff3bf96f5d476f10ad3a11e998e8709f34d5a7e",
+    "head": "27cd3063afcd5799587b2234dcdafc7baafd2787",
+    "number": 3720,
+    "state": "open",
+    "baseBranch": "feat/mcp-over-acp",
+    "checks": [],
+    "total_count": 0,
+    "rollup": []
+  },
+  "handroll": {
+    "base": "33aae8492c328aa68e8e6ae9c4c532da39da0f30",
+    "head": "6784e34c8750fea1aec5fd531e20fd0d5acab205",
+    "number": 38,
+    "state": "open",
+    "baseBranch": "feat/mcp-over-acp",
+    "checks": [],
+    "total_count": 0,
+    "rollup": []
+  },
+  "monorepo": {
+    "base": "47b6c90702bbe1c924b1d607d93828b90be2fa63",
+    "head": "c5946af2f9ff9d84cb0a3273e406ffc835c2f142",
+    "number": 322,
+    "state": "open",
+    "baseBranch": "docs/mcp-over-acp-registry",
+    "checks": [
+      {
+        "conclusion": "success",
+        "head_sha": "c5946af2f9ff9d84cb0a3273e406ffc835c2f142",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50098896109/job/154464901983",
+        "name": "check",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1,
+    "rollup": [
+      {
+        "conclusion": "SUCCESS",
+        "context": null,
+        "detailsUrl": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50098896109/job/154464901983",
+        "name": "check",
+        "state": null,
+        "status": "COMPLETED"
+      }
+    ]
+  }
+}
