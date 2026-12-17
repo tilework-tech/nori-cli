@@ -1,0 +1,111 @@
+== current2-final (exit 1) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":"ok","discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+error: expect(received).toEqual(expected)
+(fail) retry only A after partial refusal, restart=false [360.22ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [322.38ms]
+{"probe":"A exits before B","setup":"ok","changes":["mcp/connect","mcp/disconnect","mcp/connect"],"live":1}
+error: expect(received).toBe(expected)
+(fail) A exits before B starts [17.13ms]
+{"probe":"duplex","action":"disconnect","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on disconnect [439.16ms]
+{"probe":"duplex","action":"rotate","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on rotate [437.64ms]
+{"probe":"duplex","action":"close","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on close [442.68ms]
+{"probe":"queued list","action":"disconnect","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","second"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on disconnect [588.15ms]
+{"probe":"queued list","action":"rotate","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","third"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on rotate [592.29ms]
+ 4 pass
+ 4 fail
+ 42 expect() calls
+Ran 8 tests across 1 file. [4.36s]
+
+== current3-final (exit 1) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":"ok","discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+error: expect(received).toEqual(expected)
+(fail) retry only A after partial refusal, restart=false [359.16ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [321.74ms]
+{"probe":"A exits before B","setup":"ok","changes":["mcp/connect","mcp/disconnect","mcp/connect"],"live":1}
+error: expect(received).toBe(expected)
+(fail) A exits before B starts [19.13ms]
+{"probe":"duplex","action":"disconnect","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on disconnect [448.65ms]
+{"probe":"duplex","action":"rotate","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on rotate [444.76ms]
+{"probe":"duplex","action":"close","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on close [456.76ms]
+{"probe":"queued list","action":"disconnect","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","second"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on disconnect [591.67ms]
+{"probe":"queued list","action":"rotate","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","third"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on rotate [596.19ms]
+ 4 pass
+ 4 fail
+ 42 expect() calls
+Ran 8 tests across 1 file. [4.39s]
+
+== default (exit 1) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":"ok","discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+error: expect(received).toEqual(expected)
+(fail) retry only A after partial refusal, restart=false [15061.07ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [15024.01ms]
+ 1 pass
+ 6 filtered out
+ 1 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [31.29s]
+
+== sdk (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/independent.test.ts:
+{"handroll":false,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized","note-ref"],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close [849.86ms]
+{"reattach":["mcp/connect","initialize","notifications/initialized","notifications/roots/list_changed","tools/list"],"firstNotificationDelivered":true}
+(pass) ordinary same-account reattach, notification first, then discovery [22.79ms]
+{"afterDeferredClose":[],"disconnect":true}
+(pass) session-scoped close while another authorized attachment remains [25.54ms]
+{"afterRotation":["synthetic-tools"]}
+(pass) same server name with a rotated ID [17.45ms]
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+(pass) transcript distinction between callback payload and published tool update [20.89ms]
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+(pass) two permitted prompt authors declare the T3 built-in server [23.21ms]
+ 6 pass
+ 0 fail
+ 77 expect() calls
+Ran 6 tests across 1 file. [2.10s]
+
+== bridge (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/fleet/disconnect.test.ts:
+{"pendingAfter500ms":true,"afterReplacement":[-32000],"copies":1}
+(pass) bridge MCP-over-ACP tunnel > holds a call across a socket gap and fails it on broker replacement [769.60ms]
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [780.00ms]
+
+== deadline (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/fleet/disconnect.test.ts:
+{"configuredMs":450,"elapsedSinceObservedMs":452,"errors":[-32000],"copiesBeforeNextCall":1,"followUp":"fresh"}
+(pass) bridge MCP-over-ACP tunnel > holds a call until the configured deadline, ignores a late reply and continues [791.13ms]
+ 1 pass
+ 3 filtered out
+ 0 fail
+ 26 expect() calls
+Ran 1 test across 1 file. [801.00ms]

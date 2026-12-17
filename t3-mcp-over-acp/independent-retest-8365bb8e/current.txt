@@ -1,0 +1,137 @@
+== current-edge (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/independent.test.ts:
+{"reverse":"disconnect","early":"error -32000","final":"error -32000","requests":1,"clientDisconnected":true}
+(pass) additional: held reverse roots/list on disconnect [100.39ms]
+{"reverse":"rotate","early":"error -32000","final":"error -32000","requests":1,"clientDisconnected":true}
+(pass) additional: held reverse roots/list on rotate [68.30ms]
+{"rotationDuringConnect":true,"early":"error -32000","final":"error -32000","events":[["mcp/connect","srv-1"],["mcp/disconnect","retired"],["mcp/connect","new-id"],["initialize","client-conn-2"],["notifications/initialized","client-conn-2"],["tools/list","client-conn-2"]]}
+(pass) additional: rotate while first client connection opens [93.65ms]
+{"afterLastDisconnect":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"retiredLinkCode":-32002,"opened":[["session/new",["synthetic-tools"]]],"links":0}
+(pass) additional: re-declare after only shim exits [328.61ms]
+{"partial":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"discovery":{"accepted":false,"code":-32002,"message":"Unknown MCP connection"},"traffic":[]}
+(pass) additional: refused partial installation stops discovery [319.62ms]
+{"mode":"old","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."}]}
+(pass) additional: queued old tells sender [947.98ms]
+{"mode":"silent","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."}]}
+(pass) additional: queued silent tells sender [924.08ms]
+{"releaseBeforeDial":true,"opened":[["session/resume",[]]],"discovery":[],"closedClientSaw":[]}
+(pass) additional: release attachment before allocation [20.90ms]
+ 8 pass
+ 14 filtered out
+ 0 fail
+ 38 expect() calls
+Ran 8 tests across 1 file. [4.29s]
+
+== current-adoption (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"changed","busy":"error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.","idle":"error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them.","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [151.80ms]
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [1476.00ms]
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"one","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [159.65ms]
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.51s]
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"same","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [157.05ms]
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.52s]
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"reversed","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [162.60ms]
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.58s]
+
+== current-fresh (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/adopt.test.ts:
+{"previous":"alpha","requested":"beta","busy":"error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.","idle":"error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them.","released":true,"fresh":"accepted","loaded":["beta"],"freshConnects":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [154.57ms]
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 17 expect() calls
+Ran 1 test across 1 file. [1484.00ms]
+
+== current-cases (exit 0) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/independent.test.ts:
+{"mode":"old","result":{"accepted":false,"code":-32603,"message":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."},"opened":[["session/new",[]]],"links":0,"releases":1}
+(pass) capability old [54.89ms]
+{"mode":"silent","result":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",["synthetic-tools"]]],"links":0,"releases":1}
+(pass) capability silent [319.44ms]
+{"mode":"fixed","first":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"opened":[["session/new",[]]],"links":0,"acquisitions":1}
+(pass) capability fixed [20.33ms]
+{"mode":"ignored addition","first":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",[]],["session/resume",["synthetic-tools"]],["session/resume",["synthetic-tools"]]],"links":0,"acquisitions":1}
+(pass) capability ignored addition [620.82ms]
+{"action":"transport","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":false}
+(pass) held tool request on transport [95.32ms]
+{"action":"disconnect","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on disconnect [68.42ms]
+{"action":"rotate","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on rotate [70.42ms]
+{"action":"close","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on close [70.48ms]
+{"queue":"supported","delivered":true,"opened":[["session/new",["synthetic-tools"]]],"response":{"accepted":true},"traffic":["mcp/connect","tools/list"]}
+(pass) pre-worker supported [74.14ms]
+{"queue":"old","delivered":false,"opened":[["session/new",[]]],"response":{"accepted":true},"traffic":[]}
+(pass) pre-worker old [692.34ms]
+{"queue":"close-before-dial","opened":[["session/resume",[]]],"closedClientSaw":[]}
+(pass) pre-worker close-before-dial [31.66ms]
+{"restore":[["session/resume",["changed"]]],"ids":["next"],"acquisitions":2}
+(pass) fresh worker after release receives changed declarations [34.18ms]
+{"refused":9,"checked":["errors","console","transcript","replay"],"sentinels":["stdio env","http/sse header"],"leaks":0}
+(pass) both transport secrets stay out of logs, stored events and replay [27.44ms]
+{"ids":["srv-1","rotated"],"down":["worker-note","worker-request"],"up":[["notifications/tools/list_changed","client-note"],["roots/list","client-request"]]}
+(pass) supplied attribution and rotated ID across both directions [18.74ms]
+ 14 pass
+ 0 fail
+ 84 expect() calls
+Ran 14 tests across 1 file. [3.52s]
+
+== current-final (exit 1) ==
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":"ok","discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+error: expect(received).toEqual(expected)
+(fail) retry only A after partial refusal, restart=false [362.21ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [319.68ms]
+{"probe":"A exits before B","setup":"ok","changes":["mcp/connect","mcp/disconnect","mcp/connect"],"live":1}
+error: expect(received).toBe(expected)
+(fail) A exits before B starts [16.79ms]
+{"probe":"duplex","action":"disconnect","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on disconnect [440.03ms]
+{"probe":"duplex","action":"rotate","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on rotate [439.76ms]
+{"probe":"duplex","action":"close","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on close [445.61ms]
+{"probe":"queued list","action":"disconnect","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","second"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on disconnect [588.37ms]
+{"probe":"queued list","action":"rotate","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","third"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+error: expect(received).toEqual(expected)
+(fail) two outstanding lists on rotate [594.70ms]
+ 4 pass
+ 4 fail
+ 42 expect() calls
+Ran 8 tests across 1 file. [4.37s]
