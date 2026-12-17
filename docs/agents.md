@@ -271,8 +271,9 @@ Nori picks the model for a session in this order:
   <reason>` and the option keeps its current value. The reason is the
   agent's error message, plus a string it put in the error's `data` (as the
   whole value or under `details`, `detail`, `message`, `reason` or `error`).
-  A generic message such as "Internal error" is left out. With no reason at
-  all, it reads "the agent gave no reason (error <code>)". Nothing is retried.
+  A generic message such as "Internal error" is left out, and the reason is
+  shown on one line, cut at 300 characters. With no reason at all, it reads
+  "the agent gave no reason (error <code>)". Nothing is retried.
 
 ## Related
 

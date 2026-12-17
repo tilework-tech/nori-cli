@@ -2393,7 +2393,10 @@ async fn child_loss_correlates_request_failure_with_the_active_wire_prompt() {
 
 /// Start a mock session, ask it to switch model, and return the refusal as
 /// the caller sees it.
-#[expect(clippy::expect_used, reason = "focused failures for a session that does not start or refuse")]
+#[expect(
+    clippy::expect_used,
+    reason = "focused failures for a session that does not start or refuse"
+)]
 async fn refused_model_change(refusal_json: &str) -> String {
     unsafe { std::env::set_var("MOCK_AGENT_CONFIG_REFUSAL_JSON", refusal_json) };
     let _guard = EnvGuard("MOCK_AGENT_CONFIG_REFUSAL_JSON");
