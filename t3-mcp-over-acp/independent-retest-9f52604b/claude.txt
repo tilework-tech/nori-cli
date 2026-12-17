@@ -1,0 +1,12 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"selected":"claude","managed":false,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=false late=false [1586.27ms]
+{"selected":"claude","managed":true,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=true late=false [1004.43ms]
+
+ 2 pass
+ 0 fail
+ 14 expect() calls
+Ran 2 tests across 1 file. [3.73s]

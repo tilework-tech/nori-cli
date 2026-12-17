@@ -1,0 +1,13 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":-32603,"discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+(pass) retry only A after partial refusal, restart=false [30064.04ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [15022.01ms]
+
+ 2 pass
+ 6 filtered out
+ 0 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [46.28s]

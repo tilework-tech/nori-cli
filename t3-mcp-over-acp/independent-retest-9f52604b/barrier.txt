@@ -1,0 +1,222 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/check.test.ts:
+{"probe":"both connected before setup reply","exitAfterBoth":false,"changes":["mcp/connect","mcp/connect"],"setup":"ok","discovery":["ok","ok"]}
+(pass) both servers must remain connected through setup, exit=false [60.86ms]
+{"probe":"both connected before setup reply","exitAfterBoth":true,"changes":["mcp/connect","mcp/connect","mcp/disconnect"],"setup":-32603,"discovery":[-32002]}
+(pass) both servers must remain connected through setup, exit=true [17.71ms]
+{"probe":"attachment","queued":"tools/list","action":"same-ID","ids":[2,3],"early":[[],[]],"afterLate":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[["mcp/connect","second"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["tools/list","client-conn-1"]],"beforeFresh":[0,1],"fresh":"ok","afterFresh":[0,2],"final":[[-32000],["ok"]]}
+725 | 					final,
+726 | 				});
+727 | 				expect(fresh).toBe("ok");
+728 | 				expect(afterFresh).toEqual([0, beforeFresh[1] + 1]);
+729 | 				expect(oldTraffic).toContainEqual(["mcp/disconnect", "retired"]);
+730 | 				expect({ early, afterLate, final, beforeFresh }).toEqual({
+                                                           ^
+error: expect(received).toEqual(expected)
+
+  {
+    "afterLate": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "beforeFresh": [
+      0,
+-     0,
++     1,
+    ],
+    "early": [
+-     [
+-       -32000,
+-     ],
+-     [
+-       -32000,
+-     ],
++     [],
++     [],
+    ],
+    "final": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+  }
+
+- Expected  - 9
++ Received  + 5
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:730:54)
+(fail) queued tools/list on change of declaring attachment: same-ID [589.95ms]
+{"probe":"attachment","queued":"tools/list","action":"same-ID then close A","ids":[2,3],"early":[[-32000],["ok"]],"afterLate":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[["mcp/connect","second"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["tools/list","client-conn-1"]],"beforeFresh":[0,1],"fresh":"ok","afterFresh":[0,2],"final":[[-32000],["ok"]]}
+725 | 					final,
+726 | 				});
+727 | 				expect(fresh).toBe("ok");
+728 | 				expect(afterFresh).toEqual([0, beforeFresh[1] + 1]);
+729 | 				expect(oldTraffic).toContainEqual(["mcp/disconnect", "retired"]);
+730 | 				expect({ early, afterLate, final, beforeFresh }).toEqual({
+                                                           ^
+error: expect(received).toEqual(expected)
+
+  {
+    "afterLate": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "beforeFresh": [
+      0,
+-     0,
++     1,
+    ],
+    "early": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "final": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+  }
+
+- Expected  - 4
++ Received  + 4
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:730:54)
+(fail) queued tools/list on change of declaring attachment: same-ID then close A [592.94ms]
+{"probe":"attachment","queued":"tools/list","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[],"beforeFresh":[0,0],"fresh":"ok","afterFresh":[0,1],"final":[[-32000],[-32000]]}
+(pass) queued tools/list on change of declaring attachment: close A then same-ID [589.77ms]
+{"probe":"attachment","queued":"tools/list","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[],"beforeFresh":[0,0],"fresh":"ok","afterFresh":[0,1],"final":[[-32000],[-32000]]}
+(pass) queued tools/list on change of declaring attachment: different-ID [594.05ms]
+{"probe":"attachment","queued":"tools/call","action":"same-ID","ids":[2,3],"early":[[],[]],"afterLate":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[["mcp/connect","second"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["tools/call","client-conn-1"]],"beforeFresh":[0,1],"fresh":"ok","afterFresh":[0,2],"final":[[-32000],["ok"]]}
+725 | 					final,
+726 | 				});
+727 | 				expect(fresh).toBe("ok");
+728 | 				expect(afterFresh).toEqual([0, beforeFresh[1] + 1]);
+729 | 				expect(oldTraffic).toContainEqual(["mcp/disconnect", "retired"]);
+730 | 				expect({ early, afterLate, final, beforeFresh }).toEqual({
+                                                           ^
+error: expect(received).toEqual(expected)
+
+  {
+    "afterLate": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "beforeFresh": [
+      0,
+-     0,
++     1,
+    ],
+    "early": [
+-     [
+-       -32000,
+-     ],
+-     [
+-       -32000,
+-     ],
++     [],
++     [],
+    ],
+    "final": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+  }
+
+- Expected  - 9
++ Received  + 5
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:730:54)
+(fail) queued tools/call on change of declaring attachment: same-ID [596.96ms]
+{"probe":"attachment","queued":"tools/call","action":"same-ID then close A","ids":[2,3],"early":[[-32000],["ok"]],"afterLate":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[["mcp/connect","second"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["tools/call","client-conn-1"]],"beforeFresh":[0,1],"fresh":"ok","afterFresh":[0,2],"final":[[-32000],["ok"]]}
+725 | 					final,
+726 | 				});
+727 | 				expect(fresh).toBe("ok");
+728 | 				expect(afterFresh).toEqual([0, beforeFresh[1] + 1]);
+729 | 				expect(oldTraffic).toContainEqual(["mcp/disconnect", "retired"]);
+730 | 				expect({ early, afterLate, final, beforeFresh }).toEqual({
+                                                           ^
+error: expect(received).toEqual(expected)
+
+  {
+    "afterLate": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "beforeFresh": [
+      0,
+-     0,
++     1,
+    ],
+    "early": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+    "final": [
+      [
+        -32000,
+      ],
+      [
+-       -32000,
++       "ok",
+      ],
+    ],
+  }
+
+- Expected  - 4
++ Received  + 4
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:730:54)
+(fail) queued tools/call on change of declaring attachment: same-ID then close A [591.16ms]
+{"probe":"attachment","queued":"tools/call","action":"close A then same-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[],"beforeFresh":[0,0],"fresh":"ok","afterFresh":[0,1],"final":[[-32000],[-32000]]}
+(pass) queued tools/call on change of declaring attachment: close A then same-ID [593.48ms]
+{"probe":"attachment","queued":"tools/call","action":"different-ID","ids":[2,3],"early":[[-32000],[-32000]],"afterLate":[[-32000],[-32000]],"outcomes":[-32000,-32000],"oldTraffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]],"replacementTraffic":[],"beforeFresh":[0,0],"fresh":"ok","afterFresh":[0,1],"final":[[-32000],[-32000]]}
+(pass) queued tools/call on change of declaring attachment: different-ID [592.06ms]
+
+ 6 pass
+ 4 fail
+ 110 expect() calls
+Ran 10 tests across 1 file. [5.95s]

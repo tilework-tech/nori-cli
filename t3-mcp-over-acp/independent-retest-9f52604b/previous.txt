@@ -1,0 +1,102 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":"ok","discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+610 | 			clientTraffic: a.traffic.map((t) => t.params.method ?? t.method),
+611 | 		});
+612 | 		expect(
+613 | 			messages("fromWorker").filter((m) => m.method === "mcp/connect"),
+614 | 		).toHaveLength(restart ? 2 : 1);
+615 | 		expect([retry, discovery]).toEqual(
+                                   ^
+error: expect(received).toEqual(expected)
+
+  [
+-   -32603,
++   "ok",
+    -32002,
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:615:30)
+(fail) retry only A after partial refusal, restart=false [360.65ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [319.01ms]
+{"probe":"A exits before B","setup":"ok","changes":["mcp/connect","mcp/disconnect","mcp/connect"],"live":1}
+623 | 	const changes = messages("fromWorker")
+624 | 		.filter((m) => ["mcp/connect", "mcp/disconnect"].includes(m.method))
+625 | 		.map((m) => m.method);
+626 | 	show({ probe: "A exits before B", setup, changes, live: w.links.size });
+627 | 	expect(changes).toEqual(["mcp/connect", "mcp/disconnect", "mcp/connect"]);
+628 | 	expect(setup).toBe(-32603);
+                     ^
+error: expect(received).toBe(expected)
+
+Expected: -32603
+Received: "ok"
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:628:16)
+(fail) A exits before B starts [16.21ms]
+{"probe":"duplex","action":"disconnect","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on disconnect [439.56ms]
+{"probe":"duplex","action":"rotate","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on rotate [439.35ms]
+{"probe":"duplex","action":"close","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on close [446.84ms]
+{"probe":"queued list","action":"disconnect","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","second"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+753 | 		const traffic = a.traffic.map((t) => [
+754 | 			t.params.method ?? t.method,
+755 | 			t.params.serverId ?? t.params.connectionId,
+756 | 		]);
+757 | 		show({ probe: "queued list", action, early, final, outcomes, traffic });
+758 | 		expect(early).toEqual([[-32000], [-32000]]);
+                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+      -32000,
+    ],
+    [
+-     -32000,
++     "ok",
+    ],
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:758:17)
+(fail) two outstanding lists on disconnect [590.96ms]
+{"probe":"queued list","action":"rotate","early":[[-32000],["ok"]],"final":[[-32000],["ok"]],"outcomes":[-32000,"ok"],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/connect","third"],["initialize","client-conn-3"],["notifications/initialized","client-conn-3"],["tools/list","client-conn-3"],["mcp/disconnect","retired"]]}
+753 | 		const traffic = a.traffic.map((t) => [
+754 | 			t.params.method ?? t.method,
+755 | 			t.params.serverId ?? t.params.connectionId,
+756 | 		]);
+757 | 		show({ probe: "queued list", action, early, final, outcomes, traffic });
+758 | 		expect(early).toEqual([[-32000], [-32000]]);
+                      ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+      -32000,
+    ],
+    [
+-     -32000,
++     "ok",
+    ],
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:758:17)
+(fail) two outstanding lists on rotate [595.94ms]
+
+ 4 pass
+ 4 fail
+ 42 expect() calls
+Ran 8 tests across 1 file. [6.49s]
