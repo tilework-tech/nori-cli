@@ -1,0 +1,619 @@
+{
+  "previous": {
+    "routerSHA256": "3fa02bcd69cf26c4cf55f2e805780273b2a143b6b2a0a07dd216ff94eb59cc17",
+    "loopback": [
+      {
+        "kind": "previous",
+        "value": "1",
+        "requested": [
+          true,
+          true
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 6
+      },
+      {
+        "kind": "previous",
+        "value": "0",
+        "requested": [
+          false,
+          false
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 6
+      },
+      {
+        "kind": "previous",
+        "value": "unset",
+        "requested": [
+          false,
+          false
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 6
+      }
+    ],
+    "broker": [
+      {
+        "peer": "previous",
+        "enabled": false,
+        "emptyAccepted": true,
+        "methods": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "rows": [
+          {
+            "list": [
+              "stdio"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "http"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "other"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "stdio",
+              "http",
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "callbacks": 0
+      },
+      {
+        "peer": "previous",
+        "flag": "unset",
+        "clientKey": false,
+        "acp": false,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 0,
+        "shared": false,
+        "calls": 0,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "previous",
+        "enabled": true,
+        "emptyAccepted": true,
+        "methods": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "rows": [
+          {
+            "list": [
+              "stdio"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "http"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "other"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "stdio",
+              "http",
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "callbacks": 0
+      },
+      {
+        "peer": "previous",
+        "flag": "1",
+        "clientKey": false,
+        "acp": true,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 1,
+        "shared": true,
+        "participantCallbacks": 0,
+        "calls": 1,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "previous",
+        "flag": "0",
+        "clientKey": false,
+        "acp": false,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 0,
+        "shared": false,
+        "calls": 0,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "previous",
+        "flag": "0",
+        "clientKey": true,
+        "acp": true,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 1,
+        "shared": false,
+        "calls": 1,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      }
+    ]
+  },
+  "current": {
+    "routerSHA256": "87ed957017c9d7f38fc4dbe25b67243df94381c202959c7a3b6c2f21df8a5c11",
+    "loopback": [
+      {
+        "kind": "router",
+        "value": "1",
+        "requested": [
+          true,
+          true
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 0
+      },
+      {
+        "kind": "router",
+        "value": "0",
+        "requested": [
+          false,
+          false
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 0
+      },
+      {
+        "kind": "router",
+        "value": "unset",
+        "requested": [
+          false,
+          false
+        ],
+        "otherMetaPreserved": true,
+        "initial": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "recovered": 3,
+        "exactMatches": 6,
+        "framesWithMarkers": 0
+      }
+    ],
+    "broker": [
+      {
+        "peer": "router",
+        "enabled": false,
+        "emptyAccepted": true,
+        "methods": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "rows": [
+          {
+            "list": [
+              "stdio"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "http"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "other"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "list": [
+              "stdio",
+              "http",
+              "sse"
+            ],
+            "outcomes": [
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "callbacks": 0
+      },
+      {
+        "peer": "router",
+        "flag": "unset",
+        "clientKey": false,
+        "acp": false,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 0,
+        "shared": false,
+        "calls": 0,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "router",
+        "enabled": true,
+        "emptyAccepted": true,
+        "methods": [
+          "new",
+          "load",
+          "resume"
+        ],
+        "rows": [
+          {
+            "list": [
+              "stdio"
+            ],
+            "outcomes": [
+              -32602,
+              -32602,
+              -32602
+            ]
+          },
+          {
+            "list": [
+              "http"
+            ],
+            "outcomes": [
+              -32602,
+              -32602,
+              -32602
+            ]
+          },
+          {
+            "list": [
+              "sse"
+            ],
+            "outcomes": [
+              -32602,
+              -32602,
+              -32602
+            ]
+          },
+          {
+            "list": [
+              "other"
+            ],
+            "outcomes": [
+              -32602,
+              -32602,
+              -32602
+            ]
+          },
+          {
+            "list": [
+              "stdio",
+              "http",
+              "sse"
+            ],
+            "outcomes": [
+              -32602,
+              -32602,
+              -32602
+            ]
+          }
+        ],
+        "callbacks": 0
+      },
+      {
+        "peer": "router",
+        "flag": "1",
+        "clientKey": false,
+        "acp": true,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 1,
+        "shared": true,
+        "participantCallbacks": 0,
+        "calls": 1,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "router",
+        "change": "1 to 0",
+        "sameConversation": true,
+        "acp": false,
+        "offline": -32000,
+        "callbacks": 0,
+        "endTurn": true
+      },
+      {
+        "peer": "router",
+        "flag": "0",
+        "clientKey": false,
+        "acp": false,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 0,
+        "shared": false,
+        "calls": 0,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "peer": "router",
+        "flag": "0",
+        "clientKey": true,
+        "acp": true,
+        "setup": [
+          [
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/history",
+            "nori/thinkingDefaultNotice"
+          ],
+          [
+            "nori/thinkingDefaultNotice",
+            "nori/turnState"
+          ]
+        ],
+        "setupAccepted": true,
+        "automaticResume": true,
+        "installed": 1,
+        "shared": false,
+        "calls": 1,
+        "endTurn": true,
+        "notice": false,
+        "canaryReturned": false
+      },
+      {
+        "direct": true,
+        "forward": false,
+        "fullEntriesAtBroker": true,
+        "outcome": "ok",
+        "markersInRepliesOrCapturedLogs": false
+      },
+      {
+        "direct": true,
+        "forward": true,
+        "fullEntriesAtBroker": true,
+        "outcome": -32602,
+        "markersInRepliesOrCapturedLogs": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,187 @@
+=== rust ===
+running 17 tests
+test backend::cloud::tests::cloud_advertises_both_close_and_delete ... ok
+test backend::cloud::tests::every_row_carries_cloud_origin_meta ... ok
+test backend::cloud::tests::meta_includes_session_and_agent_type_when_known ... ok
+test backend::cloud::tests::rows_report_the_client_workspace_path_not_a_sentinel ... ok
+test backend::cloud::tests::updated_at_absent_when_no_timestamps ... ok
+test backend::cloud::tests::updated_at_falls_back_to_started_at_without_last_active_at ... ok
+test backend::cloud::tests::updated_at_prefers_last_active_at_over_started_at ... ok
+test backend::local::tests::a_peer_request_with_the_new_id_does_not_consume_the_new_response ... ok
+test bind::tests::backend_initialize_waits_for_a_response_when_peer_request_reuses_id ... ok
+test cloud_transport_tests::forwarding_client_mcp_is_off_unless_asked_for ... ok
+test cloud_transport_tests::forwarding_client_mcp_is_on_with_the_acp_transport_and_1 ... ok
+test cloud_transport_tests::forwarding_client_mcp_without_the_acp_transport_is_refused ... ok
+test cloud_transport_tests::unknown_values_are_refused ... ok
+test hosts::tests::an_old_connections_queued_close_does_not_match_its_replacement ... ok
+test sessions::tests::colliding_backing_ids_on_different_hosts_keep_distinct_routes ... ok
+test sessions::tests::remove_host_unbinds_only_that_host ... ok
+test wire::tests::id_keys_distinguish_numbers_from_strings ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 21 tests
+test cloud_acp_answers_an_initialize_that_cannot_carry_the_forwarding_opt_in ... ok
+test cloud_acp_asks_to_forward_client_mcp_on_initialize_and_reconnect_when_opted_in ... ok
+test cloud_acp_bootstraps_local_authentication_and_forwards_onboarding_purpose ... ok
+test cloud_acp_carries_mcp_over_acp_unchanged ... ok
+test cloud_acp_offers_acp_mcp_before_sign_in_only_when_forwarding_is_opted_in ... ok
+test cloud_acp_reconnects_with_rotated_bearer_and_resumes_only_attached_transcripts ... ok
+test cloud_acp_reports_connection_limit_without_looping_on_429 ... ok
+test cloud_acp_reports_session_limit_and_review_hold_on_the_open_socket ... ok
+test cloud_acp_requires_https_for_non_loopback_brokers_before_requesting_credentials ... ok
+test cloud_acp_restores_other_sessions_after_one_resume_is_refused ... ok
+test cloud_acp_sends_only_the_safe_fields_of_mcp_declarations ... ok
+test cloud_acp_stops_after_nine_unsuccessful_replacement_dials ... ok
+test cloud_acp_switches_the_authenticated_connection_before_acknowledging_login ... ok
+test streamable_http_deletes_the_connection_when_stdio_output_fails ... ok
+test streamable_http_does_not_follow_endpoint_redirects ... ok
+test streamable_http_rejects_initialize_without_a_connection_id ... ok
+test streamable_http_supports_http2_sse_cookies_and_session_routing ... ok
+test websocket_flushes_queued_messages_before_the_connector_runtime_stops ... ok
+test websocket_is_a_transparent_text_frame_bridge_and_ignores_binary ... ok
+test websocket_rejects_an_upgrade_without_a_connection_id ... ok
+test websocket_treats_a_remote_normal_close_as_clean ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+=== suites ===
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/mcp-over-acp-hub.test.ts:
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (at once)
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (after a microtask)
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment never reaches the next (with the client side open)
+(pass) work accepted before another attachment takes the server > a call accepted for one attachment stays with it when it declares the server again
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; the first stays)
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes the same ID; then the first leaves)
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (the first leaves; then another attachment takes the same ID)
+(pass) a client connection interrupted while its handshake replays > is closed exactly once (another attachment takes another ID)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (0 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (1 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (2 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (3 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (4 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (5 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (6 microtasks after the open)
+(pass) harness notifications across a handoff > a notification accepted for one attachment never reaches the attachment that takes the server (8 microtasks after the open)
+(pass) harness notifications across a handoff > a notification for an attachment that keeps the server is delivered once
+test/features/acp-middleman/mcp-over-acp.test.ts:
+(pass) MCP-over-ACP capability > initialize advertises ACP-transport MCP servers to a client that opts in to forwarding
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in is not offered ACP-transport MCP
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares its stdio fallback gets a working conversation with no client tool traffic
+(pass) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares ACP servers anyway gets a working conversation with no client tool traffic
+(pass) forwarding client MCP servers is off unless the client opts in > session/load from a client that does not opt in ignores its declarations
+(pass) forwarding client MCP servers is off unless the client opts in > session/resume from a client that does not opt in ignores its declarations
+(pass) forwarding client MCP servers is off unless the client opts in > once the supplier opts in, another participant's prompt can use the offered tool
+(pass) forwarding client MCP servers is off unless the client opts in > opting in through clientCapabilities._meta works like initialize _meta
+(pass) forwarding client MCP servers is off unless the client opts in > a supplier whose socket drops and who reattaches without opting in gets no client tool traffic, and the chat still works
+(pass) forwarding client MCP servers is off unless the client opts in > a supplier who reconnects without opting in gets no client tool traffic
+(pass) MCP server validation > session/new from an opted-in client drops stdio without a type unread and forwards only its ACP servers
+(pass) MCP server validation > session/new from an opted-in client drops stdio with a type unread and forwards only its ACP servers
+(pass) MCP server validation > session/new from an opted-in client drops http unread and forwards only its ACP servers
+(pass) MCP server validation > session/new from an opted-in client drops sse unread and forwards only its ACP servers
+(pass) MCP server validation > session/new from an opted-in client drops an unknown type unread and forwards only its ACP servers
+(pass) MCP server validation > session/new from an opted-in client drops acp mixed with http unread and forwards only its ACP servers
+(pass) MCP server validation > an opted-in session/new declaring only stdio without a type is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only stdio without a type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only stdio without a type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only stdio with a type is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only stdio with a type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only stdio with a type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only http is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only http is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only http is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only sse is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only sse is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only sse is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only an unknown type is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only an unknown type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only an unknown type is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only stdio, http, and sse together is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only stdio, http, and sse together is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only stdio, http, and sse together is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/new declaring only transports reduced by Handroll is refused clearly before allocating anything
+(pass) MCP server validation > an opted-in session/load declaring only transports reduced by Handroll is refused clearly without attaching
+(pass) MCP server validation > an opted-in session/resume declaring only transports reduced by Handroll is refused clearly without attaching
+(pass) MCP server validation > session/new refuses acp without a serverId before allocating anything
+(pass) MCP server validation > session/load refuses acp without a serverId without attaching or acquiring
+(pass) MCP server validation > session/resume refuses acp without a serverId without attaching or acquiring
+(pass) MCP server validation > session/new refuses two acp servers with one serverId before allocating anything
+(pass) MCP server validation > session/load refuses two acp servers with one serverId without attaching or acquiring
+(pass) MCP server validation > session/resume refuses two acp servers with one serverId without attaching or acquiring
+(pass) MCP traffic through the broker > the harness lists and calls a client tool, with each reply matched to its request
+(pass) MCP traffic through the broker > a client error reaches the harness with its code and message
+(pass) MCP traffic through the broker > a server ID that only another conversation declared never reaches its client
+(pass) MCP calls across detach and reconnect > a call in flight when the client leaves fails at once, and a reconnect neither repeats it nor loses the server
+(pass) MCP calls across detach and reconnect > session/load from a restarted client rebinds the server to it
+(pass) MCP calls across detach and reconnect > closing the conversation disconnects the client MCP connections
+(pass) who holds a server > another person's declaration of the same server ID never takes the route
+(pass) who holds a server > a reattach that adds a server to a running harness that starts it succeeds
+(pass) who holds a server > a reattach that adds a server to a running harness that cannot start it is refused clearly
+(pass) servers on the first session the harness opens > a new conversation gives the harness its client servers on session/new
+(pass) servers on the first session the harness opens > reopening a released conversation gives the restored harness its servers on its first session
+(pass) servers on the first session the harness opens > a conversation started on a worker that cannot tunnel MCP is refused and released
+(pass) attachments that leave and servers that change > closing one device's session stops its server traffic while another device stays
+(pass) attachments that leave and servers that change > a rotated server ID with the same name replaces the server without reconfiguring the harness
+(pass) attachments that leave and servers that change > a harness notification sent first after a reconnect reaches the client, after the client's handshake
+(pass) attachments that leave and servers that change > a client cannot reach the harness through a link of a session it closed
+(pass) where MCP-over-ACP cannot run > a Native managed host does not grant forwarding, and ignores the servers a client declares
+(pass) installation that cannot be verified > a harness that never starts the servers it was given is refused at creation, and the conversation released
+(pass) installation that cannot be verified > retrying the same addition a running harness ignored is refused again, not accepted without the server
+(pass) calls held across a link that ends > a call held on a link ends at once on worker disconnect, and its late answer is dropped
+(pass) calls held across a link that ends > a call held on a link ends at once on server ID rotation, and its late answer is dropped
+(pass) queued prompts and conversations without a machine > a queued prompt is not run on a worker that cannot serve its MCP servers
+(pass) queued prompts and conversations without a machine > closing a conversation before any machine ran it stops its servers reaching the closed client
+(pass) a harness that outlived its broker > an adopted harness serving other servers than the client declares is known to need them
+(pass) a harness that outlived its broker > an adopted harness reporting the declared servers in another order is left alone
+(pass) a harness that outlived its broker > an adopted harness already serving the declared servers is left alone
+(pass) attribution in both directions > a client's toolCallId on a request to the harness's side is passed on
+(pass) lifecycle edges after a retest > a declaration refused because one server did not start leaves no route to the refused client
+(pass) lifecycle edges after a retest > a server ID rotated while its first connection opens is never used
+(pass) lifecycle edges after a retest > a server whose last connection the harness closed no longer counts as installed
+(pass) lifecycle edges after a retest > a client request to the harness's side ends at once on worker disconnect, and its late answer is dropped
+(pass) lifecycle edges after a retest > a client request to the harness's side ends at once on server ID rotation, and its late answer is dropped
+(pass) installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness ignores the retry)
+(pass) installation and teardown, second retest > retrying one server after a partial refusal needs a fresh connection (harness starts it again)
+(pass) installation and teardown, second retest > setup is refused when one server exits before the others have started
+(pass) installation and teardown, second retest > requests queued on a link fail with it on worker disconnect and never reach a replacement connection
+(pass) installation and teardown, second retest > requests queued on a link fail with it on server ID rotation and never reach a replacement connection
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (old closes, then new attachment declares)
+(pass) handing a server to another attachment of the same person > queued tools/list from the old attachment fails once and never reaches the new one (new attachment declares another server ID)
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, old stays open)
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares, then old closes)
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (old closes, then new attachment declares)
+(pass) handing a server to another attachment of the same person > queued tools/call from the old attachment fails once and never reaches the new one (new attachment declares another server ID)
+(pass) MCP payload privacy > declarations, arguments, and results stay out of logs, transcripts, and replay
+test/fleet/acp-bridge-mcp-over-acp.test.ts:
+(pass) bridge MCP-over-ACP tunnel > tells the broker it can tunnel MCP servers
+(pass) bridge MCP-over-ACP tunnel > carries a tunnelled server between the harness and the broker, and keeps other servers as they were
+(pass) bridge MCP-over-ACP tunnel > tells the broker it cannot tunnel when the machine disables it
+(pass) bridge MCP-over-ACP tunnel > opens a fresh MCP session when the broker no longer knows the link, without repeating the call
+(pass) bridge MCP-over-ACP tunnel > tells a reconnecting broker which tunnelled servers its harness is running
+ 111 pass
+ 0 fail
+ 530 expect() calls
+Ran 111 tests across 3 files. [11.15s]
+=== baseline ===
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/supplier.test.ts:
+(pass) supplier choice via previous / env undefined / client false
+(pass) supplier choice via previous / env 1 / client false
+(pass) supplier choice via previous / env 0 / client false
+(pass) supplier choice via previous / env 0 / client true
+ 4 pass
+ 0 fail
+ 276 expect() calls
+Ran 4 tests across 1 file. [5.92s]
+=== extended ===
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/supplier.test.ts:
+(pass) supplier choice via router / env undefined / client false
+(pass) supplier choice via router / env 1 / client false
+(pass) supplier choice via router / env 0 / client false
+(pass) supplier choice via router / env 0 / client true
+(pass) direct WebSocket client / opted in false
+(pass) direct WebSocket client / opted in true
+ 6 pass
+ 0 fail
+ 363 expect() calls
+Ran 6 tests across 1 file. [6.31s]

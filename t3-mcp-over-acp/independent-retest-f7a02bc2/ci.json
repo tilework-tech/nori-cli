@@ -1,0 +1,52 @@
+{
+  "observedUTC": "2026-12-17T16:57:04Z",
+  "sources": [
+    "PR head and base",
+    "commit check runs",
+    "PR statusCheckRollup"
+  ],
+  "handroll": {
+    "base": "6784e34c8750fea1aec5fd531e20fd0d5acab205",
+    "head": "f7a02bc2bbb70a7778065de382b7d1aff964309c",
+    "number": 39,
+    "state": "open",
+    "checks": [],
+    "total_count": 0,
+    "rollup": []
+  },
+  "sessions": {
+    "base": "27cd3063afcd5799587b2234dcdafc7baafd2787",
+    "head": "a18819fbcd58b9dbcf11608ff1cb798a25e0e98f",
+    "number": 3721,
+    "state": "open",
+    "checks": [],
+    "total_count": 0,
+    "rollup": []
+  },
+  "monorepo": {
+    "base": "c5946af2f9ff9d84cb0a3273e406ffc835c2f142",
+    "head": "fe62b65bf2343a667b44d4c935350f13906560f5",
+    "number": 323,
+    "state": "open",
+    "checks": [
+      {
+        "conclusion": "success",
+        "head_sha": "fe62b65bf2343a667b44d4c935350f13906560f5",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50105719808/job/154488977936",
+        "name": "check",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1,
+    "rollup": [
+      {
+        "conclusion": "SUCCESS",
+        "context": null,
+        "detailsUrl": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50105719808/job/154488977936",
+        "name": "check",
+        "state": null,
+        "status": "COMPLETED"
+      }
+    ]
+  }
+}
