@@ -1,0 +1,14 @@
+# Sampled every 2 s from /proc and ss while T3 ran (deduplicated; timestamps UTC 2026-12-17).
+# 'parent=t3' is the T3 server process. stdin/stdout are the socket pair T3 uses for ACP stdio.
+# Only Handroll processes whose parent is T3 are kept; lines from the separate cleanup helper are omitted.
+dev.norisessions.com resolves to: <dev-broker-ip>
+05:42:52 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:51:09 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:54:20 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:55:22 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:39 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:41 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:43 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:45 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:47 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[ESTAB -> <dev-broker-ip>:443;]
+05:56:49 pid=handroll parent=t3 args=[<test-root>/bin/nori-handroll cloud-acp ] env=[NORI_SESSIONS_URL=https://dev.norisessions.com NORI_CLOUD_TRANSPORT=acp ] stdin=socket:[N] stdout=socket:[N] tcp=[]
