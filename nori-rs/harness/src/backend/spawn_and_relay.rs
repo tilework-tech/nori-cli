@@ -345,9 +345,11 @@ impl AcpBackend {
         };
 
         // Execute session_start hooks
+        let hook_env = backend.hook_env("session_start").await;
         run_session_start_hooks(
             &config.session_start_hooks,
             config.script_timeout,
+            &hook_env,
             &backend_event_tx,
             Some(&backend.pending_hook_context),
         )
@@ -357,7 +359,7 @@ impl AcpBackend {
         let _ = crate::hooks::execute_hooks_fire_and_forget(
             config.async_session_start_hooks.clone(),
             config.script_timeout,
-            HashMap::new(),
+            hook_env,
         );
 
         backend_event_tx

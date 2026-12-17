@@ -345,8 +345,22 @@ The interpreter follows the extension: `.sh` runs with `bash`, `.py` with
 | `post_tool_call`, `async_post_tool_call` | **No effect.** Parsed but never run. |
 | `pre_agent_response`, `async_pre_agent_response` | **No effect.** Parsed but never run. |
 
-Scripts get `NORI_HOOK_EVENT` and, by event, `NORI_HOOK_PROMPT_TEXT` or
-`NORI_HOOK_RESPONSE_TEXT`. Each stdout line is routed by its prefix:
+Each script runs in the session's folder and gets these variables:
+
+| Variable | Value |
+|---|---|
+| `NORI_HOOK_EVENT` | The key without `async_`, such as `session_start` |
+| `NORI_HOOK_CONVERSATION_ID` | Nori's ID for the conversation; its transcript, when one is kept, has this ID |
+| `NORI_HOOK_ACP_SESSION_ID` | The agent's own ACP session ID |
+| `NORI_HOOK_CWD` | The session's folder |
+| `NORI_HOOK_PROMPT_TEXT` | `pre_user_prompt`, `post_user_prompt`: the prompt |
+| `NORI_HOOK_RESPONSE_TEXT` | `post_agent_response`: the agent's answer |
+
+A variable the session does not know yet, such as an ACP session ID the agent
+has not reported, is left unset rather than empty.
+Several sessions in one `nori host` each give their hooks their own values.
+
+Each stdout line is routed by its prefix:
 
 | Prefix | Effect |
 |---|---|

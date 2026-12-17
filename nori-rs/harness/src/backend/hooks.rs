@@ -207,13 +207,14 @@ pub(super) async fn route_hook_results(
 pub(super) async fn run_session_start_hooks(
     hooks: &[PathBuf],
     timeout: std::time::Duration,
+    env_vars: &HashMap<String, String>,
     event_tx: &mpsc::Sender<BackendEvent>,
     pending_hook_context: Option<&Mutex<Option<String>>>,
 ) {
     if hooks.is_empty() {
         return;
     }
-    let results = crate::hooks::execute_hooks(hooks, timeout).await;
+    let results = crate::hooks::execute_hooks_with_env(hooks, timeout, env_vars).await;
     route_hook_results(&results, event_tx, pending_hook_context).await;
 }
 
@@ -223,4 +224,23 @@ pub(super) fn generate_id() -> String {
     use std::sync::atomic::Ordering;
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     format!("acp-{}", COUNTER.fetch_add(1, Ordering::Relaxed))
+}
+
+impl AcpBackend {
+    /// What every hook is told about the session it runs for. A value the
+    /// session does not know yet is left unset.
+    pub(super) async fn hook_env(&self, event: &str) -> HashMap<String, String> {
+        let conversation_id = self.conversation_id.read().await.to_string();
+        let acp_session_id = self.session_id.read().await.to_string();
+        [
+            ("NORI_HOOK_EVENT", event.to_string()),
+            ("NORI_HOOK_CONVERSATION_ID", conversation_id),
+            ("NORI_HOOK_ACP_SESSION_ID", acp_session_id),
+            ("NORI_HOOK_CWD", self.cwd.display().to_string()),
+        ]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(key, value)| (key.to_string(), value))
+        .collect()
+    }
 }

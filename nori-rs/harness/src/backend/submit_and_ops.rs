@@ -54,15 +54,20 @@ impl AcpBackend {
             let _ = self.connection.cancel(&*self.session_id.read().await).await;
         }
 
+        let hook_env = self.hook_env("session_end").await;
         if !self.session_end_hooks.is_empty() {
-            let results =
-                crate::hooks::execute_hooks(&self.session_end_hooks, self.script_timeout).await;
+            let results = crate::hooks::execute_hooks_with_env(
+                &self.session_end_hooks,
+                self.script_timeout,
+                &hook_env,
+            )
+            .await;
             route_hook_results(&results, &self.backend_event_tx, None).await;
         }
         if let Some(handle) = crate::hooks::execute_hooks_fire_and_forget(
             self.async_session_end_hooks.clone(),
             self.script_timeout,
-            HashMap::new(),
+            hook_env,
         ) && let Err(error) = handle.await
         {
             warn!("Async session_end hook task panicked: {error}");
