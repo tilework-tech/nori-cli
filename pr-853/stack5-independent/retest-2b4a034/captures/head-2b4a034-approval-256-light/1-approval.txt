@@ -1,0 +1,34 @@
+
+    1 -def shipping_cost(weight_kg, zone):
+    2 -    base = 4
+    1 +def shipping_cost(weight_kg, zone, express=False):
+    2 +    base = 6
+    3      rate = rates_for(zone)
+    4 -    return base + weight_kg * rate
+    4 +    return base + weight_kg * rate * (2 if express else 1)
+    5
+    6  def label(order):
+    7 -    return f"Order {order.id} for {order.city}"
+    7 +    return f"Parcel {order.id} to {order.city}"
+
+
+  Would you like to allow edit: Edit shop/shipping.py?
+
+  /tmp/s5v/p853c-853r-1-256-light/project/shop/shipping.py (+4 -4)
+
+    1 -def shipping_cost(weight_kg, zone):
+    2 -    base = 4
+    1 +def shipping_cost(weight_kg, zone, express=False):
+    2 +    base = 6
+    3      rate = rates_for(zone)
+    4 -    return base + weight_kg * rate
+    4 +    return base + weight_kg * rate * (2 if express else 1)
+    5
+    6  def label(order):
+    7 -    return f"Order {order.id} for {order.city}"
+    7 +    return f"Parcel {order.id} to {order.city}"
+
+  ▏› 1. Allow (y)                                                                                ▕
+     2. Reject (esc)
+
+  Press enter to confirm or esc to reject
