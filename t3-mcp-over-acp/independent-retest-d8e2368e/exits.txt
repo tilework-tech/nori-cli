@@ -1,0 +1,16 @@
+baseline 1
+barrier1 0
+barrier2 0
+barrier3 0
+original 0
+lifecycle 0
+pinned 0
+sdk 0
+bridge 0
+codex 0
+claude 0
+combined1 1
+combined2 1
+combined3 1
+combinedPrev 1
+extendedWait 1

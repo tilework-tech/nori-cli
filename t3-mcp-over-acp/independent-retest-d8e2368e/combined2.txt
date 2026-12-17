@@ -1,0 +1,134 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/check.test.ts:
+{"phase":"connect","action":"take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / take [467.62ms]
+{"phase":"connect","action":"take-close","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / take-close [431.08ms]
+{"phase":"connect","action":"close-take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / close-take [431.06ms]
+{"phase":"connect","action":"rotate","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"retired","disconnects":["client-conn-1","retired"]}
+(pass) connect / rotate [424.15ms]
+{"phase":"replay","action":"take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1"]}
+712 | 			expect(outcomes).toEqual([-32000, -32000]);
+713 | 			expect(beforeFresh).toEqual([[], []]);
+714 | 			expect(afterLate).toEqual([[], []]);
+715 | 			expect(final).toEqual([[-32000], [-32000], ["ok"], ["ok"]]);
+716 | 			expect(deliveries).toEqual([[], ["fresh", "tools/list"]]);
+717 | 			expect(disconnects).toEqual(["client-conn-1", retired]);
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "client-conn-1",
+-   "client-conn-2",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:717:24)
+(fail) replay / take [478.82ms]
+{"phase":"replay","action":"take-close","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1"]}
+712 | 			expect(outcomes).toEqual([-32000, -32000]);
+713 | 			expect(beforeFresh).toEqual([[], []]);
+714 | 			expect(afterLate).toEqual([[], []]);
+715 | 			expect(final).toEqual([[-32000], [-32000], ["ok"], ["ok"]]);
+716 | 			expect(deliveries).toEqual([[], ["fresh", "tools/list"]]);
+717 | 			expect(disconnects).toEqual(["client-conn-1", retired]);
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "client-conn-1",
+-   "client-conn-2",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:717:24)
+(fail) replay / take-close [473.91ms]
+{"phase":"replay","action":"close-take","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1"]}
+712 | 			expect(outcomes).toEqual([-32000, -32000]);
+713 | 			expect(beforeFresh).toEqual([[], []]);
+714 | 			expect(afterLate).toEqual([[], []]);
+715 | 			expect(final).toEqual([[-32000], [-32000], ["ok"], ["ok"]]);
+716 | 			expect(deliveries).toEqual([[], ["fresh", "tools/list"]]);
+717 | 			expect(disconnects).toEqual(["client-conn-1", retired]);
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "client-conn-1",
+-   "client-conn-2",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:717:24)
+(fail) replay / close-take [478.53ms]
+{"phase":"replay","action":"rotate","early":[[-32000],[-32000]],"beforeFresh":[[],[]],"outcomes":[-32000,-32000],"afterLate":[[],[]],"late":["ok"],"ids":[2,3,8,9],"final":[[-32000],[-32000],["ok"],["ok"]],"deliveries":[[],["fresh","tools/list"]],"retired":"client-conn-2","disconnects":["client-conn-1"]}
+712 | 			expect(outcomes).toEqual([-32000, -32000]);
+713 | 			expect(beforeFresh).toEqual([[], []]);
+714 | 			expect(afterLate).toEqual([[], []]);
+715 | 			expect(final).toEqual([[-32000], [-32000], ["ok"], ["ok"]]);
+716 | 			expect(deliveries).toEqual([[], ["fresh", "tools/list"]]);
+717 | 			expect(disconnects).toEqual(["client-conn-1", retired]);
+                             ^
+error: expect(received).toEqual(expected)
+
+  [
+    "client-conn-1",
+-   "client-conn-2",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:717:24)
+(fail) replay / rotate [473.98ms]
+{"phase":"duplex","close":false,"early":[[-32000],[-32000]],"outcomes":[-32000,-32000],"late":[["ok"],["ok"]],"final":[[-32000],[-32000]],"deliveries":[["in-flight"],["fresh"]],"fresh":["ok"],"reverseCount":1,"disconnects":["client-conn-1"]}
+(pass) established duplex takeover, close=false [429.16ms]
+{"phase":"duplex","close":true,"early":[[-32000],[-32000]],"outcomes":[-32000,-32000],"late":[["ok"],["ok"]],"final":[[-32000],[-32000]],"deliveries":[["in-flight"],["fresh"]],"fresh":["ok"],"reverseCount":1,"disconnects":["client-conn-1"]}
+(pass) established duplex takeover, close=true [424.62ms]
+{"phase":"hub","timing":"cold","old":"ok","fresh":"ok","deliveries":[[],["old","fresh"]]}
+861 | 			const same = timing === "same-holder";
+862 | 			stage(same ? a : b, id);
+863 | 			const old = await pending,
+864 | 				fresh = await call("fresh");
+865 | 			show({ phase: "hub", timing, old, fresh, deliveries });
+866 | 			expect({ old, fresh, deliveries }).toEqual(
+                                            ^
+error: expect(received).toEqual(expected)
+
+  {
+    "deliveries": [
+      [],
+      [
++       "old",
+        "fresh",
+      ],
+    ],
+    "fresh": "ok",
+-   "old": -32000,
++   "old": "ok",
+  }
+
+- Expected  - 1
++ Received  + 2
+
+      at <anonymous> (test/features/acp-middleman/check.test.ts:866:39)
+(fail) hub pre-dispatch / cold [23.49ms]
+{"phase":"hub","timing":"cold-yield","old":-32000,"fresh":"ok","deliveries":[[],["fresh"]]}
+(pass) hub pre-dispatch / cold-yield [22.19ms]
+{"phase":"hub","timing":"warm","old":-32000,"fresh":"ok","deliveries":[[],["fresh"]]}
+(pass) hub pre-dispatch / warm [21.42ms]
+{"phase":"hub","timing":"same-holder","old":"ok","fresh":"ok","deliveries":[["old","fresh"],[]]}
+(pass) hub pre-dispatch / same-holder [20.97ms]
+
+ 9 pass
+ 5 fail
+ 154 expect() calls
+Ran 14 tests across 1 file. [5.93s]

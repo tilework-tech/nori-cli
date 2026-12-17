@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/check.test.ts:
+{"probe":"retry A","restart":false,"refused":-32603,"retry":-32603,"discovery":-32002,"workerConnects":1,"clientTraffic":[]}
+(pass) retry only A after partial refusal, restart=false [663.15ms]
+{"probe":"retry A","restart":true,"refused":-32603,"retry":"ok","discovery":"ok","workerConnects":2,"clientTraffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+(pass) retry only A after partial refusal, restart=true [330.03ms]
+{"probe":"A exits before B","setup":-32603,"changes":["mcp/connect","mcp/disconnect","mcp/connect"],"live":1}
+(pass) A exits before B starts [324.38ms]
+{"probe":"duplex","action":"disconnect","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on disconnect [443.78ms]
+{"probe":"duplex","action":"rotate","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on rotate [447.23ms]
+{"probe":"duplex","action":"close","early":[[-32000],[-32000]],"lateAnswers":[["ok"],["ok"]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"deliveries":[1,1]}
+(pass) simultaneous held calls on close [443.25ms]
+{"probe":"queued list","action":"disconnect","early":[[-32000],[-32000]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]]}
+(pass) two outstanding lists on disconnect [597.44ms]
+{"probe":"queued list","action":"rotate","early":[[-32000],[-32000]],"final":[[-32000],[-32000]],"outcomes":[-32000,-32000],"traffic":[["mcp/connect","srv-1"],["initialize","client-conn-1"],["notifications/initialized","client-conn-1"],["mcp/disconnect","client-conn-1"],["mcp/connect","second"],["mcp/disconnect","retired"]]}
+(pass) two outstanding lists on rotate [593.78ms]
+
+ 8 pass
+ 0 fail
+ 46 expect() calls
+Ran 8 tests across 1 file. [5.18s]
