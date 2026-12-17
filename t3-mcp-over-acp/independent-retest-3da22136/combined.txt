@@ -1,0 +1,48 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"selected":"codex","managed":false,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":true,"deferred":false,"returned":false},{"echo":true,"deferred":false,"returned":true}],"stop":"end_turn"}
+(pass) broker plus codex managed=false late=false [850.25ms]
+{"selected":"codex","managed":true,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":true,"deferred":false,"returned":false},{"echo":true,"deferred":false,"returned":true}],"stop":"end_turn"}
+(pass) broker plus codex managed=true late=false [892.00ms]
+
+ 2 pass
+ 0 fail
+ 14 expect() calls
+Ran 2 tests across 1 file. [3.09s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"selected":"codex","managed":false,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/resume",["t3-code"]]],"attempts":[{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."}]}
+(pass) broker plus codex managed=false late=true [30643.00ms]
+{"selected":"codex","managed":true,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/resume",["t3-code"]]],"attempts":[{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},{"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."}]}
+(pass) broker plus codex managed=true late=true [30708.12ms]
+
+ 2 pass
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [62.72s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"selected":"claude","managed":false,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=false late=false [1099.28ms]
+{"selected":"claude","managed":true,"late":false,"methods":[["session/new",["t3-code"]],["session/prompt",null]],"attempts":[],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=true late=false [1076.12ms]
+
+ 2 pass
+ 0 fail
+ 14 expect() calls
+Ran 2 tests across 1 file. [3.51s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"selected":"claude","managed":false,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/prompt",null]],"attempts":["accepted"],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=false late=true [1555.40ms]
+{"selected":"claude","managed":true,"late":true,"methods":[["session/new",[]],["session/resume",["t3-code"]],["session/prompt",null]],"attempts":["accepted"],"callbacks":["mcp/connect","server/discover","initialize","notifications/initialized","tools/list","tools/call"],"ids":["t3-code"],"model":[{"echo":false,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":false},{"echo":true,"deferred":true,"returned":true}],"stop":"end_turn"}
+(pass) broker plus claude managed=true late=true [1578.18ms]
+
+ 2 pass
+ 0 fail
+ 14 expect() calls
+Ran 2 tests across 1 file. [4.48s]

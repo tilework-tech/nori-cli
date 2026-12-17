@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"busy":"error -32603","idle":"error -32603","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [148.25ms]
+
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [1.61s]

@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"queue":"close-before-dial","opened":[["session/resume",[]]],"closedClientSaw":[]}
+(pass) pre-worker close-before-dial [61.78ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [1419.00ms]

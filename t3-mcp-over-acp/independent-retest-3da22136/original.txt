@@ -1,0 +1,46 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"mode":"old","result":{"accepted":false,"code":-32603,"message":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."},"opened":[["session/new",[]]],"links":0,"releases":1}
+(pass) capability old [61.13ms]
+{"mode":"silent","result":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",["synthetic-tools"]]],"links":0,"releases":1}
+(pass) capability silent [322.48ms]
+{"mode":"fixed","first":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"opened":[["session/new",[]]],"links":0,"acquisitions":1}
+(pass) capability fixed [22.71ms]
+{"mode":"ignored addition","first":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",[]],["session/resume",["synthetic-tools"]],["session/resume",["synthetic-tools"]]],"links":0,"acquisitions":1}
+(pass) capability ignored addition [625.27ms]
+{"action":"transport","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":false}
+(pass) held tool request on transport [74.04ms]
+{"action":"disconnect","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on disconnect [71.13ms]
+{"action":"rotate","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on rotate [71.55ms]
+{"action":"close","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on close [71.49ms]
+{"queue":"supported","delivered":true,"opened":[["session/new",["synthetic-tools"]]],"response":{"accepted":true},"traffic":["mcp/connect","tools/list"]}
+(pass) pre-worker supported [76.72ms]
+{"queue":"old","delivered":false,"opened":[["session/new",[]]],"response":{"accepted":true},"traffic":[]}
+(pass) pre-worker old [674.98ms]
+527 | 		sessionId,
+528 | 		cwd: "/fixture",
+529 | 		mcpServers,
+530 | 	});
+531 | const names = (w) =>
+532 | 	w.opened.map((o) => [o.method, o.mcpServers.map((s) => s.name)]);
+                                        ^
+TypeError: null is not an object (evaluating 'o.mcpServers.map')
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:532:35)
+      at map (1:11)
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:664:13)
+(fail) pre-worker close-before-dial [20.06ms]
+{"restore":[["session/resume",["changed"]]],"ids":["next"],"acquisitions":2}
+(pass) fresh worker after release receives changed declarations [25.18ms]
+{"refused":9,"checked":["errors","console","transcript","replay"],"sentinels":["stdio env","http/sse header"],"leaks":0}
+(pass) both transport secrets stay out of logs, stored events and replay [25.72ms]
+{"ids":["srv-1","rotated"],"down":["worker-note","worker-request"],"up":[["notifications/tools/list_changed","client-note"],["roots/list","client-request"]]}
+(pass) supplied attribution and rotated ID across both directions [21.22ms]
+
+ 13 pass
+ 1 fail
+ 83 expect() calls
+Ran 14 tests across 1 file. [4.04s]

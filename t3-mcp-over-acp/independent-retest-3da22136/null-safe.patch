@@ -1,0 +1,5 @@
+--- original/cases.ts
++++ corrected/cases.ts
+@@ -39 +39 @@
+-	w.opened.map((o) => [o.method, o.mcpServers.map((s) => s.name)]);
++	w.opened.map((o) => [o.method, (o.mcpServers ?? []).map((s) => s.name)]);

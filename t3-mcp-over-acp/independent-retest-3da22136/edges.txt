@@ -1,0 +1,104 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"reverse":"disconnect","early":"pending","final":"late-root","requests":1,"clientDisconnected":true}
+887 | 			requests: w.received.length,
+888 | 			clientDisconnected: a.traffic.some((t) => t.method === "mcp/disconnect"),
+889 | 		});
+890 | 		expect(w.received).toHaveLength(1);
+891 | 		expect(a.traffic.some((t) => t.method === "mcp/disconnect")).toBe(true);
+892 | 		expect([early, final]).toEqual(["error -32000", "error -32000"]);
+                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "error -32000",
+-   "error -32000",
++   "pending",
++   "late-root",
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:892:26)
+(fail) additional: held reverse roots/list on disconnect [364.77ms]
+{"reverse":"rotate","early":"pending","final":"late-root","requests":1,"clientDisconnected":true}
+887 | 			requests: w.received.length,
+888 | 			clientDisconnected: a.traffic.some((t) => t.method === "mcp/disconnect"),
+889 | 		});
+890 | 		expect(w.received).toHaveLength(1);
+891 | 		expect(a.traffic.some((t) => t.method === "mcp/disconnect")).toBe(true);
+892 | 		expect([early, final]).toEqual(["error -32000", "error -32000"]);
+                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "error -32000",
+-   "error -32000",
++   "pending",
++   "late-root",
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:892:26)
+(fail) additional: held reverse roots/list on rotate [324.04ms]
+{"rotationDuringConnect":true,"early":"pending","final":"success","events":[["mcp/connect","srv-1"],["initialize","retired"],["notifications/initialized","retired"],["tools/list","retired"]]}
+913 | 		t.params.serverId ?? t.params.connectionId,
+914 | 	]);
+915 | 	record({ rotationDuringConnect: true, early, final, events });
+916 | 	expect(
+917 | 		events.filter(([m, id]) => m === "tools/list" && id === "retired"),
+918 | 	).toHaveLength(0);
+         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 1
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:918:4)
+(fail) additional: rotate while first client connection opens [330.85ms]
+{"afterLastDisconnect":{"accepted":true},"retiredLinkCode":-32002,"opened":[["session/new",["synthetic-tools"]]],"links":0}
+934 | 		afterLastDisconnect: result,
+935 | 		retiredLinkCode: retired.code,
+936 | 		opened: names(w),
+937 | 		links: w.links.size,
+938 | 	});
+939 | 	expect(result.accepted).toBe(false);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:939:26)
+(fail) additional: re-declare after only shim exits [21.46ms]
+{"partial":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"discovery":{"accepted":true},"traffic":["mcp/connect","initialize","notifications/initialized","tools/list"]}
+958 | 	record({
+959 | 		partial: result,
+960 | 		discovery,
+961 | 		traffic: a.traffic.map((t) => t.params.method ?? t.method),
+962 | 	});
+963 | 	expect(a.traffic).toHaveLength(0);
+                         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 4
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:963:20)
+(fail) additional: refused partial installation stops discovery [322.96ms]
+{"mode":"old","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."}]}
+(pass) additional: queued old tells sender [927.90ms]
+{"mode":"silent","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."}]}
+(pass) additional: queued silent tells sender [924.89ms]
+{"releaseBeforeDial":true,"opened":[["session/resume",[]]],"discovery":[],"closedClientSaw":[]}
+(pass) additional: release attachment before allocation [21.15ms]
+
+ 3 pass
+ 14 filtered out
+ 5 fail
+ 36 expect() calls
+Ran 8 tests across 1 file. [4.59s]

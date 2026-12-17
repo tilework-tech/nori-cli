@@ -1,0 +1,64 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"changed","busy":"error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.","idle":"error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them.","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [150.28ms]
+
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [1.62s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"one","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [146.79ms]
+
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.61s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"same","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [145.28ms]
+
+ 1 pass
+ 238 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.61s]
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"mode":"reversed","busy":"error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.","idle":"error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them.","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+3588 |
+3589 |   if(mode==='changed') {
+3590 |     expect(busy).toContain('error -32603')
+3591 |     expect(idle).toContain('error -32603')
+3592 |   } else {
+3593 |     expect([busy,idle]).toEqual(['accepted','accepted'])
+                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "accepted",
+-   "accepted",
++   "error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.",
++   "error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them.",
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/adopt.test.ts:3593:25)
+(fail) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [151.99ms]
+
+ 0 pass
+ 238 filtered out
+ 1 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1.65s]

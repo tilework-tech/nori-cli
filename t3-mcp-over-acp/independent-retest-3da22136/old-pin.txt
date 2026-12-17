@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"queue":"close-before-dial","opened":[["session/resume",["synthetic-tools"]]],"closedClientSaw":["mcp/connect","tools/list"]}
+633 | 			record({
+634 | 				queue: mode,
+635 | 				opened: names(w),
+636 | 				closedClientSaw: a.traffic.map((t) => t.params.method ?? t.method),
+637 | 			});
+638 | 			expect(a.traffic).toHaveLength(0);
+                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:638:22)
+(fail) pre-worker close-before-dial [70.51ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [1425.00ms]
