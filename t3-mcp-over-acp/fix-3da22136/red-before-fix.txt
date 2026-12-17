@@ -1,0 +1,11 @@
+(fail) installation that cannot be verified > a harness that never starts the servers it was given is refused at creation, and the conversation released
+(fail) installation that cannot be verified > retrying the same addition a running harness ignored is refused again, not accepted without the server
+(fail) calls held across a link that ends > a call held on a link ends at once on worker disconnect, and its late answer is dropped
+(fail) calls held across a link that ends > a call held on a link ends at once on server ID rotation, and its late answer is dropped
+(fail) queued prompts and conversations without a machine > a queued prompt is not run on a worker that cannot serve its MCP servers
+(fail) queued prompts and conversations without a machine > closing a conversation before any machine ran it stops its servers reaching the closed client
+(fail) a harness that outlived its broker > an adopted harness serving other servers than the client declares is known to need them
+(fail) attribution in both directions > a client's toolCallId on a request to the harness's side is passed on
+72 pass, 16 fail, 0 skip (88 tests across 2 files)
+(fail) bridge MCP-over-ACP tunnel > tells a reconnecting broker which tunnelled servers its harness is running
+8 pass, 2 fail, 0 skip (10 tests across 1 files)

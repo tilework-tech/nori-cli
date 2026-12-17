@@ -1,0 +1,30 @@
+{"mode":"old","result":{"accepted":false,"code":-32603,"message":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."},"opened":[["session/new",[]]],"links":0,"releases":1}
+(pass) capability old
+{"mode":"silent","result":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",["synthetic-tools"]]],"links":0,"releases":1}
+(pass) capability silent
+{"mode":"fixed","first":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"opened":[["session/new",[]]],"links":0,"acquisitions":1}
+(pass) capability fixed
+{"mode":"ignored addition","first":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"opened":[["session/new",[]],["session/resume",["synthetic-tools"]],["session/resume",["synthetic-tools"]]],"links":0,"acquisitions":1}
+(pass) capability ignored addition
+{"action":"transport","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":false}
+(pass) held tool request on transport
+{"action":"disconnect","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on disconnect
+{"action":"rotate","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on rotate
+{"action":"close","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on close
+{"queue":"supported","delivered":true,"opened":[["session/new",["synthetic-tools"]]],"response":{"accepted":true},"traffic":["mcp/connect","tools/list"]}
+(pass) pre-worker supported
+{"queue":"old","delivered":false,"opened":[["session/new",[]]],"response":{"accepted":true},"traffic":[]}
+(pass) pre-worker old
+{"queue":"close-before-dial","opened":[["session/resume",[]]],"closedClientSaw":[]}
+(pass) pre-worker close-before-dial
+{"restore":[["session/resume",["changed"]]],"ids":["next"],"acquisitions":2}
+(pass) fresh worker after release receives changed declarations
+{"refused":9,"checked":["errors","console","transcript","replay"],"sentinels":["stdio env","http/sse header"],"leaks":0}
+(pass) both transport secrets stay out of logs, stored events and replay
+{"ids":["srv-1","rotated"],"down":["worker-note","worker-request"],"up":[["notifications/tools/list_changed","client-note"],["roots/list","client-request"]]}
+(pass) supplied attribution and rotated ID across both directions
+ 14 pass
+ 0 fail

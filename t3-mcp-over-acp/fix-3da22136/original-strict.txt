@@ -1,0 +1,8 @@
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close
+(pass) ordinary same-account reattach, notification first, then discovery
+(pass) session-scoped close while another authorized attachment remains
+(pass) same server name with a rotated ID
+(pass) transcript distinction between callback payload and published tool update
+(pass) two permitted prompt authors declare the T3 built-in server
+ 6 pass
+ 0 fail

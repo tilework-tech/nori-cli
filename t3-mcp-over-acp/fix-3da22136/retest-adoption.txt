@@ -1,0 +1,2 @@
+{"busy":"error -32603","idle":"error -32603","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once

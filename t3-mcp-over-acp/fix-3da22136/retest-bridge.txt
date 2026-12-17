@@ -1,0 +1,4 @@
+== bridge
+{"pendingAfter500ms":true,"afterReplacement":[-32000],"copies":1}
+(pass) bridge MCP-over-ACP tunnel > holds a call across a socket gap and fails it on broker replacement
+ 1 pass
