@@ -87,6 +87,9 @@ impl AcpBackend {
                     .await
                     .get_or_insert(summary);
             }
+            if let Some(record) = restore.fork_record {
+                self.pending_fork_record.lock().await.get_or_insert(record);
+            }
         }
         if let Some(response_tx) = self
             .pending_prompt_submissions

@@ -218,6 +218,8 @@ pub struct ReclaimRestore {
     /// `pre_user_prompt` hooks ran (their output is regenerated on resubmit).
     pub hook_context: Option<String>,
     pub compact_summary: Option<String>,
+    /// A fork's carried record, sent again with the next prompt instead.
+    pub fork_record: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

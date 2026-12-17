@@ -187,6 +187,11 @@ impl AcpBackend {
         } else {
             prompt_with_goal_context
         };
+        let fork_record = self.pending_fork_record.lock().await.take();
+        let final_prompt_text = match &fork_record {
+            Some(record) => format!("{record}\n{final_prompt_text}"),
+            None => final_prompt_text,
+        };
 
         // Internal context is an additional leading block. The caller's ACP
         // content remains an ordered subsequence of the wire prompt.
@@ -248,6 +253,7 @@ impl AcpBackend {
                 crate::normalized::session_runtime::ReclaimRestore {
                     hook_context: inherited_hook_context,
                     compact_summary: pending_summary,
+                    fork_record,
                 },
             )),
         }

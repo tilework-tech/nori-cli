@@ -137,6 +137,7 @@ impl ManagedSessionAdditions {
                 env!("CARGO_PKG_VERSION"),
                 Some(sid.to_owned()),
                 None,
+                None,
                 self.barrier.is_some(),
             )
             .await?;

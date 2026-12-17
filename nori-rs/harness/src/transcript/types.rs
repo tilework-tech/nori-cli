@@ -100,6 +100,38 @@ pub struct SessionMetaEntry {
     /// forking the parent at its head (branch-at-head `/fork`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub forked_from: Option<String>,
+    /// How this session continues a conversation from another agent, when it
+    /// does. Absent for native forks and ordinary sessions.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub fork: Option<ForkMeta>,
+}
+
+/// Lineage written to a forked session's transcript metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForkLineage {
+    /// Transcript ID of the parent conversation.
+    pub forked_from: String,
+    /// Set when the child received a carried record instead of a native fork.
+    pub fork: Option<ForkMeta>,
+}
+
+/// Lineage of a session that continues another conversation through a
+/// carried record instead of a native ACP fork.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ForkMeta {
+    /// Agent the parent conversation ran on.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub source_agent: Option<String>,
+    /// The record the child received ahead of its first prompt, kept so a
+    /// later fork of the child can pass it on.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub carried_context: Option<String>,
+    /// Finished parent turns included in the record.
+    #[serde(default)]
+    pub turns_carried: i64,
+    /// Finished parent turns left out to keep the record bounded.
+    #[serde(default)]
+    pub turns_omitted: i64,
 }
 
 /// Attachment type for user messages (images, files, etc.)
@@ -228,6 +260,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
@@ -295,6 +328,7 @@ mod tests {
             git: None,
             acp_session_id: Some("acp-sess-abc123".to_string()),
             forked_from: None,
+            fork: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
@@ -347,6 +381,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();

@@ -46,6 +46,8 @@ pub use recorder::TranscriptRecorder;
 pub use stored::StoredSession;
 pub use types::Attachment;
 pub(crate) use types::ContentBlock;
+pub use types::ForkLineage;
+pub use types::ForkMeta;
 pub use types::GitInfo;
 pub use types::SessionMetaEntry;
 pub(crate) use types::TranscriptEntry;

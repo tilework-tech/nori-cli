@@ -667,6 +667,7 @@ impl AcpBackend {
                 &config.cli_version,
                 Some(session_id.to_string()),
                 config.conversation_id.map(|id| id.to_string()),
+                config.fork_lineage.clone(),
             )
             .await
             {
@@ -716,6 +717,7 @@ impl AcpBackend {
             conversation_id: Arc::new(RwLock::new(conversation_id)),
             approval_policy_tx,
             pending_compact_summary: Arc::new(Mutex::new(pending_summary)),
+            pending_fork_record: Arc::new(Mutex::new(super::carried_record(config))),
             thread_goal_state,
             goal_mcp_connected,
             goal_mcp_http_server,

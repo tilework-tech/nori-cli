@@ -28,6 +28,19 @@ pub enum SessionCatalog {
     Listed(Vec<acp::SessionInfo>),
 }
 
+/// A fork that continues a conversation from another agent. ACP session IDs
+/// belong to the agent that issued them, so the child is a new session here
+/// that receives `transfer` ahead of its first prompt.
+#[derive(Debug, Clone)]
+pub struct CarriedFork {
+    /// Transcript ID of the conversation being continued.
+    pub parent_conversation_id: String,
+    /// Agent the parent ran on.
+    pub source_agent: Option<String>,
+    /// The bounded record of the parent's visible history.
+    pub transfer: crate::fork_transfer::ForkTransfer,
+}
+
 /// Unique ownership of an initialized ACP connection that has no active session.
 ///
 /// This value is deliberately not cloneable. Activating a session consumes it;
@@ -59,6 +72,28 @@ impl PreparedAgent {
     /// history as context.
     pub fn with_fork_parent(mut self, parent: crate::ConversationId) -> Self {
         self.fork_parent = Some(parent);
+        self
+    }
+
+    /// Start this agent's session as a fork that continues `fork.parent` from
+    /// a carried record of its visible history.
+    pub fn with_carried_fork(mut self, fork: CarriedFork) -> Self {
+        let CarriedFork {
+            parent_conversation_id,
+            source_agent,
+            transfer,
+        } = fork;
+        if let Some(config) = self.config.as_mut() {
+            config.fork_lineage = Some(crate::transcript::ForkLineage {
+                forked_from: parent_conversation_id,
+                fork: Some(crate::transcript::ForkMeta {
+                    source_agent,
+                    carried_context: Some(transfer.context),
+                    turns_carried: transfer.turns_carried,
+                    turns_omitted: transfer.turns_omitted,
+                }),
+            });
+        }
         self
     }
 
@@ -218,7 +253,7 @@ impl PreparedAgent {
 
     pub(crate) fn replace_activation_config(
         &mut self,
-        config: AcpBackendConfig,
+        mut config: AcpBackendConfig,
     ) -> anyhow::Result<()> {
         let prepared_config = self
             .config
@@ -249,8 +284,22 @@ impl PreparedAgent {
             prepared_config.default_model == config.default_model,
             "prepared agent default model changed while the agent was preparing; retry the switch"
         );
+        if config.fork_lineage.is_none() {
+            config.fork_lineage = prepared_config.fork_lineage.clone();
+        }
         self.config = Some(config);
         Ok(())
+    }
+
+    /// The initialized connection, until activation.
+    #[expect(
+        clippy::expect_used,
+        reason = "PreparedAgent typestate guarantees ownership until consuming activation"
+    )]
+    pub(crate) fn connection(&self) -> &AcpConnection {
+        self.connection
+            .as_ref()
+            .expect("prepared connection is present until activation")
     }
 
     /// Explicitly close an abandoned prepared connection and await process reaping.

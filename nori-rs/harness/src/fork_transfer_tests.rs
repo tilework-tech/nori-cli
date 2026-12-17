@@ -1,0 +1,432 @@
+use std::path::PathBuf;
+
+use nori_protocol::AcpEvent;
+use nori_protocol::SessionEvent;
+use nori_protocol::acp::v1 as acp;
+use pretty_assertions::assert_eq;
+
+use super::*;
+use crate::transcript::AssistantEntry;
+use crate::transcript::ContentBlock;
+use crate::transcript::SessionEventEntry;
+use crate::transcript::SessionMetaEntry;
+use crate::transcript::TranscriptEntry;
+use crate::transcript::TranscriptLine;
+use crate::transcript::UserEntry;
+
+const SOURCE: &str = "claude-code";
+
+fn transcript(entries: Vec<TranscriptEntry>) -> Transcript {
+    let meta = SessionMetaEntry {
+        session_id: "00000000-0000-4000-8000-000000000001".to_string(),
+        project_id: "synthetic-project".to_string(),
+        started_at: "2026-12-17T00:00:00.000Z".to_string(),
+        cwd: PathBuf::from("/tmp/synthetic"),
+        agent: Some(SOURCE.to_string()),
+        cli_version: "0.0.0".to_string(),
+        git: None,
+        acp_session_id: Some("synthetic-acp-1".to_string()),
+        forked_from: None,
+        fork: None,
+    };
+    let mut lines = vec![TranscriptLine::new(TranscriptEntry::SessionMeta(
+        meta.clone(),
+    ))];
+    lines.extend(entries.into_iter().map(TranscriptLine::new));
+    Transcript {
+        meta,
+        entries: lines,
+    }
+}
+
+fn user(text: &str) -> TranscriptEntry {
+    TranscriptEntry::User(UserEntry {
+        id: format!("user-{text}"),
+        content: text.to_string(),
+        attachments: Vec::new(),
+    })
+}
+
+fn event(event: SessionEvent) -> TranscriptEntry {
+    TranscriptEntry::SessionEvent(SessionEventEntry::new(event))
+}
+
+fn update(update: acp::SessionUpdate) -> TranscriptEntry {
+    event(SessionEvent::Acp(AcpEvent::Notification(
+        acp::AgentNotification::SessionNotification(acp::SessionNotification::new(
+            "synthetic-acp-1",
+            update,
+        )),
+    )))
+}
+
+fn agent_says(text: &str) -> TranscriptEntry {
+    update(acp::SessionUpdate::AgentMessageChunk(
+        acp::ContentChunk::new(acp::ContentBlock::Text(acp::TextContent::new(text))),
+    ))
+}
+
+fn agent_thinks(text: &str) -> TranscriptEntry {
+    update(acp::SessionUpdate::AgentThoughtChunk(
+        acp::ContentChunk::new(acp::ContentBlock::Text(acp::TextContent::new(text))),
+    ))
+}
+
+fn tool(id: &str, title: &str, status: acp::ToolCallStatus) -> TranscriptEntry {
+    update(acp::SessionUpdate::ToolCall(
+        acp::ToolCall::new(id.to_string(), title).status(status),
+    ))
+}
+
+fn tool_output(id: &str, status: acp::ToolCallStatus, output: &str) -> TranscriptEntry {
+    let fields = acp::ToolCallUpdateFields::new()
+        .status(status)
+        .content(vec![acp::ToolCallContent::from(output.to_string())]);
+    update(acp::SessionUpdate::ToolCallUpdate(
+        acp::ToolCallUpdate::new(id.to_string(), fields),
+    ))
+}
+
+fn permission_request(option_name: &str) -> TranscriptEntry {
+    event(SessionEvent::Acp(AcpEvent::Request {
+        request_id: acp::RequestId::Number(90),
+        request: acp::AgentRequest::RequestPermissionRequest(acp::RequestPermissionRequest::new(
+            "synthetic-acp-1",
+            acp::ToolCallUpdate::new("call-perm", acp::ToolCallUpdateFields::new()),
+            vec![acp::PermissionOption::new(
+                "always",
+                option_name,
+                acp::PermissionOptionKind::AllowAlways,
+            )],
+        )),
+    }))
+}
+
+fn turn_done(id: i64) -> TranscriptEntry {
+    event(SessionEvent::Acp(AcpEvent::Response {
+        request_id: acp::RequestId::Number(id),
+        response: Ok(acp::AgentResponse::PromptResponse(
+            acp::PromptResponse::new(acp::StopReason::EndTurn),
+        )),
+    }))
+}
+
+fn build(entries: Vec<TranscriptEntry>) -> Result<ForkTransfer, TransferError> {
+    build_fork_transfer(&transcript(entries), SOURCE, TransferLimits::default())
+}
+
+fn position(haystack: &str, needle: &str) -> usize {
+    haystack
+        .find(needle)
+        .unwrap_or_else(|| panic!("expected {needle:?} in:\n{haystack}"))
+}
+
+#[test]
+fn carries_finished_turns_in_order_and_names_the_source() {
+    let transfer = build(vec![
+        user("sketch a parser for the lilac format"),
+        agent_says("Start with a table-driven "),
+        agent_says("lexer."),
+        turn_done(1),
+        user("now add three tests"),
+        agent_says("Added three tests."),
+        turn_done(2),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        (
+            transfer.turns_carried,
+            transfer.turns_omitted,
+            transfer.unfinished_turn_omitted
+        ),
+        (2, 0, false)
+    );
+    let context = &transfer.context;
+    assert!(
+        context.contains(SOURCE),
+        "names the source agent:\n{context}"
+    );
+    assert!(
+        context.contains("reconstructed"),
+        "says the record is reconstructed:\n{context}"
+    );
+    let order = [
+        position(context, "sketch a parser for the lilac format"),
+        position(context, "Start with a table-driven lexer."),
+        position(context, "now add three tests"),
+        position(context, "Added three tests."),
+    ];
+    assert!(order.is_sorted(), "turns keep their order:\n{context}");
+}
+
+#[test]
+fn leaves_out_reasoning_tool_output_and_approvals() {
+    let transfer = build(vec![
+        user("read the notes file"),
+        agent_thinks("private chain of thought amber"),
+        permission_request("Always allow reading notes"),
+        tool("call-1", "Read notes.md", acp::ToolCallStatus::InProgress),
+        tool_output(
+            "call-1",
+            acp::ToolCallStatus::Completed,
+            "file body maple-output",
+        ),
+        tool("call-2", "Run lint", acp::ToolCallStatus::InProgress),
+        tool_output("call-2", acp::ToolCallStatus::Failed, "lint log"),
+        tool("call-3", "Fetch index", acp::ToolCallStatus::Pending),
+        agent_says("The notes list two open items."),
+        turn_done(1),
+    ])
+    .unwrap();
+
+    let context = &transfer.context;
+    for private in [
+        "private chain of thought amber",
+        "maple-output",
+        "Always allow reading notes",
+    ] {
+        assert!(
+            !context.contains(private),
+            "{private:?} must not be carried:\n{context}"
+        );
+    }
+    let tool_line = context
+        .lines()
+        .find(|line| line.contains("Read notes.md"))
+        .unwrap_or_else(|| panic!("tool call is noted:\n{context}"));
+    assert!(
+        tool_line.contains("completed"),
+        "the note reports the final status: {tool_line}"
+    );
+    for (title, status) in [("Run lint", "failed"), ("Fetch index", "did not finish")] {
+        let line = context
+            .lines()
+            .find(|line| line.contains(title))
+            .unwrap_or_else(|| panic!("{title} is noted:\n{context}"));
+        assert!(line.contains(status), "{title} reports {status}: {line}");
+    }
+    assert!(context.contains("The notes list two open items."));
+}
+
+#[test]
+fn an_unfinished_last_turn_is_left_out() {
+    let transfer = build(vec![
+        user("rename the module"),
+        agent_says("Renamed it."),
+        turn_done(1),
+        user("now rewrite main.rs"),
+        tool("call-2", "Edit main.rs", acp::ToolCallStatus::Pending),
+        agent_says("Starting the rewrite"),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        (
+            transfer.turns_carried,
+            transfer.turns_omitted,
+            transfer.unfinished_turn_omitted
+        ),
+        (1, 0, true)
+    );
+    for unfinished in [
+        "now rewrite main.rs",
+        "Edit main.rs",
+        "Starting the rewrite",
+    ] {
+        assert!(
+            !transfer.context.contains(unfinished),
+            "{unfinished:?} belongs to the unfinished turn:\n{}",
+            transfer.context
+        );
+    }
+}
+
+#[test]
+fn a_turn_the_user_moved_past_counts_as_finished() {
+    let transfer = build(vec![
+        user("first question"),
+        agent_says("partial answer before a crash"),
+        user("second question"),
+        agent_says("second answer"),
+        turn_done(2),
+    ])
+    .unwrap();
+
+    assert_eq!(transfer.turns_carried, 2);
+    assert!(transfer.context.contains("partial answer before a crash"));
+}
+
+#[test]
+fn legacy_assistant_entries_carry_text_without_thinking() {
+    let transfer = build(vec![
+        user("legacy question"),
+        TranscriptEntry::Assistant(AssistantEntry {
+            id: "a-1".to_string(),
+            content: vec![
+                ContentBlock::Thinking {
+                    thinking: "legacy hidden reasoning".to_string(),
+                },
+                ContentBlock::Text {
+                    text: "legacy visible answer".to_string(),
+                },
+            ],
+            agent: Some(SOURCE.to_string()),
+        }),
+    ])
+    .unwrap();
+
+    assert_eq!(transfer.turns_carried, 1);
+    assert!(transfer.context.contains("legacy visible answer"));
+    assert!(!transfer.context.contains("legacy hidden reasoning"));
+}
+
+#[test]
+fn keeps_the_newest_turns_within_the_budget() {
+    let mut entries = Vec::new();
+    for turn in 1..=6 {
+        entries.push(user(&format!("question number {turn} {}", "x".repeat(200))));
+        entries.push(agent_says(&format!(
+            "answer number {turn} {}",
+            "y".repeat(200)
+        )));
+        entries.push(turn_done(turn));
+    }
+    let transfer = build_fork_transfer(
+        &transcript(entries),
+        SOURCE,
+        TransferLimits {
+            max_chars: 2_500,
+            max_item_chars: 1_000,
+        },
+    )
+    .unwrap();
+
+    assert!(transfer.turns_carried >= 1 && transfer.turns_carried < 6);
+    assert_eq!(transfer.turns_carried + transfer.turns_omitted, 6);
+    assert!(transfer.context.chars().count() <= 2_500);
+    assert!(transfer.context.contains("question number 6"));
+    assert!(!transfer.context.contains("question number 1 "));
+    assert!(
+        transfer
+            .context
+            .contains(&format!("{} earlier", transfer.turns_omitted)),
+        "the record says how many turns were left out:\n{}",
+        transfer.context
+    );
+}
+
+#[test]
+fn a_long_message_is_shortened() {
+    let transfer = build_fork_transfer(
+        &transcript(vec![
+            user("summarize"),
+            agent_says(&"z".repeat(20_000)),
+            turn_done(1),
+        ]),
+        SOURCE,
+        TransferLimits {
+            max_chars: 30_000,
+            max_item_chars: 1_000,
+        },
+    )
+    .unwrap();
+
+    let kept = transfer.context.matches('z').count();
+    assert_eq!(transfer.turns_carried, 1);
+    assert!(
+        kept > 0 && kept <= 1_000,
+        "kept {kept} characters of the long message"
+    );
+    assert!(transfer.context.contains("summarize"));
+}
+
+#[test]
+fn a_stopped_or_failed_turn_still_counts_as_finished() {
+    let failed = event(SessionEvent::Acp(AcpEvent::Response {
+        request_id: acp::RequestId::Number(2),
+        response: Err(acp::Error::new(-32603, "synthetic failure")),
+    }));
+    let stopped = event(SessionEvent::Acp(AcpEvent::Response {
+        request_id: acp::RequestId::Number(1),
+        response: Ok(acp::AgentResponse::PromptResponse(
+            acp::PromptResponse::new(acp::StopReason::Cancelled),
+        )),
+    }));
+    let transfer = build(vec![
+        user("stopped question"),
+        agent_says("half an answer"),
+        stopped,
+        user("failed question"),
+        failed,
+    ])
+    .unwrap();
+
+    assert_eq!(
+        (transfer.turns_carried, transfer.unfinished_turn_omitted),
+        (2, false)
+    );
+    assert!(transfer.context.contains("half an answer"));
+    assert!(transfer.context.contains("failed question"));
+}
+
+#[test]
+fn refuses_when_nothing_has_finished() {
+    assert_eq!(build(Vec::new()), Err(TransferError::NothingToCarry));
+    assert_eq!(
+        build(vec![user("only question"), agent_says("still typing")]),
+        Err(TransferError::NothingToCarry)
+    );
+}
+
+#[test]
+fn a_record_carried_into_this_session_is_passed_on() {
+    let mut child = transcript(vec![
+        user("follow-up on the other agent"),
+        agent_says("follow-up answer"),
+        turn_done(1),
+    ]);
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some("record from grandparent violet".to_string()),
+        turns_carried: 1,
+        turns_omitted: 0,
+    });
+
+    let transfer = build_fork_transfer(&child, SOURCE, TransferLimits::default()).unwrap();
+
+    let context = &transfer.context;
+    assert!(
+        position(context, "record from grandparent violet")
+            < position(context, "follow-up on the other agent"),
+        "the inherited record comes first:\n{context}"
+    );
+}
+
+#[test]
+fn an_inherited_record_stays_within_the_budget() {
+    let mut child = transcript(vec![
+        user("newest question indigo"),
+        agent_says("newest answer"),
+        turn_done(1),
+    ]);
+    child.meta.fork = Some(crate::transcript::ForkMeta {
+        source_agent: Some("codex".to_string()),
+        carried_context: Some("w".repeat(50_000)),
+        turns_carried: 9,
+        turns_omitted: 0,
+    });
+
+    let transfer = build_fork_transfer(
+        &child,
+        SOURCE,
+        TransferLimits {
+            max_chars: 4_000,
+            max_item_chars: 1_000,
+        },
+    )
+    .unwrap();
+
+    assert!(transfer.context.chars().count() <= 4_000);
+    assert!(transfer.context.contains("newest question indigo"));
+}

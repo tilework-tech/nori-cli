@@ -1750,6 +1750,12 @@ async fn main() -> acp::Result<()> {
 
 fn mock_agent() -> impl ConnectTo<Client> {
     let state = Arc::new(MockState::default());
+    if let Some(first) = std::env::var("MOCK_AGENT_FIRST_SESSION_ID")
+        .ok()
+        .and_then(|value| value.parse::<i64>().ok())
+    {
+        state.next_session_id.store(first, Ordering::SeqCst);
+    }
 
     Agent
         .builder()

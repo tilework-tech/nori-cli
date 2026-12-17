@@ -33,6 +33,7 @@ pub mod adapter_modes;
 pub mod permission_mode;
 pub use nori_acp_host::token_provider;
 pub mod follow_up;
+pub mod fork_transfer;
 pub use follow_up::FollowUpIntent;
 pub use follow_up::FollowUpReceipt;
 pub use follow_up::FollowUpStatus;

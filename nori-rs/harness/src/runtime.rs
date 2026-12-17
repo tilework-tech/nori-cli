@@ -28,6 +28,7 @@ use crate::backend::CancelAdmission;
 use crate::backend::CancelTarget;
 use crate::backend::PromptAdmission;
 use crate::backend::SessionContext;
+pub use crate::backend::prepared::CarriedFork;
 pub use crate::backend::prepared::PreparedAgent;
 pub use crate::backend::prepared::SessionCatalog;
 use crate::session_event_fanout::SessionEventFanout;
@@ -890,6 +891,18 @@ pub enum SessionStart {
     New,
     /// Load, resume, or replay an existing session.
     Resume(SessionResume),
+    /// Fork a saved session natively with ACP `session/fork` on the agent
+    /// that owns it.
+    Fork(SessionFork),
+}
+
+/// A native fork of a saved session on the agent that issued its ACP ID.
+#[derive(Debug, Clone)]
+pub struct SessionFork {
+    /// The parent's ACP session ID on this agent.
+    pub acp_session_id: String,
+    /// Transcript ID of the parent, recorded as the child's lineage.
+    pub parent_conversation_id: String,
 }
 
 /// Everything a frontend must supply to activate a prepared connection.
@@ -1020,6 +1033,7 @@ pub(crate) fn build_backend_config(spec: AgentPrepareSpec) -> AcpBackendConfig {
         mcp_servers: config.mcp_servers.clone(),
         mcp_oauth_credentials_store_mode: OAuthCredentialsStoreMode::default(),
         conversation_id: None,
+        fork_lineage: None,
     }
 }
 
@@ -1064,7 +1078,7 @@ pub(crate) fn launch_session_from(
             .transcript
             .as_ref()
             .map(|transcript| transcript.meta.session_id.clone()),
-        SessionStart::New => None,
+        SessionStart::New | SessionStart::Fork(_) => None,
     };
     let initial_timeline = match &start {
         SessionStart::Resume(resume) => resume
@@ -1076,7 +1090,9 @@ pub(crate) fn launch_session_from(
                 state.timeline.incomplete_history = true;
                 state
             }),
-        SessionStart::New => crate::context_timeline::ContextTimelineState::default(),
+        SessionStart::New | SessionStart::Fork(_) => {
+            crate::context_timeline::ContextTimelineState::default()
+        }
     };
     let context_timeline = Arc::new(tokio::sync::RwLock::new(initial_timeline));
     let normal_shutdown = Arc::new(AtomicBool::new(false));
@@ -1110,6 +1126,7 @@ pub(crate) fn launch_session_from(
                             let failure_label = match &start {
                                 SessionStart::New => "Failed to start ACP session",
                                 SessionStart::Resume(_) => "Failed to resume ACP session",
+                                SessionStart::Fork(_) => "Failed to fork ACP session",
                             };
                             return Err((failure_label, failure.error));
                         }
@@ -1119,10 +1136,20 @@ pub(crate) fn launch_session_from(
             let failure_label = match &start {
                 SessionStart::New => "Failed to start ACP session",
                 SessionStart::Resume(_) => "Failed to resume ACP session",
+                SessionStart::Fork(_) => "Failed to fork ACP session",
             };
             let result = match start {
                 SessionStart::New => {
                     AcpBackend::spawn_with_cancel(agent, backend_event_tx, cancel_admission).await
+                }
+                SessionStart::Fork(fork) => {
+                    AcpBackend::fork_saved_with_cancel(
+                        agent,
+                        fork,
+                        backend_event_tx,
+                        cancel_admission,
+                    )
+                    .await
                 }
                 SessionStart::Resume(resume) => {
                     AcpBackend::resume_with_cancel(

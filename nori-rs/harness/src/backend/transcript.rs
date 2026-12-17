@@ -418,6 +418,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork: None,
         };
 
         let mut lines = vec![TranscriptLine::new(TranscriptEntry::SessionMeta(

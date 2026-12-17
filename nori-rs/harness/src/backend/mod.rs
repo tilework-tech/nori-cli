@@ -245,6 +245,9 @@ pub struct AcpBackendConfig {
     /// Conversation ID assigned before launch, used as the transcript ID.
     /// `None` lets the transcript recorder choose one.
     pub conversation_id: Option<ConversationId>,
+    /// Lineage recorded for a session that forks another conversation. A
+    /// carried record in it is sent once, ahead of the first prompt.
+    pub fork_lineage: Option<crate::transcript::ForkLineage>,
 }
 
 /// First-prompt product context selected from the agent's actual MCP support.
@@ -297,6 +300,9 @@ pub struct AcpBackend {
     approval_policy_tx: watch::Sender<AskForApproval>,
     /// Stored summary from last /compact operation, to be prepended to next prompt
     pending_compact_summary: Arc<Mutex<Option<String>>>,
+    /// Record carried from a fork's parent on another agent, sent verbatim
+    /// ahead of the first prompt that reaches the agent.
+    pending_fork_record: Arc<Mutex<Option<String>>>,
     /// Persistent goal for this ACP session.
     thread_goal_state: Arc<Mutex<thread_goal::ThreadGoalState>>,
     /// True after the active ACP agent has successfully opened the backend-owned
@@ -415,6 +421,7 @@ mod nori_client_context;
 mod nori_client_mcp;
 pub mod prepared;
 mod queue_reclaim;
+mod saved_fork;
 mod session;
 mod session_defaults;
 pub(crate) mod session_reducer;
@@ -449,6 +456,15 @@ use hooks::generate_id;
 use hooks::route_hook_results;
 use hooks::run_prompt_summary;
 use hooks::run_session_start_hooks;
+
+/// The carried record a fork's first prompt starts with, if any.
+fn carried_record(config: &AcpBackendConfig) -> Option<String> {
+    config
+        .fork_lineage
+        .as_ref()
+        .and_then(|lineage| lineage.fork.as_ref())
+        .and_then(|fork| fork.carried_context.clone())
+}
 
 #[cfg(test)]
 mod tests {

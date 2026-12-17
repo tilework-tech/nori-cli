@@ -13,6 +13,8 @@ use tokio::io::AsyncReadExt;
 use tokio::io::AsyncSeekExt;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::mpsc;
+
+use super::ForkLineage;
 use tokio::sync::mpsc::Sender;
 use tokio::sync::oneshot;
 
@@ -137,7 +139,16 @@ impl TranscriptRecorder {
         cli_version: &str,
         acp_session_id: Option<String>,
     ) -> io::Result<Self> {
-        Self::new_with_session_id(nori_home, cwd, agent, cli_version, acp_session_id, None).await
+        Self::new_with_session_id(
+            nori_home,
+            cwd,
+            agent,
+            cli_version,
+            acp_session_id,
+            None,
+            None,
+        )
+        .await
     }
 
     /// Initialize for a new session whose ID was chosen by the caller, such as
@@ -149,6 +160,7 @@ impl TranscriptRecorder {
         cli_version: &str,
         acp_session_id: Option<String>,
         session_id: Option<String>,
+        lineage: Option<ForkLineage>,
     ) -> io::Result<Self> {
         Self::create(
             nori_home,
@@ -157,11 +169,16 @@ impl TranscriptRecorder {
             cli_version,
             acp_session_id,
             session_id,
+            lineage,
             false,
         )
         .await
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one constructor keeps every recorder entry point writing the same metadata"
+    )]
     pub(crate) async fn create(
         nori_home: &Path,
         cwd: &Path,
@@ -169,6 +186,7 @@ impl TranscriptRecorder {
         cli_version: &str,
         acp_session_id: Option<String>,
         session_id: Option<String>,
+        lineage: Option<ForkLineage>,
         retry_sync: bool,
     ) -> io::Result<Self> {
         // Compute project ID from cwd
@@ -222,7 +240,8 @@ impl TranscriptRecorder {
             cli_version: cli_version.to_string(),
             git: git_info,
             acp_session_id,
-            forked_from: None,
+            forked_from: lineage.as_ref().map(|lineage| lineage.forked_from.clone()),
+            fork: lineage.and_then(|lineage| lineage.fork),
         };
 
         // Spawn background writer
@@ -297,6 +316,7 @@ impl TranscriptRecorder {
             git: git_info,
             acp_session_id: Some(new_acp_session_id),
             forked_from: Some(forked_from),
+            fork: None,
         };
 
         // Batch the metadata line plus every seeded entry into a single write.
