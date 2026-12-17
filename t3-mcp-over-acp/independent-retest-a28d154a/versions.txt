@@ -1,0 +1,12 @@
+Bun 1.4.2
+Node v22.20.0
+nori-ai-cli 0.30.0-next.3
+codex-cli 0.177.3
+2.1.321 (Claude Code)
+nori-handroll 0.86.1-next.1
+72a055a97116c83557d8c54828dd2aafa1df024a9e70fa05097376ac36b71fe5  nori
+a9f52256bcb18d983a3870a65927c8fa2366263f974418f75425578fbefc938a  next/nori-handroll
+89ae947fa17ce875abb6128049534fe6c118a71f2e0a4ecb2e332e8c8c24526f  claude.tgz
+405dabd67d753b37ebff047ec634ba8df9e603d2549351498d0557d32a42be1e  codex.tgz
+da1b28a509cfee03a318b7b89116290cab34a7da9d38c883460d82b5e085f800  @agentclientprotocol/codex-acp/dist/index.js
+84eefb2ba062ebb4e2c46f7d8c246152c637e1fa6954e699ea0ed4994f01c24d  @agentclientprotocol/claude-agent-acp/dist/acp-agent.js

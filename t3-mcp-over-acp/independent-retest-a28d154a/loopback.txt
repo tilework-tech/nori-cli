@@ -1,0 +1,20 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"handroll":false,"wire":"2 to 1","refused":9,"callbacks":[["mcp/connect",null],["initialize",null],["notifications/initialized","note-ref"],["tools/list",null],["tools/call","call-ref"]],"reverse":["notifications/tools/list_changed","roots/list"],"close":true}
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close [847.57ms]
+{"reattach":["mcp/connect","initialize","notifications/initialized","notifications/roots/list_changed","tools/list"],"firstNotificationDelivered":true}
+(pass) ordinary same-account reattach, notification first, then discovery [21.89ms]
+{"afterDeferredClose":[],"disconnect":true}
+(pass) session-scoped close while another authorized attachment remains [26.20ms]
+{"afterRotation":["synthetic-tools"]}
+(pass) same server name with a rotated ID [19.25ms]
+{"callbackInReplay":false,"ordinaryToolUpdateInReplay":true}
+(pass) transcript distinction between callback payload and published tool update [22.76ms]
+{"promptBy":"second","firstSaw":["mcp/connect","tools/list"],"secondSaw":[]}
+(pass) two permitted prompt authors declare the T3 built-in server [19.71ms]
+
+ 6 pass
+ 0 fail
+ 77 expect() calls
+Ran 6 tests across 1 file. [2.20s]

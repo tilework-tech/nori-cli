@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/adopt.test.ts:
+{"busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+3572 |   expect(upstreams.get(sessionId)!.prompts).toEqual([headed('hello')]);
+3573 |   expect(adoptionWire!.sent).toEqual([]);
+3574 |
+3575 |   const idle=await attach()
+3576 |   process.stdout.write(JSON.stringify({busy,idle,upstreamMethods:adoptionWire!.sent.map(m=>m.method),originalPrompts:upstreams.get(sessionId)!.prompts.length,terminalEvents:(await readEvents()).filter(event=>event.t==='turn.end').length})+'\n')
+3577 |   expect(idle!=='accepted'||adoptionWire!.sent.some(m=>['session/resume','session/load'].includes(m.method))).toBe(true)
+                                                                                                                     ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/adopt.test.ts:3577:111)
+(fail) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once [123.15ms]
+
+ 0 pass
+ 238 filtered out
+ 1 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [1483.00ms]

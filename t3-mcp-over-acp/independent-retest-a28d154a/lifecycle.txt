@@ -1,0 +1,140 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/independent.test.ts:
+{"mode":"old","result":{"accepted":false,"code":-32603,"message":"This conversation's workspace cannot serve client MCP servers yet. Start a new conversation once the workspace has been refreshed, or attach without MCP servers."},"opened":[["session/new",[]]],"links":0,"releases":1}
+(pass) capability old [60.31ms]
+{"mode":"silent","result":{"accepted":true},"opened":[["session/new",["synthetic-tools"]]],"links":0,"releases":0}
+522 | 				result,
+523 | 				opened: names(w),
+524 | 				links: w.links.size,
+525 | 				releases: releases.length,
+526 | 			});
+527 | 			expect(result.accepted).toBe(false);
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:527:28)
+(fail) capability silent [19.08ms]
+{"mode":"fixed","first":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"retry":{"accepted":false,"code":-32603,"message":"This conversation's agent cannot take new MCP servers while it runs. Close the conversation and reopen it to use them."},"opened":[["session/new",[]]],"links":0,"acquisitions":1}
+(pass) capability fixed [18.91ms]
+{"mode":"ignored addition","first":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start the client's MCP servers while it was running. Close the conversation and reopen it to use them."},"retry":{"accepted":true},"opened":[["session/new",[]],["session/resume",["synthetic-tools"]]],"links":0,"acquisitions":1}
+543 | 			acquisitions: acquisitions.length,
+544 | 		});
+545 | 		expect(first.accepted).toBe(false);
+546 | 		expect(first.code).toBe(-32603);
+547 | 		expect(first.message).toMatch(/MCP/);
+548 | 		expect(retry.accepted).toBe(false);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:548:26)
+(fail) capability ignored addition [319.37ms]
+{"action":"transport","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":false}
+(pass) held tool request on transport [72.59ms]
+{"action":"disconnect","at250ms":"pending","final":"late-result","calls":1,"disconnect":true}
+613 | 			final,
+614 | 			calls: count(),
+615 | 			disconnect: a.traffic.some((t) => t.method === "mcp/disconnect"),
+616 | 		});
+617 | 		expect(count()).toBe(1);
+618 | 		expect(at250ms).toMatch(/^error/);
+                        ^
+error: expect(received).toMatch(expected)
+
+Expected substring or pattern: /^error/
+Received: "pending"
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:618:19)
+(fail) held tool request on disconnect [324.14ms]
+{"action":"rotate","at250ms":"pending","final":"late-result","calls":1,"disconnect":true}
+613 | 			final,
+614 | 			calls: count(),
+615 | 			disconnect: a.traffic.some((t) => t.method === "mcp/disconnect"),
+616 | 		});
+617 | 		expect(count()).toBe(1);
+618 | 		expect(at250ms).toMatch(/^error/);
+                        ^
+error: expect(received).toMatch(expected)
+
+Expected substring or pattern: /^error/
+Received: "pending"
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:618:19)
+(fail) held tool request on rotate [336.19ms]
+{"action":"close","at250ms":"error -32000","final":"error -32000","calls":1,"disconnect":true}
+(pass) held tool request on close [71.81ms]
+{"queue":"supported","delivered":true,"opened":[["session/new",["synthetic-tools"]]],"response":{"accepted":true},"traffic":["mcp/connect","tools/list"]}
+(pass) pre-worker supported [80.87ms]
+{"queue":"old","delivered":true,"opened":[["session/new",[]]],"response":{"accepted":true},"traffic":[]}
+657 | 			delivered,
+658 | 			opened: names(w),
+659 | 			response: await result,
+660 | 			traffic: a.traffic.map((t) => t.params.method ?? t.method),
+661 | 		});
+662 | 		if (mode === "old") expect(delivered).toBe(false);
+                                              ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:662:41)
+(fail) pre-worker old [77.57ms]
+{"queue":"close-before-dial","opened":[["session/resume",["synthetic-tools"]]],"closedClientSaw":["mcp/connect","tools/list"]}
+633 | 			record({
+634 | 				queue: mode,
+635 | 				opened: names(w),
+636 | 				closedClientSaw: a.traffic.map((t) => t.params.method ?? t.method),
+637 | 			});
+638 | 			expect(a.traffic).toHaveLength(0);
+                           ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:638:22)
+(fail) pre-worker close-before-dial [23.23ms]
+{"restore":[["session/resume",["changed"]]],"ids":["next"],"acquisitions":2}
+(pass) fresh worker after release receives changed declarations [25.63ms]
+{"refused":9,"checked":["errors","console","transcript","replay"],"sentinels":["stdio env","http/sse header"],"leaks":0}
+(pass) both transport secrets stay out of logs, stored events and replay [22.70ms]
+{"ids":["srv-1","rotated"],"down":["worker-note","worker-request"],"up":[["notifications/tools/list_changed",null],["roots/list",null]]}
+791 | 		.map((m) => m.params.toolCallId);
+792 | 	const up = w.received.map((m) => [m.method, m.params.toolCallId ?? null]);
+793 | 	record({ ids, down, up });
+794 | 	expect(ids).toEqual(["srv-1", "rotated"]);
+795 | 	expect(down).toEqual(["worker-note", "worker-request"]);
+796 | 	expect(up).toEqual([
+                  ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+      "notifications/tools/list_changed",
+-     "client-note",
++     null,
+    ],
+    [
+      "roots/list",
+-     "client-request",
++     null,
+    ],
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (<scratch>/test/features/acp-middleman/independent.test.ts:796:13)
+(fail) supplied attribution and rotated ID across both directions [18.38ms]
+
+ 7 pass
+ 7 fail
+ 80 expect() calls
+Ran 14 tests across 1 file. [2.73s]
