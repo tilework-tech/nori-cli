@@ -64,7 +64,7 @@ For scale, the retest measured `b8a656f` at 3.06 / 8.75 / 15.49 s for the hard-b
   - `the_cut_never_splits_a_construct_whose_closer_has_arrived`.
 - Guarding (passes on both): `a_long_run_of_hard_breaks_streams_like_the_final_render`, and escaped `\\` stays text in `render_source`.
 - At stack head `4abf948` (same tree as tested `10c6c5d` plus rustfmt): nori-tui 2068 passed with 3 ignored, and across nori-tui, nori-harness, nori-acp-host and tui-pty-e2e 3168 passed, 0 failed.
-- `exit_reaps_in_flight_preparation` (process reaping at exit) flaked 2 of 4 runs during this work and passed in the final full run. It is unrelated to this stack.
+- `exit_reaps_in_flight_preparation` (process reaping at exit) failed 2 of 5 runs during this work (1 of 3 when run alone) and passed in the final full run. It is unrelated to this stack.
 
 ## Still open
 - **Documented trade-off:** an emphasis, code span or link closed more than 8 lines after it opens, or a setext underline after more than 8 lines, streams as written until reflow. Probe 4 shows this.
