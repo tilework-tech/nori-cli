@@ -114,6 +114,9 @@ pub async fn execute_hooks_with_env(
             continue;
         }
 
+        // The script runs in the session's folder, so a path relative to
+        // this process must not be read relative to that folder.
+        let path = &std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
         let mut cmd = if let Some(interpreter) = interpreter_for(path) {
             let mut c = tokio::process::Command::new(interpreter);
             c.arg(path);
@@ -127,6 +130,14 @@ pub async fn execute_hooks_with_env(
         cmd.stdin(std::process::Stdio::null());
         cmd.kill_on_drop(true);
         cmd.envs(env_vars);
+        // Scripts run in the folder of the session they run for.
+        if let Some(cwd) = env_vars.get("NORI_HOOK_CWD") {
+            if Path::new(cwd).is_dir() {
+                cmd.current_dir(cwd);
+            } else {
+                warn!("Hook '{path_str}' runs in this process's folder: {cwd} is not a folder");
+            }
+        }
 
         let child = match cmd.spawn() {
             Ok(child) => child,

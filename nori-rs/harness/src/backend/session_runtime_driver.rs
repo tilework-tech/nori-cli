@@ -645,16 +645,11 @@ impl AcpBackend {
                     && !last_agent_message.is_empty()
                     && !self.post_agent_response_hooks.is_empty()
                 {
-                    let env_vars = HashMap::from([
-                        (
-                            "NORI_HOOK_EVENT".to_string(),
-                            "post_agent_response".to_string(),
-                        ),
-                        (
-                            "NORI_HOOK_RESPONSE_TEXT".to_string(),
-                            last_agent_message.clone(),
-                        ),
-                    ]);
+                    let mut env_vars = self.hook_env("post_agent_response").await;
+                    env_vars.insert(
+                        "NORI_HOOK_RESPONSE_TEXT".to_string(),
+                        last_agent_message.clone(),
+                    );
                     let results = crate::hooks::execute_hooks_with_env(
                         &self.post_agent_response_hooks,
                         self.script_timeout,
@@ -668,16 +663,11 @@ impl AcpBackend {
                     && !last_agent_message.is_empty()
                     && !self.async_post_agent_response_hooks.is_empty()
                 {
-                    let env_vars = HashMap::from([
-                        (
-                            "NORI_HOOK_EVENT".to_string(),
-                            "post_agent_response".to_string(),
-                        ),
-                        (
-                            "NORI_HOOK_RESPONSE_TEXT".to_string(),
-                            last_agent_message.clone(),
-                        ),
-                    ]);
+                    let mut env_vars = self.hook_env("post_agent_response").await;
+                    env_vars.insert(
+                        "NORI_HOOK_RESPONSE_TEXT".to_string(),
+                        last_agent_message.clone(),
+                    );
                     let _ = crate::hooks::execute_hooks_fire_and_forget(
                         self.async_post_agent_response_hooks.clone(),
                         self.script_timeout,
@@ -689,13 +679,8 @@ impl AcpBackend {
                     if let Some(display_text) = &completed_turn.prompt.display_text
                         && !self.post_user_prompt_hooks.is_empty()
                     {
-                        let env_vars = HashMap::from([
-                            (
-                                "NORI_HOOK_EVENT".to_string(),
-                                "post_user_prompt".to_string(),
-                            ),
-                            ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
-                        ]);
+                        let mut env_vars = self.hook_env("post_user_prompt").await;
+                        env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
                         let results = crate::hooks::execute_hooks_with_env(
                             &self.post_user_prompt_hooks,
                             self.script_timeout,
@@ -713,13 +698,8 @@ impl AcpBackend {
                     if let Some(display_text) = &completed_turn.prompt.display_text
                         && !self.async_post_user_prompt_hooks.is_empty()
                     {
-                        let env_vars = HashMap::from([
-                            (
-                                "NORI_HOOK_EVENT".to_string(),
-                                "post_user_prompt".to_string(),
-                            ),
-                            ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
-                        ]);
+                        let mut env_vars = self.hook_env("post_user_prompt").await;
+                        env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
                         let _ = crate::hooks::execute_hooks_fire_and_forget(
                             self.async_post_user_prompt_hooks.clone(),
                             self.script_timeout,

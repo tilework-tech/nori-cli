@@ -71,10 +71,8 @@ impl AcpBackend {
 
         // Execute pre_user_prompt hooks before sending the prompt
         if !self.pre_user_prompt_hooks.is_empty() {
-            let env_vars = HashMap::from([
-                ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
-                ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
-            ]);
+            let mut env_vars = self.hook_env("pre_user_prompt").await;
+            env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
             let results = crate::hooks::execute_hooks_with_env(
                 &self.pre_user_prompt_hooks,
                 self.script_timeout,
@@ -91,10 +89,8 @@ impl AcpBackend {
 
         // Fire-and-forget async pre_user_prompt hooks
         if !self.async_pre_user_prompt_hooks.is_empty() {
-            let env_vars = HashMap::from([
-                ("NORI_HOOK_EVENT".to_string(), "pre_user_prompt".to_string()),
-                ("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone()),
-            ]);
+            let mut env_vars = self.hook_env("pre_user_prompt").await;
+            env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
             let _ = crate::hooks::execute_hooks_fire_and_forget(
                 self.async_pre_user_prompt_hooks.clone(),
                 self.script_timeout,
