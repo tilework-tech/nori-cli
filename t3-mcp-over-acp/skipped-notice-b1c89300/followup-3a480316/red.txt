@@ -1,0 +1,37 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/mcp-over-acp.test.ts:
+2512 |         await first.connection.agent.request('session/close', { sessionId });
+2513 |       if (mode !== 'overlap') first.connection.close();
+2514 |       second ??= await load();
+2515 |       await turnUsingTool({ connection: second.connection, sessionId });
+2516 |       expect(noticesIn(first.updates)).toHaveLength(1);
+2517 |       expect(noticesIn(second.updates)).toHaveLength(0);
+                                               ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 1
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2517:41)
+(fail) a notice about offered servers that were skipped > the same person's second attachment says nothing again (close) [44.49ms]
+2512 |         await first.connection.agent.request('session/close', { sessionId });
+2513 |       if (mode !== 'overlap') first.connection.close();
+2514 |       second ??= await load();
+2515 |       await turnUsingTool({ connection: second.connection, sessionId });
+2516 |       expect(noticesIn(first.updates)).toHaveLength(1);
+2517 |       expect(noticesIn(second.updates)).toHaveLength(0);
+                                               ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 0
+Received length: 1
+
+      at <anonymous> (./sessions/broker/server/test/features/acp-middleman/mcp-over-acp.test.ts:2517:41)
+(fail) a notice about offered servers that were skipped > the same person's second attachment says nothing again (overlap) [33.60ms]
+
+ 3 pass
+ 101 filtered out
+ 2 fail
+ 20 expect() calls
+Ran 5 tests across 1 file. [1.75s]
