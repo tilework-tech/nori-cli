@@ -1,0 +1,80 @@
+{
+  "checkedAt": "2026-12-17T20:45:39Z",
+  "pr": {
+    "baseRefName": "docs/mcp-declaration-minimization",
+    "baseRefOid": "fe62b65bf2343a667b44d4c935350f13906560f5",
+    "headRefName": "docs/mcp-skipped-server-notice",
+    "headRefOid": "ebecd0fa0a8600ad6dbf2fcd45d5d41abc47c92c",
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-12-17T20:36:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50151732001/job/154650907165",
+        "name": "check",
+        "startedAt": "2026-12-17T20:35:46Z",
+        "status": "COMPLETED",
+        "workflowName": "Monorepo Sanity"
+      }
+    ],
+    "url": "https://github.com/tilework-tech/nori-monorepo/pull/324"
+  },
+  "checks": {
+    "checks": [
+      {
+        "conclusion": "success",
+        "head_sha": "ebecd0fa0a8600ad6dbf2fcd45d5d41abc47c92c",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50151732001/job/154650907165",
+        "name": "check",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1
+  },
+  "workflows": {
+    "runs": [
+      {
+        "conclusion": "success",
+        "head_sha": "ebecd0fa0a8600ad6dbf2fcd45d5d41abc47c92c",
+        "html_url": "https://github.com/tilework-tech/nori-monorepo/actions/runs/50151732001",
+        "name": "Monorepo Sanity",
+        "status": "completed"
+      }
+    ],
+    "total_count": 1
+  },
+  "suites": {
+    "suites": [
+      {
+        "app": "blacksmith-sh",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      },
+      {
+        "app": "sentry",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      },
+      {
+        "app": "jiro-by-nori",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      },
+      {
+        "app": "github-actions",
+        "conclusion": "success",
+        "latest_check_runs_count": 1,
+        "status": "completed"
+      }
+    ],
+    "total_count": 4
+  },
+  "legacyStatus": {
+    "message": "Resource not accessible by integration",
+    "status": "403"
+  }
+}

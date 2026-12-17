@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-12-17T20:45:37Z",
+  "pr": {
+    "baseRefName": "feat/mcp-unsupported-only-refusal",
+    "baseRefOid": "a18819fbcd58b9dbcf11608ff1cb798a25e0e98f",
+    "headRefName": "feat/mcp-skipped-server-notice",
+    "headRefOid": "3a480316fbcf91b42ba7b9fac65b96abe5a520ae",
+    "state": "OPEN",
+    "statusCheckRollup": [],
+    "url": "https://github.com/tilework-tech/nori-sessions/pull/3722"
+  },
+  "checks": {
+    "checks": [],
+    "total_count": 0
+  },
+  "workflows": {
+    "runs": [],
+    "total_count": 0
+  },
+  "suites": {
+    "suites": [
+      {
+        "app": "blacksmith-sh",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      },
+      {
+        "app": "sentry",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      },
+      {
+        "app": "jiro-by-nori",
+        "conclusion": null,
+        "latest_check_runs_count": 0,
+        "status": "queued"
+      }
+    ],
+    "total_count": 3
+  },
+  "legacyStatus": {
+    "message": "Resource not accessible by integration",
+    "status": "403"
+  }
+}

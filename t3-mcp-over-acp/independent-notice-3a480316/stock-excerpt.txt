@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+test/features/acp-middleman/mcp-over-acp-hub.test.ts:
+test/features/acp-middleman/mcp-over-acp.test.ts:
+(pass) a notice about offered servers that were skipped > names the skipped servers once, on the supplier's next turn, and the shared tool still works [28.44ms]
+(pass) a notice about offered servers that were skipped > counts the skipped servers by kind when the client sent no names [23.44ms]
+(pass) a notice about offered servers that were skipped > a name that is not a plain label is counted, not shown [23.25ms]
+(pass) a notice about offered servers that were skipped > a client without notices gets the same words once as a line of text [25.23ms]
+(pass) a notice about offered servers that were skipped > a supplier that offered only ACP servers gets no notice [21.04ms]
+(pass) a notice about offered servers that were skipped > a supplier that offered no servers gets no notice [23.93ms]
+(pass) a notice about offered servers that were skipped > with forwarding off, a mixed list gets no notice and the chat works [20.87ms]
+(pass) a notice about offered servers that were skipped > the unsupported-only refusal is unchanged and sends no notice [16.65ms]
+(pass) a notice about offered servers that were skipped > another participant's turn shows them nothing, and the supplier hears it on their own turn [26.52ms]
+(pass) a notice about offered servers that were skipped > a session/load reconnect offering the same servers in another order says nothing again [24.66ms]
+(pass) a notice about offered servers that were skipped > a session/resume reconnect offering the same servers in another order says nothing again [21.64ms]
+(pass) a notice about offered servers that were skipped > the same person's second attachment says nothing again (drop) [23.52ms]
+(pass) a notice about offered servers that were skipped > the same person's second attachment says nothing again (close) [29.07ms]
+(pass) a notice about offered servers that were skipped > the same person's second attachment says nothing again (overlap) [28.21ms]
+(pass) a notice about offered servers that were skipped > a reconnect before the first turn still hears it once [31.57ms]
+(pass) a notice about offered servers that were skipped > a reconnect that skips a different set says so once more [23.54ms]
+(pass) a notice about offered servers that were skipped > the notice stays out of logs, the stored transcript, and replay [21.76ms]
+test/fleet/acp-bridge-mcp-over-acp.test.ts:
+ 128 pass
+ 0 fail
+ 611 expect() calls
+Ran 128 tests across 3 files. [11.40s]

@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+test/features/acp-middleman/lifecycle.test.ts:
+{"mode":"drop","first":1,"secondAtLoad":0,"secondAfterTurn":0}
+(pass) a notice about offered servers that were skipped > same principal drop [80.94ms]
+{"mode":"close","first":1,"secondAtLoad":0,"secondAfterTurn":0}
+(pass) a notice about offered servers that were skipped > same principal close [31.40ms]
+{"mode":"overlap","first":1,"secondAtLoad":0,"secondAfterTurn":0}
+(pass) a notice about offered servers that were skipped > same principal overlap [31.33ms]
+
+ 3 pass
+ 0 fail
+ 15 expect() calls
+Ran 3 tests across 1 file. [1212.00ms]
