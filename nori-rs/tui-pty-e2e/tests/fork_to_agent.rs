@@ -371,3 +371,34 @@ fn a_carried_fork_that_cannot_start_shows_no_success_notice() {
     quit(child);
     assert_eq!(workspace.transcripts(), vec![parent]);
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_native_fork_of_a_session_with_no_finished_turn_is_refused() {
+    let workspace = Workspace::new();
+    let native = |config: SessionConfig| {
+        config
+            .with_agent_env("MOCK_AGENT_SUPPORT_SESSION_FORK", "1")
+            .with_agent_env("MOCK_AGENT_SUPPORT_LOAD_SESSION", "1")
+    };
+    let mut session =
+        TuiSession::spawn_with_config(30, 110, native(workspace.config())).expect("spawn");
+    session.wait_until_ready().expect("ready");
+    session.settle(Duration::from_millis(500));
+    quit(session);
+    let transcripts = workspace.transcripts();
+    assert_eq!(transcripts.len(), 1, "{transcripts:?}");
+    let parent = transcripts[0].clone();
+
+    let mut child = TuiSession::spawn_with_config(
+        30,
+        110,
+        native(fork_to(&workspace, &parent, "mock-model")),
+    )
+    .expect("spawn fork");
+    wait_for_phrase(&mut child, "no finished turns").expect("the refusal explains why");
+    let screen = flat(&child.screen_contents());
+    assert!(!screen.contains("Forked session"), "{screen}");
+    quit(child);
+    assert_eq!(workspace.transcripts(), vec![parent]);
+}

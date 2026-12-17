@@ -392,26 +392,28 @@ Fork a saved session (`nori resume --fork-to`, flags in
   re-run and approvals start fresh, and how to reopen the original. Record
   limits: [harness docs](../nori-rs/harness/docs.md#forks).
 - Either notice appears only after the new session has started.
-- A session with no finished turns is not forked: "Couldn't fork session
-  <id>: the source conversation has no finished turns to carry." No session
-  starts and there is no fallback.
-- When the agent refuses a native fork (for example Codex before its first
-  turn, or a busy session), answers with the parent's own ID, or the new
-  session cannot start, Nori shows only the error, with the agent's own
-  reason, and only the parent transcript remains. A refused native fork does
-  not fall back to a carried fork.
+- A session with no finished turns is not forked, natively or carried. Nori
+  checks this before it calls `session/fork`: "Couldn't fork session <id>:
+  the source conversation has no finished turns to carry." No session starts
+  and there is no fallback.
+- When the agent refuses a native fork (for example a busy session),
+  answers with the parent's own ID, or the new session cannot start, Nori
+  shows only the error, with the agent's own reason, and only the parent
+  transcript remains. A refused native fork does not fall back to a carried
+  fork.
 - The new conversation is its own saved session that `nori resume` lists.
   On resume, an agent that supports load or resume restores the session
   itself; a carried record is sent again only if no prompt was ever
-  answered. For an agent without load, Nori rebuilds the session from the
+  sent. For an agent without load, Nori rebuilds the session from the
   transcript and sends the carried record again ahead of the rebuilt
   summary; the rebuilt transcript keeps the `forked_from` and `fork`
   lineage. The parent transcript is never modified.
 - No permissions or approvals are inherited. The workspace trust and
   `AGENT`'s normal permission mode apply.
-- A mid-turn source carries only its finished turns, natively or carried.
-  Whether the agent accepts a native fork of a busy session is up to the
-  agent; the ACP fork RFD is a draft.
+- The child's transcript and any carried record hold only turns up to the
+  last answered prompt. A busy turn and follow-ups injected into it are left
+  out. What an agent's own native fork keeps of an unfinished turn is up to
+  the agent; the ACP fork RFD is a draft.
 - Not yet available from the TUI's `/fork` picker, from `nori attach`, or over
   the host wire.
 

@@ -57,7 +57,21 @@ impl App {
             && capabilities.session_capabilities.fork.is_some()
             && capabilities.load_session;
 
-        let (agent, start, notice) = match (native, parent.meta.acp_session_id.clone()) {
+        // Both paths need a finished turn: a fork never starts from an
+        // empty or entirely unfinished conversation.
+        let transfer = match build_fork_transfer(&parent, &source, TransferLimits::default()) {
+            Ok(transfer) => transfer,
+            Err(error) => {
+                tokio::spawn(agent.shutdown());
+                self.chat_widget
+                    .add_error_message(format!("Couldn't fork session {parent_id}: {error}."));
+                self.chat_widget
+                    .add_info_message(host_candidate::NO_SESSION_HINT.to_string(), None);
+                tui.frame_requester().schedule_frame();
+                return Ok(());
+            }
+        };
+        let (agent, start, notice) = match (native, parent.meta.acp_session_id) {
             (true, Some(acp_session_id)) => (
                 agent,
                 SessionStart::Fork(SessionFork {
@@ -69,28 +83,13 @@ impl App {
                 ),
             ),
             (true, None) | (false, _) => {
-                match build_fork_transfer(&parent, &source, TransferLimits::default()) {
-                    Ok(transfer) => {
-                        let notice =
-                            carried_notice(&parent_id, &source_name, &target_name, &transfer);
-                        let agent = agent.with_carried_fork(CarriedFork {
-                            parent_conversation_id: parent_id,
-                            source_agent: (!source.is_empty()).then_some(source),
-                            transfer,
-                        });
-                        (agent, SessionStart::New, notice)
-                    }
-                    Err(error) => {
-                        tokio::spawn(agent.shutdown());
-                        self.chat_widget.add_error_message(format!(
-                            "Couldn't fork session {parent_id}: {error}."
-                        ));
-                        self.chat_widget
-                            .add_info_message(host_candidate::NO_SESSION_HINT.to_string(), None);
-                        tui.frame_requester().schedule_frame();
-                        return Ok(());
-                    }
-                }
+                let notice = carried_notice(&parent_id, &source_name, &target_name, &transfer);
+                let agent = agent.with_carried_fork(CarriedFork {
+                    parent_conversation_id: parent_id,
+                    source_agent: (!source.is_empty()).then_some(source),
+                    transfer,
+                });
+                (agent, SessionStart::New, notice)
             }
         };
 

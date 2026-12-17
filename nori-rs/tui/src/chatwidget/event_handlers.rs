@@ -391,6 +391,9 @@ impl ChatWidget {
             }
             nori_protocol::NoriEvent::Notice(notice) => self.on_warning(notice.message),
             nori_protocol::NoriEvent::RequestFailed(failure) => {
+                if failure.kind == nori_protocol::RequestFailureKind::Fatal {
+                    self.start_notice = None;
+                }
                 if !self.session_configured_received {
                     self.bottom_pane.hide_status_indicator();
                 }
