@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [38;5;2m〉[1m[39mnori CLI[0;2m[39m[49m v0.0.0
+
+  System       [0m[39m[49m/tmp/s5v/…/project
+[2m  Agent        [0m[39m[49mMock ACP
+
+[2m• [0m[39m[49mMock ACP options: Model=[1m[38;5;6mMock Default
+Model[0m[39m[49m, Thought Level=[1m[38;5;6mMedium[0;2m[39m[49m (/config
+to change)
+
+
+[1m〉[0m[39m[49mnotes please
+
+
+[2m• [0m[39m[49mShipping notes for the [1msynthetic
+[0m[39m[49m  [1mwarehouse[0m[39m[49m team,
+  covering [38;5;6mlate orders[39m and
+  pallet_counting_procedures_for_overnig
+  ht_shifts today.
+
+  [1m## First plain line
+[0m[39m[49m  [1msecond plain line
+[0m[39m[49m  [1mthird plain line
+
+[0m[39m[49m  - a list item that wraps across the
+    narrow terminal width easily
+  - an item with [3memphasis
+[0m[39m[49m    [3mcontinuing[0m[39m[49m on the next line
+  - a third item
+
+  [38;5;12m1. [39malpha step
+  [38;5;12m2. [39mbeta step
+
+  Ends with a hard break
+  then continues here.
+
+  Done.
+
+
+[1m〉
+
+[0m[39m[49m  [1m/[0;2m[39m[49m commands · [0;1m[39m[49m![0;2m[39m[49m shell · [0;1m[39m[49m@[0;2m[39m[49m files

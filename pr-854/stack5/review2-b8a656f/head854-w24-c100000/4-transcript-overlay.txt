@@ -1,0 +1,60 @@
+/ T R A N S C R I P T /
+  〉nori CLI v0.0.0
+
+  System       …roject
+  Agent        Mock ACP
+
+• Mock ACP options: Mode
+
+
+
+〉notes please
+
+
+• Shipping notes for the
+  synthetic
+  warehouse team,
+  covering late
+  orders and
+  pallet_counting_proced
+  ures_for_overnight_shi
+  fts today.
+
+  ## First plain line
+  second plain line
+  third plain line
+
+  - a list item that
+    wraps across the
+    narrow terminal
+    width easily
+  - an item with
+    emphasis
+┄ 11 more lines
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+───────────────── 100% ─
+ ↑/↓ to scroll   pgup/pg
+ q to quit   esc to edit
+

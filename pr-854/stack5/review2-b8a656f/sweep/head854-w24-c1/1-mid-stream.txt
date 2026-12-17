@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       …roject
+  Agent        Mock ACP
+
+• Mock ACP options:
+Model=Mock Default
+Model, Thought
+Level=Medium (/config to
+change)
+
+
+〉notes please
+
+
+• Shipping notes for the
+  synthetic
+  warehouse team,
+  covering late
+  orders and
+  pallet_counting_proced
+  ures_for_overnight_shi
+  fts today.
+
+  ## First plain line
+  second plain line
+  third plain line
+  - a list item that
+    wraps across the
+    narrow terminal
+    width easily
+
+• Yelling at the compile
+
+
+〉
+
+  / commands · ! shell
