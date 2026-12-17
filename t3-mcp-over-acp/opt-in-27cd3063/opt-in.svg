@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" font-family="Inter, Helvetica, Arial, sans-serif">
+  <rect width="960" height="520" fill="#0f1412"/>
+  <text x="40" y="52" fill="#e8efe9" font-size="24" font-weight="600">Forwarding local MCP tools to a cloud chat is opt-in</text>
+  <text x="40" y="80" fill="#9fb0a6" font-size="14">Synthetic test run · Sessions 27cd3063 · Handroll 6784e34 · inert tool "synthetic_echo"</text>
+
+  <rect x="40" y="110" width="430" height="370" rx="10" fill="#161d1a" stroke="#2c3a33"/>
+  <text x="64" y="146" fill="#e8efe9" font-size="18" font-weight="600">Off (default)</text>
+  <text x="64" y="172" fill="#9fb0a6" font-size="13" font-family="JetBrains Mono, monospace">nori cloud  (no NORI_CLOUD_FORWARD_MCP)</text>
+  <text x="64" y="210" fill="#c9d4cd" font-size="14">initialize → mcpCapabilities.acp: false</text>
+  <text x="64" y="238" fill="#c9d4cd" font-size="14">T3 declares t3-code (stdio fallback, or acp)</text>
+  <text x="64" y="266" fill="#c9d4cd" font-size="14">→ ignored unread; harness gets mcpServers []</text>
+  <text x="64" y="294" fill="#c9d4cd" font-size="14">→ no remote command started, nothing logged</text>
+  <text x="64" y="322" fill="#c9d4cd" font-size="14">prompt → end_turn (chat works)</text>
+  <rect x="64" y="350" width="382" height="96" rx="8" fill="#0f1412" stroke="#2c3a33"/>
+  <text x="84" y="384" fill="#9fb0a6" font-size="13">client tool traffic</text>
+  <text x="84" y="428" fill="#e8efe9" font-size="36" font-weight="700" font-family="JetBrains Mono, monospace">0 frames</text>
+
+  <rect x="490" y="110" width="430" height="370" rx="10" fill="#161d1a" stroke="#3ccf7a"/>
+  <text x="514" y="146" fill="#e8efe9" font-size="18" font-weight="600">On (the supplier opts in)</text>
+  <text x="514" y="172" fill="#9fb0a6" font-size="11.5" font-family="JetBrains Mono, monospace">NORI_CLOUD_TRANSPORT=acp NORI_CLOUD_FORWARD_MCP=1</text>
+  <text x="514" y="210" fill="#c9d4cd" font-size="14">initialize + nori/forwardClientMcp → acp: true</text>
+  <text x="514" y="238" fill="#c9d4cd" font-size="14">acp servers forwarded; stdio/http skipped unread</text>
+  <text x="514" y="266" fill="#c9d4cd" font-size="14">Bob (other participant) prompts the shared chat</text>
+  <text x="514" y="294" fill="#c9d4cd" font-size="14">→ harness calls synthetic_echo on Alice's client</text>
+  <text x="514" y="322" fill="#c9d4cd" font-size="14">reconnect: Handroll re-sends the same opt-in</text>
+  <rect x="514" y="350" width="382" height="96" rx="8" fill="#0f1412" stroke="#3ccf7a"/>
+  <text x="534" y="384" fill="#9fb0a6" font-size="13">tools/call reaching the supplier</text>
+  <text x="534" y="428" fill="#3ccf7a" font-size="36" font-weight="700" font-family="JetBrains Mono, monospace">1 call → result</text>
+
+  <text x="40" y="505" fill="#6f8278" font-size="12">Once on, anyone who can prompt the shared conversation can use the offered tools. No per-user or per-turn controls.</text>
+</svg>

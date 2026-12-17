@@ -1,0 +1,29 @@
+PASS MCP-over-ACP capability > initialize advertises ACP-transport MCP servers to a client that opts in to forwarding
+PASS forwarding client MCP servers is off unless the client opts in > a client that does not opt in is not offered ACP-transport MCP
+PASS forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares its stdio fallback gets a working conversation with no client tool traffic
+PASS forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares ACP servers anyway gets a working conversation with no client tool traffic
+PASS forwarding client MCP servers is off unless the client opts in > session/load from a client that does not opt in ignores its declarations
+PASS forwarding client MCP servers is off unless the client opts in > session/resume from a client that does not opt in ignores its declarations
+PASS forwarding client MCP servers is off unless the client opts in > once the supplier opts in, another participant's prompt can use the offered tool
+PASS forwarding client MCP servers is off unless the client opts in > opting in through clientCapabilities._meta works like initialize _meta
+PASS forwarding client MCP servers is off unless the client opts in > a supplier whose socket drops and who reattaches without opting in gets no client tool traffic, and the chat still works
+PASS forwarding client MCP servers is off unless the client opts in > a supplier who reconnects without opting in gets no client tool traffic
+PASS MCP server validation > session/new from an opted-in client drops stdio without a type unread and forwards only its ACP servers
+PASS MCP server validation > session/new from an opted-in client drops stdio with a type unread and forwards only its ACP servers
+PASS MCP server validation > session/new from an opted-in client drops http unread and forwards only its ACP servers
+PASS MCP server validation > session/new from an opted-in client drops sse unread and forwards only its ACP servers
+PASS MCP server validation > session/new from an opted-in client drops an unknown type unread and forwards only its ACP servers
+PASS MCP server validation > session/new from an opted-in client drops acp mixed with http unread and forwards only its ACP servers
+PASS MCP server validation > session/new refuses acp without a serverId before allocating anything
+PASS MCP server validation > session/load refuses acp without a serverId without attaching or acquiring
+PASS MCP server validation > session/resume refuses acp without a serverId without attaching or acquiring
+PASS MCP server validation > session/new refuses two acp servers with one serverId before allocating anything
+PASS MCP server validation > session/load refuses two acp servers with one serverId without attaching or acquiring
+PASS MCP server validation > session/resume refuses two acp servers with one serverId without attaching or acquiring
+PASS where MCP-over-ACP cannot run > a Native managed host does not grant forwarding, and ignores the servers a client declares
+PASS a harness that outlived its broker > an adopted harness serving other servers than the client declares is known to need them
+PASS a harness that outlived its broker > an adopted harness reporting the declared servers in another order is left alone
+PASS a harness that outlived its broker > an adopted harness already serving the declared servers is left alone
+PASS MCP payload privacy > declarations, arguments, and results stay out of logs, transcripts, and replay
+
+mcp-over-acp.test.ts: 68 pass, 0 fail

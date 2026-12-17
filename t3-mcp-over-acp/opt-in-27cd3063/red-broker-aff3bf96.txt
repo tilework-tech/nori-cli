@@ -1,0 +1,9 @@
+(fail) MCP-over-ACP capability > initialize advertises ACP-transport MCP servers to a client that opts in to forwarding [45.17ms]
+(fail) forwarding client MCP servers is off unless the client opts in > a client that does not opt in is not offered ACP-transport MCP [16.27ms]
+(fail) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares its stdio fallback gets a working conversation with no client tool traffic [16.26ms]
+(fail) forwarding client MCP servers is off unless the client opts in > a client that does not opt in and declares ACP servers anyway gets a working conversation with no client tool traffic [42.71ms]
+(fail) forwarding client MCP servers is off unless the client opts in > session/load from a client that does not opt in ignores its declarations [26.42ms]
+(fail) forwarding client MCP servers is off unless the client opts in > session/resume from a client that does not opt in ignores its declarations [18.93ms]
+(fail) forwarding client MCP servers is off unless the client opts in > a supplier who reconnects without opting in gets no client tool traffic [24.65ms]
+ 59 pass
+ 7 fail

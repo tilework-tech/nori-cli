@@ -1,0 +1,26 @@
+test cloud_transport_tests::forwarding_client_mcp_is_on_with_the_acp_transport_and_1 ... ok
+test cloud_transport_tests::forwarding_client_mcp_is_off_unless_asked_for ... ok
+test cloud_transport_tests::forwarding_client_mcp_without_the_acp_transport_is_refused ... ok
+test cloud_transport_tests::unknown_values_are_refused ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+test cloud_acp_requires_https_for_non_loopback_brokers_before_requesting_credentials ... ok
+test cloud_acp_answers_an_initialize_that_cannot_carry_the_forwarding_opt_in ... ok
+test websocket_flushes_queued_messages_before_the_connector_runtime_stops ... ok
+test websocket_treats_a_remote_normal_close_as_clean ... ok
+test websocket_rejects_an_upgrade_without_a_connection_id ... ok
+test cloud_acp_reports_session_limit_and_review_hold_on_the_open_socket ... ok
+test cloud_acp_bootstraps_local_authentication_and_forwards_onboarding_purpose ... ok
+test cloud_acp_offers_acp_mcp_before_sign_in_only_when_forwarding_is_opted_in ... ok
+test cloud_acp_asks_to_forward_client_mcp_on_initialize_and_reconnect_when_opted_in ... ok
+test cloud_acp_restores_other_sessions_after_one_resume_is_refused ... ok
+test cloud_acp_reports_connection_limit_without_looping_on_429 ... ok
+test streamable_http_rejects_initialize_without_a_connection_id ... ok
+test streamable_http_does_not_follow_endpoint_redirects ... ok
+test websocket_is_a_transparent_text_frame_bridge_and_ignores_binary ... ok
+test streamable_http_deletes_the_connection_when_stdio_output_fails ... ok
+test cloud_acp_stops_after_nine_unsuccessful_replacement_dials ... ok
+test streamable_http_supports_http2_sse_cookies_and_session_routing ... ok
+test cloud_acp_switches_the_authenticated_connection_before_acknowledging_login ... ok
+test cloud_acp_reconnects_with_rotated_bearer_and_resumes_only_attached_transcripts ... ok
+test cloud_acp_carries_mcp_over_acp_unchanged ... ok
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s

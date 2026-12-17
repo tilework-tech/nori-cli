@@ -1,0 +1,9 @@
+(fail) MCP server validation > session/new from an opted-in client drops stdio without a type unread and forwards only its ACP servers [16.31ms]
+(fail) MCP server validation > session/new from an opted-in client drops stdio with a type unread and forwards only its ACP servers [15.78ms]
+(fail) MCP server validation > session/new from an opted-in client drops http unread and forwards only its ACP servers [16.04ms]
+(fail) MCP server validation > session/new from an opted-in client drops sse unread and forwards only its ACP servers [15.72ms]
+(fail) MCP server validation > session/new from an opted-in client drops an unknown type unread and forwards only its ACP servers [15.50ms]
+(fail) MCP server validation > session/new from an opted-in client drops acp mixed with http unread and forwards only its ACP servers [15.31ms]
+(fail) where MCP-over-ACP cannot run > a Native managed host does not grant forwarding, and ignores the servers a client declares [16.11ms]
+ 61 pass
+ 7 fail
