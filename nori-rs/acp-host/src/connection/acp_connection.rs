@@ -1136,7 +1136,7 @@ impl AcpConnection {
         // Only mirror a successful response onto the public boundary. Unlike
         // prompt/new-session requests (whose raw errors are the user-facing
         // surface), a config-option request's outcome is returned to the caller
-        // and rendered by the `/model` flow — which shows a friendly message and
+        // as the agent's reason, which the `/model` flow shows, and the flow
         // may persist-and-restart. Mirroring the raw JSON-RPC error here too
         // would surface a confusing duplicate "Internal error" cell.
         if let Ok(ok_response) = &response {
@@ -1150,7 +1150,8 @@ impl AcpConnection {
                 })))
                 .await;
         }
-        let response = response.context("Failed to set ACP session config option")?;
+        let response =
+            response.map_err(|error| anyhow::anyhow!(crate::refusal::refusal_reason(&error)))?;
 
         if let Ok(mut state) = self.session_config_state.write() {
             state.config_options = response.config_options;

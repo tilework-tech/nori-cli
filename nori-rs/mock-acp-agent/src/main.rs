@@ -2286,6 +2286,11 @@ fn mock_agent() -> impl ConnectTo<Client> {
                     let Some(value) = arguments.value.as_value_id().map(ToString::to_string) else {
                         return responder.respond_with_error(acp::Error::invalid_params());
                     };
+                    if arguments.config_id.to_string() == "model"
+                        && let Some(error) = scripted_config_refusal()
+                    {
+                        return responder.respond_with_error(error);
+                    }
 
                     let result = {
                         let mut sessions = state.session_configs.lock().unwrap();
@@ -2459,4 +2464,21 @@ fn with_prompt_usage(response: acp::PromptResponse) -> acp::PromptResponse {
     let usage: acp::Usage =
         serde_json::from_str(&usage).expect("MOCK_AGENT_PROMPT_USAGE must be ACP Usage JSON");
     response.usage(usage)
+}
+
+/// `MOCK_AGENT_CONFIG_REFUSAL_JSON` (`{"code", "message", "data"}`): the error
+/// every model change is refused with.
+fn scripted_config_refusal() -> Option<acp::Error> {
+    let json = std::env::var("MOCK_AGENT_CONFIG_REFUSAL_JSON").ok()?;
+    let refusal: serde_json::Value = serde_json::from_str(&json).ok()?;
+    let code = refusal["code"]
+        .as_i64()
+        .and_then(|code| i32::try_from(code).ok())
+        .unwrap_or(-32603);
+    let message = refusal["message"].as_str().unwrap_or_default().to_string();
+    let error = acp::Error::new(code, message);
+    Some(match refusal.get("data") {
+        Some(data) => error.data(data.clone()),
+        None => error,
+    })
 }
