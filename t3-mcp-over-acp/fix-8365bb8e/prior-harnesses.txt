@@ -1,0 +1,36 @@
+== lifecycle (null-safe)
+(pass) capability old
+(pass) capability silent
+(pass) capability fixed
+(pass) capability ignored addition
+(pass) held tool request on transport
+(pass) held tool request on disconnect
+(pass) held tool request on rotate
+(pass) held tool request on close
+(pass) pre-worker supported
+(pass) pre-worker old
+(pass) pre-worker close-before-dial
+(pass) fresh worker after release receives changed declarations
+(pass) both transport secrets stay out of logs, stored events and replay
+(pass) supplied attribution and rotated ID across both directions
+ 14 pass
+ 0 fail
+== original strict
+(pass) loopback /acp negotiation, setup matrix, tool correlation, notifications, close
+(pass) ordinary same-account reattach, notification first, then discovery
+(pass) session-scoped close while another authorized attachment remains
+(pass) same server name with a rotated ID
+(pass) transcript distinction between callback payload and published tool update
+(pass) two permitted prompt authors declare the T3 built-in server
+ 6 pass
+ 0 fail
+== adoption
+{"busy":"error -32603","idle":"error -32603","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+== bridge
+{"pendingAfter500ms":true,"afterReplacement":[-32000],"copies":1}
+(pass) bridge MCP-over-ACP tunnel > holds a call across a socket gap and fails it on broker replacement
+ 1 pass
+ 0 fail

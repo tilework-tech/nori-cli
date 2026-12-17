@@ -1,0 +1,7 @@
+(fail) a harness that outlived its broker > an adopted harness reporting the declared servers in another order is left alone
+(fail) lifecycle edges after a retest > a declaration refused because one server did not start leaves no route to the refused client
+(fail) lifecycle edges after a retest > a server ID rotated while its first connection opens is never used
+(fail) lifecycle edges after a retest > a server whose last connection the harness closed no longer counts as installed
+(fail) lifecycle edges after a retest > a client request to the harness's side ends at once on worker disconnect, and its late answer is dropped
+(fail) lifecycle edges after a retest > a client request to the harness's side ends at once on server ID rotation, and its late answer is dropped
+90 pass, 12 fail, 0 skip (102 tests across 2 files)

@@ -1,0 +1,36 @@
+== edge
+{"reverse":"disconnect","early":"error -32000","final":"error -32000","requests":1,"clientDisconnected":true}
+(pass) additional: held reverse roots/list on disconnect
+{"reverse":"rotate","early":"error -32000","final":"error -32000","requests":1,"clientDisconnected":true}
+(pass) additional: held reverse roots/list on rotate
+{"rotationDuringConnect":true,"early":"error -32000","final":"error -32000","events":[["mcp/connect","srv-1"],["mcp/disconnect","retired"],["mcp/connect","new-id"],["initialize","client-conn-2"],["notifications/initialized","client-conn-2"],["tools/list","clie
+(pass) additional: rotate while first client connection opens
+{"afterLastDisconnect":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"retiredLinkCode":-32002,"opened":[["session/new",["synthe
+(pass) additional: re-declare after only shim exits
+{"partial":{"accepted":false,"code":-32603,"message":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."},"discovery":{"accepted":false,"code":-32002,"message":"Unknown MCP con
+(pass) additional: refused partial installation stops discovery
+{"mode":"old","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's workspace cannot serve your MCP servers yet. Start a new conversation once the workspace has been refreshed, or continue without MCP servers."}]}
+(pass) additional: queued old tells sender
+{"mode":"silent","ack":"queued","ran":false,"failures":[{"matched":true,"error":"This conversation's agent did not start your MCP servers. Close the conversation and reopen it to use them, or continue without them."}]}
+(pass) additional: queued silent tells sender
+{"releaseBeforeDial":true,"opened":[["session/resume",[]]],"discovery":[],"closedClientSaw":[]}
+(pass) additional: release attachment before allocation
+ 8 pass
+ 0 fail
+== adoption-routes
+{"mode":"changed","busy":"error -32603 This conversation's agent is running a turn, so it cannot take changed MCP servers now. Try again when the turn ends.","idle":"error -32603 This conversation's agent cannot take new MCP servers while it runs. Close the co
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+{"mode":"one","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+{"mode":"same","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
+{"mode":"reversed","busy":"accepted","idle":"accepted","upstreamMethods":[],"originalPrompts":1,"terminalEvents":1}
+(pass) a replacement middleman adopts the original turn, replays prior output, and commits its detached response once
+ 1 pass
+ 0 fail
