@@ -159,7 +159,7 @@ impl AcpBackend {
             ("NORI_HOOK_EVENT", event.to_string()),
             ("NORI_HOOK_CONVERSATION_ID", conversation_id),
             ("NORI_HOOK_ACP_SESSION_ID", acp_session_id),
-            ("NORI_HOOK_CWD", self.cwd.display().to_string()),
+            ("NORI_HOOK_CWD", self.cwd().display().to_string()),
         ]
         .into_iter()
         .filter(|(_, value)| !value.is_empty())

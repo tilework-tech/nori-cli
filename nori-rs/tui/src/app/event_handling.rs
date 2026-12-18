@@ -234,6 +234,15 @@ impl App {
                 text,
                 found,
             } => self.on_host_folders_found(generation, &text, found),
+            AppEvent::WorktreeMoved { generation, cwd } => {
+                if self.chat_widget.session_generation() == generation {
+                    self.update_search_directory(cwd.clone());
+                    self.chat_widget.on_worktree_moved(cwd);
+                } else if let Some(parked) = self.session_deck.parked_mut(generation) {
+                    parked.widget.on_worktree_moved(cwd);
+                }
+                tui.frame_requester().schedule_frame();
+            }
             AppEvent::NewSessionIn(folder) => {
                 self.new_session_in(folder, tui.frame_requester());
                 tui.frame_requester().schedule_frame();
@@ -853,6 +862,12 @@ impl App {
                         self.chat_widget.add_error_message(message);
                     }
                 } else {
+                    if let nori_protocol::SessionEvent::Nori(
+                        nori_protocol::NoriEvent::SessionForked(fork),
+                    ) = &event
+                    {
+                        self.display_fork(tui, generation, fork).await?;
+                    }
                     self.deliver_session_event(generation, event);
                     tui.frame_requester().schedule_frame();
                 }
@@ -1682,6 +1697,9 @@ impl App {
                 project_id,
                 session_id,
             } => {
+                if nori_home == self.config.nori_home && self.show_open_conversation(&session_id) {
+                    return Ok(true);
+                }
                 if self.refuse_at_session_cap() {
                     return Ok(true);
                 }
@@ -1689,6 +1707,18 @@ impl App {
                 match loader.load_transcript(&project_id, &session_id).await {
                     Ok(transcript) => {
                         let acp_session_id = transcript.meta.acp_session_id.clone();
+                        if !self.cloud_mode
+                            && nori_harness::auto_worktree::is_local_checkout(
+                                &self.config.cwd,
+                                &transcript.meta.cwd,
+                            )
+                        {
+                            self.cancel_primary_agent_preparation();
+                            if let Some(agent) = self.prepared_agent.take() {
+                                tokio::spawn(agent.shutdown());
+                            }
+                            self.update_search_directory(transcript.meta.cwd.clone());
+                        }
                         let display_name =
                             crate::nori::agent_picker::get_agent_info(&self.config.active_agent)
                                 .map(|info| info.display_name)
@@ -1872,30 +1902,19 @@ impl App {
             #[cfg(not(unix))]
             AppEvent::SetBrowserProfile(_mode) => {}
             AppEvent::OpenForkPicker => {
-                let messages =
-                    crate::app_backtrack::collect_all_user_messages(&self.transcript_cells);
-                // Only agents that advertise ACP `session/fork` can branch at the
-                // current head; without it, the picker only rewinds to a message.
-                let supports_fork = self.chat_widget.agent_capabilities().session_fork;
-                if !supports_fork && self.refuse_at_session_cap() {
-                    return Ok(true);
-                }
-                if !supports_fork && messages.is_empty() {
-                    self.chat_widget
-                        .add_info_message("No messages to fork from.".to_string(), None);
-                } else {
-                    let params = crate::nori::fork_picker::fork_picker_params(
-                        messages,
-                        supports_fork,
-                        self.app_event_tx.clone(),
-                    );
-                    self.chat_widget.show_selection_view(params);
-                }
+                self.open_fork_picker().await;
+                tui.frame_requester().schedule_frame();
+            }
+            AppEvent::ResumeFork {
+                project_id,
+                session_id,
+            } => {
+                self.resume_fork(tui, &project_id, &session_id).await?;
                 tui.frame_requester().schedule_frame();
             }
             AppEvent::BranchFromCurrent => {
                 self.chat_widget
-                    .submit_harness_action(crate::app_event::HarnessAction::Branch);
+                    .submit_harness_action(crate::app_event::HarnessAction::Branch(None));
             }
             AppEvent::ForkToMessage {
                 cell_index,

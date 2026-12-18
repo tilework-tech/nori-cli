@@ -8,6 +8,14 @@ use nori_config::NoriConfig as Config;
 use std::path::PathBuf;
 use tokio::sync::mpsc::unbounded_channel;
 
+#[test]
+fn moved_chat_shows_the_new_checkout_and_explains_unsaved_files() {
+    let (mut chat, mut rx, _) = make_chatwidget_manual();
+    chat.on_worktree_moved(PathBuf::from("/repo/.worktrees/feature"));
+    let history = drain_insert_history(&mut rx);
+    insta::assert_snapshot!(lines_to_single_string(&history[0]), @"• Moved this chat to /repo/.worktrees/feature The worktree starts at HEAD. Uncommitted edits stay in the original checkout.");
+}
+
 fn test_config() -> Config {
     Config {
         cwd: std::env::current_dir().expect("current directory"),

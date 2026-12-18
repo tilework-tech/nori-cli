@@ -166,9 +166,19 @@ impl PreparedAgent {
                 while let Ok(event) = event_rx.try_recv() {
                     handle_preparation_event(Some(event), &mut inspection_events).await?;
                 }
-                Ok(SessionCatalog::Listed(list_result.map_err(|error| {
-                    enhance_agent_error(error, &agent_config)
-                })?))
+                let mut rows =
+                    list_result.map_err(|error| enhance_agent_error(error, &agent_config))?;
+                if config.nori_home.join("fork-checkpoints").is_dir() {
+                    rows.retain(|row| {
+                        !super::session_swap::checkpoint_marker(
+                            &config.nori_home,
+                            &config.agent,
+                            &row.session_id,
+                        )
+                        .exists()
+                    });
+                }
+                Ok(SessionCatalog::Listed(rows))
             } else {
                 Ok(SessionCatalog::Unsupported)
             }
@@ -209,6 +219,23 @@ impl PreparedAgent {
             .as_ref()
             .expect("prepared connection is present until activation")
             .capabilities()
+    }
+
+    /// The agent's display name and its recent stderr, which stay readable
+    /// after activation consumes this value.
+    #[expect(
+        clippy::expect_used,
+        reason = "PreparedAgent typestate guarantees ownership until consuming activation"
+    )]
+    pub(crate) fn startup_output(&self) -> (String, crate::connection::StderrTail) {
+        let connection = self
+            .connection
+            .as_ref()
+            .expect("prepared connection is present until activation");
+        (
+            self.agent_config.display_name.clone(),
+            connection.stderr_tail(),
+        )
     }
 
     /// Configuration the session will be activated with, until activation.

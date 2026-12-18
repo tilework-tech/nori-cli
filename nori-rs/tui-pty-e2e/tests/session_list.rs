@@ -313,11 +313,11 @@ fn a_fork_is_listed_under_its_parent_and_its_request_marks_the_parent() {
     session.submit_input("/fork").unwrap();
     session
         .wait_for(
-            |screen| screen.contains("Select a message to rewind to"),
+            |screen| screen.contains("Rewind before a message"),
             Duration::from_secs(5),
         )
         .expect("the fork picker opens");
-    std::thread::sleep(TIMEOUT_INPUT);
+    session.send_key(Key::Down).unwrap();
     session.send_key(Key::Enter).unwrap();
     session
         .wait_for(|screen| screen.contains("2 ready"), Duration::from_secs(10))

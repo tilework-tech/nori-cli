@@ -64,6 +64,10 @@ impl GhostSnapshotStack {
         });
     }
 
+    pub(crate) async fn clear(&self) {
+        self.snapshots.lock().await.clear();
+    }
+
     pub async fn pop(&self) -> Option<GhostCommit> {
         self.snapshots.lock().await.pop().map(|entry| entry.commit)
     }

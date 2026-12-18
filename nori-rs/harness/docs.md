@@ -83,6 +83,21 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   uses it as the transcript ID.
 - Envelope `seq` starts at 1 per conversation, with no gaps. A resume of the
   same conversation continues it. A fork starts a new conversation.
+- [Moving a chat](src/backend/worktree.rs) keeps the same Nori ID and
+  transcript file. It updates the transcript header, ACP file callbacks,
+  local shell directory and session registry after the agent accepts a
+  replacement session. Undo history belongs to one checkout.
+- On resume, [session setup](src/backend/session.rs) seeds the
+  [recorder](src/transcript/recorder.rs) with agent history when a native
+  load supplies it, otherwise with the saved records. This also applies
+  when the manager assigns a fresh conversation ID.
+  [The runtime](src/runtime.rs) forwards replay to the UI without recording
+  it a second time. Display events alone would lose the original prompts
+  and turn boundaries needed by subsequent forks.
+- [Turn boundaries](src/transcript/turns.rs) pair user prompts with their
+  completed responses and skip archived context evidence. The recorder
+  counts these turns in the copied history to save the split point alongside
+  the parent conversation ID.
 - A bounded subscriber that falls behind is dropped and its receiver closes.
   It never slows a session or the primary consumer.
 - A host subscription (`_nori/session/subscribe` in `managed_remote.rs`) may
@@ -108,8 +123,21 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   server (`backend/nori_client_mcp.rs`), never by a similarly named agent tool.
 - Steering is gated by an adapter capability (`_meta.steering.supported`) plus
   a minimum adapter version per adapter. Otherwise a follow-up queues.
-- "Fork" means ACP `session/fork` only. Going back to an earlier message is
-  rewind.
+- [Session swaps](src/backend/session_swap.rs) branch an idle conversation
+  at the head or after a completed turn. For an earlier turn, the child
+  transcript ends at the selected response. Forking the live head without
+  a cursor would silently include later work.
+- The [ACP connection](../acp-host/src/connection/acp_connection.rs)
+  tracks forkable [cursors](../acp-host/src/connection/cursors.rs) by
+  source session. With no end cursor, an agent supporting both fork and
+  close can create a private checkpoint. The runtime forks that checkpoint
+  again to branch, keeping the saved position unchanged. If no exact fork
+  is available, the runtime warns the user and supplies a summary of the
+  selected transcript prefix to a fresh session.
+- The [fork picker](../tui/src/nori/fork_picker.rs) uses
+  [transcript lineage](src/transcript/lineage.rs) to show related
+  conversations in parent-first order. Choosing a relative resumes it.
+  Choosing a turn branches the current conversation at that saved boundary.
 - Changing a `_nori/*` method or `nori.dev/*` key starts in
   `nori-monorepo: docs/acp-extensions.md`. Managed launch, side sessions, and
   checkpoints follow `nori-monorepo: docs/specs/nori-cli/host-contract.md`.

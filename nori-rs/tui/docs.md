@@ -283,8 +283,10 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   continuously.
 - Approval and sandbox policy come from `nori-config`. ACP session config
   options stay ACP schema values.
-- "Fork" means ACP fork; going back to an earlier message is rewind. "Queue"
-  and "pause" in user-facing text mean the prompt queue only.
+- `app/session_fork.rs` reads recorded turn boundaries and conversation
+  lineage for `nori/fork_picker.rs`. A fork includes the selected answer.
+  Rewind in `app_backtrack.rs` stops before a user message and prefills it.
+- "Queue" and "pause" in user-facing text mean the prompt queue only.
 - `-p` belongs to the top-level CLI as `--print`; the TUI flag set must not
   claim it.
 - The library denies `print_stdout`, `print_stderr`, and the methods listed in
@@ -409,7 +411,4 @@ coverage.
 - c06: Approve all in `/approvals` still opens the full-access
   confirmation behind `notices.hide_full_access_warning`, and
   `codex_common::approval_presets` remains for the Windows sandbox prompt.
-- c03: the picker titled "Fork conversation" (`nori/fork_picker.rs`) offers
-  both ACP fork ("Branch from current point") and rewind to a message.
-  Internal rewind code is named "backtrack" (`app_backtrack.rs`).
 - c04: goal commands and status use "pause" (`/goal pause`, "paused").

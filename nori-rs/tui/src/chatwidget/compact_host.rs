@@ -32,7 +32,7 @@ impl ChatWidget {
             | HarnessAction::ReclaimQueuedPrompt { .. }
             | HarnessAction::ResumeQueue
             | HarnessAction::Shutdown { .. }
-            | HarnessAction::Branch
+            | HarnessAction::Branch(_)
             | HarnessAction::UndoTo(_)
             | HarnessAction::LoadUndoSnapshots
             | HarnessAction::RunUserShell(_)

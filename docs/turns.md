@@ -361,17 +361,20 @@ Nori admits a delegation only when all of these hold:
 
 | Action | TUI entry | Result |
 |---|---|---|
-| Fork | `/fork`, first item | ACP `session/fork` at the head. A new conversation with the full history. The old session is closed. |
-| Rewind | Esc twice on an empty composer, or pick a message in `/fork` | A new conversation from a summary of the history before the chosen message |
+| Fork | `/fork` | Branch from the current point or after a completed turn. The parent remains resumable. |
+| Rewind | Esc twice on an empty composer or choose **Rewind before a message** in `/fork` | A new conversation from a summary of the history before the chosen message |
 | Undo | `/undo` | Restores files from a Git snapshot. The conversation does not change. |
 
 Fork:
 
-- The `/fork` picker offers fork only when the agent advertises
-  `session/fork`.
-- Fork needs an idle session.
-- The new conversation's transcript starts with the old transcript. The old
-  conversation stays stored and can be resumed.
+- Wait for the current turn to finish. Pick **Branch from current point** or
+  choose an earlier turn. Choosing turn 2 includes its answer and excludes
+  turn 3. Files stay as they are.
+- Use **Resume a conversation** to switch to another branch. Indentation
+  shows parentage and T2 marks a split after turn 2.
+- Nori requests the exact native position from the agent when possible.
+  If it cannot, Nori shows a warning and includes a transcript summary in
+  the first prompt to a fresh session. Tool details can be missing.
 
 Rewind:
 
@@ -389,9 +392,6 @@ Rewind:
   0.108.1, 0.109.0; `codex-acp` 2.7.0, 2.8.0), not a minimum version.
 - `/goal pause` and the goal status `paused` use "pause", which is reserved
   for the prompt queue.
-- The `/fork` picker is titled "Fork conversation", its fork item reads
-  "Branch from current point", and `/fork` is described as "rewind
-  conversation to a previous message".
 
 ### Context use on a host
 

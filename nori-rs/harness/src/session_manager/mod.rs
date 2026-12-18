@@ -284,7 +284,18 @@ impl SessionManager {
     /// A slot under the cap is reserved before the process starts and is
     /// released when the session ends.
     pub fn start(&self, spec: StartSession) -> Result<ManagedSession, StartError> {
-        self.start_session(spec, None)
+        // Opening a saved conversation continues its stable tree identity.
+        // A provider-only resume has no Nori identity to restore.
+        let restored = match &spec.start {
+            SessionStart::Resume(SessionResume {
+                transcript: Some(transcript),
+                ..
+            }) if spec.source == SessionSource::User => {
+                ConversationId::from_string(&transcript.meta.session_id).ok()
+            }
+            SessionStart::New | SessionStart::Resume(_) => None,
+        };
+        self.start_session(spec, restored)
     }
 
     fn start_session(
@@ -598,6 +609,23 @@ impl SessionManager {
         let mut state = self.shared.state();
         let process = state.registry.claim_permission(session, request)?;
         state.handles.get(&process).cloned()
+    }
+
+    /// Move the running session without registering another conversation.
+    pub async fn move_to_worktree(
+        &self,
+        conversation_id: &ConversationId,
+    ) -> anyhow::Result<PathBuf> {
+        let (cwd, acp_id) = self
+            .handle(conversation_id)
+            .ok_or_else(|| anyhow::anyhow!("Session is not running"))?
+            .move_to_worktree()
+            .await?;
+        self.shared
+            .state()
+            .registry
+            .move_to_worktree(conversation_id, cwd.clone(), acp_id);
+        Ok(cwd)
     }
 
     /// Change how a running session answers permission requests from now

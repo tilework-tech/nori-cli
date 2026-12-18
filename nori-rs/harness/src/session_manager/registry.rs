@@ -257,7 +257,7 @@ impl Registry {
         self.capacity.close();
     }
 
-    /// Register a new session or restart a failed identity on a new process.
+    /// Register a new session or restore a saved identity on a new process.
     /// Restart admission and replacement happen in the same registry mutation.
     pub(crate) fn register(
         &mut self,
@@ -270,18 +270,18 @@ impl Registry {
             return Err(StartError::UnknownParent(parent));
         }
         let conversation_id = settings.conversation_id;
-        if self
-            .sessions
-            .get(&conversation_id)
-            .is_some_and(|entry| entry.status() != SessionStatus::Failed)
-        {
+        if self.sessions.get(&conversation_id).is_some_and(|entry| {
+            let reopening = settings.resumed_from == Some(conversation_id)
+                && entry.status() == SessionStatus::Closed;
+            entry.status() != SessionStatus::Failed && !reopening
+        }) {
             return Err(StartError::NotFailed(conversation_id));
         }
         let order = self.next_order;
         self.next_order += 1;
         let process = AgentProcessId(order);
         if let Some(entry) = self.sessions.get_mut(&conversation_id) {
-            tracing::debug!(resumed_from = ?settings.resumed_from, ?process, "restarting failed session");
+            tracing::debug!(resumed_from = ?settings.resumed_from, ?process, "restarting session");
             // The retired pump can still reach EOF after the replacement has
             // started. It must no longer address this session's state.
             self.processes.retain(|_, id| *id != conversation_id);
@@ -293,6 +293,14 @@ impl Registry {
             entry.pending_requests.clear();
             entry.early_answers.clear();
             entry.ended = None;
+            // A resumed parent and its previous fork now control independent
+            // processes. Closing either must leave the other running. The
+            // persisted transcript remains the source of fork lineage.
+            if let Some(child) = entry.forked_into.take()
+                && let Some(child) = self.sessions.get_mut(&child)
+            {
+                child.settings.parent = None;
+            }
         } else {
             let mut entry = Entry::new(settings, order, Some(process));
             entry.reservation = Some(reservation);
@@ -616,6 +624,18 @@ impl Registry {
             && entry.process == Some(process)
         {
             entry.end(SessionStatus::Failed);
+        }
+    }
+
+    pub(super) fn move_to_worktree(
+        &mut self,
+        conversation_id: &ConversationId,
+        cwd: PathBuf,
+        acp_session_id: String,
+    ) {
+        if let Some(entry) = self.sessions.get_mut(conversation_id) {
+            entry.settings.cwd = cwd;
+            entry.acp_session_id = Some(acp_session_id);
         }
     }
 

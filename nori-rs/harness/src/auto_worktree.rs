@@ -92,7 +92,13 @@ pub fn rename_auto_worktree_branch(
 ///
 /// Returns the path to the new worktree directory.
 pub fn setup_auto_worktree(cwd: &Path) -> Result<PathBuf> {
-    // 1. Find the git repo root
+    let root = repository_root(cwd)?;
+    codex_git::ensure_gitignore_entry(&root, ".worktrees/")
+        .context("Failed to update .gitignore")?;
+    create_checkout(&root)
+}
+
+pub(crate) fn repository_root(cwd: &Path) -> Result<PathBuf> {
     let output = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
         .current_dir(cwd)
@@ -103,20 +109,19 @@ pub fn setup_auto_worktree(cwd: &Path) -> Result<PathBuf> {
         anyhow::bail!("Not inside a git repository");
     }
 
-    let repo_root = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim().to_string());
+    Ok(PathBuf::from(
+        String::from_utf8_lossy(&output.stdout).trim().to_string(),
+    ))
+}
 
-    // 2. Ensure .worktrees/ is in .gitignore
-    codex_git::ensure_gitignore_entry(&repo_root, ".worktrees/")
-        .context("Failed to update .gitignore")?;
-
-    // 3. Create .worktrees/ directory if needed
+/// Create the checkout before committing a chat move. The source tree is
+/// updated only after the agent accepts its new directory.
+pub(crate) fn create_checkout(repo_root: &Path) -> Result<PathBuf> {
     let worktrees_dir = repo_root.join(".worktrees");
     std::fs::create_dir_all(&worktrees_dir).context("Failed to create .worktrees directory")?;
 
-    // 4. Generate a unique branch name
     let branch_name = codex_git::generate_worktree_branch_name();
 
-    // 5. Create the worktree
     // Extract the short name from the branch (e.g., "auto/swift-oak-20260201-120000" -> "swift-oak-20260201-120000").
     // NOTE: backend.rs reconstructs the branch name as `auto/{dir_name}` to perform
     // the rename after the prompt summary arrives. If this convention changes, update
@@ -124,10 +129,56 @@ pub fn setup_auto_worktree(cwd: &Path) -> Result<PathBuf> {
     let dir_name = branch_name.strip_prefix("auto/").unwrap_or(&branch_name);
     let worktree_path = worktrees_dir.join(dir_name);
 
-    codex_git::create_worktree(&repo_root, &worktree_path, &branch_name)
+    codex_git::create_worktree(repo_root, &worktree_path, &branch_name)
         .context("Failed to create git worktree")?;
 
     Ok(worktree_path)
+}
+
+/// A saved chat can refer back to a worktree of the current repository.
+/// Never trust a transcript alone to select a different working directory.
+pub fn is_local_checkout(current: &Path, saved: &Path) -> bool {
+    if current == saved || !saved.is_dir() || !saved.is_absolute() {
+        return false;
+    }
+    let is_managed = |dir: &Path| dir.parent().is_some_and(|p| p.ends_with(".worktrees"));
+    if !is_managed(saved) && !is_managed(current) {
+        return false;
+    }
+    let Ok(root) = repository_root(current) else {
+        return false;
+    };
+    let Ok(common) = Command::new("git")
+        .current_dir(current)
+        .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+        .output()
+    else {
+        return false;
+    };
+    if !common.status.success() {
+        return false;
+    }
+    let git = PathBuf::from(String::from_utf8_lossy(&common.stdout).trim());
+    if !git.ends_with(".git") {
+        return false;
+    }
+    let Some(main) = git.parent() else {
+        return false;
+    };
+    let Ok(registered) = codex_git::list_worktrees(current) else {
+        return false;
+    };
+    let belongs = |dir: &Path| {
+        dir.parent() == Some(main.join(".worktrees").as_path())
+            && registered
+                .iter()
+                .any(|w| w.path == dir && dir.canonicalize().is_ok_and(|p| p == dir))
+    };
+    if root != main && !belongs(&root) {
+        return false;
+    }
+    // macOS can spell the same repository as /var/... and /private/var/...
+    saved.canonicalize().is_ok_and(|path| path == main) || belongs(saved)
 }
 
 #[cfg(test)]

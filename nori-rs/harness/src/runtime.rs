@@ -13,7 +13,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
 
 use codex_rmcp_client::OAuthCredentialsStoreMode;
 use tokio::sync::mpsc;
@@ -34,7 +33,6 @@ use crate::session_event_fanout::SessionEventFanout;
 use crate::transcript::Transcript;
 use nori_protocol::AcpEvent;
 use nori_protocol::NoriEvent;
-use nori_protocol::Notice;
 use nori_protocol::RequestFailure;
 use nori_protocol::RequestFailureKind;
 use nori_protocol::SessionEndReason;
@@ -42,24 +40,6 @@ use nori_protocol::SessionEnded;
 pub use nori_protocol::SessionEvent;
 use nori_protocol::acp;
 use nori_protocol::acp::v1::SessionConfigOption;
-
-/// Duration before showing a warning that connection is taking too long.
-const CONNECT_WARNING_SECS: u64 = 8;
-/// Duration after the warning before forcibly aborting the connection attempt.
-const CONNECT_ABORT_SECS: u64 = 30;
-
-/// Two-phase timeout: warn after `CONNECT_WARNING_SECS`, abort after an
-/// additional `CONNECT_ABORT_SECS`.
-async fn spawn_timeout_sequence(event_tx: &SessionEventFanout) {
-    tokio::time::sleep(Duration::from_secs(CONNECT_WARNING_SECS)).await;
-    let _ = event_tx.send(SessionEvent::Nori(NoriEvent::Notice(Notice {
-        message: format!(
-            "Connection is taking longer than expected. \
-             Will abort in {CONNECT_ABORT_SECS}s if still unresponsive."
-        ),
-    })));
-    tokio::time::sleep(Duration::from_secs(CONNECT_ABORT_SECS)).await;
-}
 
 fn forward_connect_event(
     event_tx: &SessionEventFanout,
@@ -136,7 +116,11 @@ enum HarnessCommand {
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     Branch {
+        turn: Option<usize>,
         response_tx: oneshot::Sender<anyhow::Result<()>>,
+    },
+    MoveToWorktree {
+        response_tx: oneshot::Sender<anyhow::Result<(std::path::PathBuf, String)>>,
     },
     Undo {
         response_tx: oneshot::Sender<anyhow::Result<()>>,
@@ -658,7 +642,25 @@ impl HarnessHandle {
 
     /// Branch the conversation at its current head via ACP `session/fork`.
     pub async fn branch(&self) -> anyhow::Result<()> {
-        self.request(|response_tx| HarnessCommand::Branch { response_tx })
+        self.request(|response_tx| HarnessCommand::Branch {
+            turn: None,
+            response_tx,
+        })
+        .await
+    }
+
+    /// Branch immediately after a one-based completed turn.
+    pub async fn branch_at(&self, turn: usize) -> anyhow::Result<()> {
+        self.request(|response_tx| HarnessCommand::Branch {
+            turn: Some(turn),
+            response_tx,
+        })
+        .await
+    }
+
+    /// Return the new checkout and agent session backing this conversation.
+    pub async fn move_to_worktree(&self) -> anyhow::Result<(std::path::PathBuf, String)> {
+        self.request(|response_tx| HarnessCommand::MoveToWorktree { response_tx })
             .await
     }
 
@@ -1059,13 +1061,8 @@ pub(crate) fn launch_session_from(
     let (primary_event_tx, event_rx) = unbounded_channel::<SessionEvent>();
     let event_tx = SessionEventFanout::new(primary_event_tx);
 
-    let resumed_transcript_id = match &start {
-        SessionStart::Resume(resume) => resume
-            .transcript
-            .as_ref()
-            .map(|transcript| transcript.meta.session_id.clone()),
-        SessionStart::New => None,
-    };
+    let history_already_seeded =
+        matches!(&start, SessionStart::Resume(resume) if resume.transcript.is_some());
     let initial_timeline = match &start {
         SessionStart::Resume(resume) => resume
             .transcript
@@ -1096,6 +1093,8 @@ pub(crate) fn launch_session_from(
         // session-domain events.
         let (backend_event_tx, mut backend_event_rx) = mpsc::channel(32);
 
+        let startup_output = crate::connect_timeout::StartupOutput::default();
+        let connect_startup_output = Arc::clone(&startup_output);
         let connect = async move {
             let agent = match source {
                 SessionAgentSource::Prepared(agent) => *agent,
@@ -1116,6 +1115,7 @@ pub(crate) fn launch_session_from(
                     }
                 }
             };
+            let _ = connect_startup_output.set(agent.startup_output());
             let failure_label = match &start {
                 SessionStart::New => "Failed to start ACP session",
                 SessionStart::Resume(_) => "Failed to resume ACP session",
@@ -1141,7 +1141,7 @@ pub(crate) fn launch_session_from(
         // Race backend init against shutdown requests and a timeout.
         // This ensures the user can always exit even if the backend hangs.
         let mut connect = std::pin::pin!(connect);
-        let mut timeout = std::pin::pin!(spawn_timeout_sequence(&event_tx));
+        let mut timeout = std::pin::pin!(crate::connect_timeout::spawn_timeout_sequence(&event_tx));
         let mut pending_commands = VecDeque::new();
         let mut raw_acp_error_observed = false;
         let mut startup_evidence = Vec::new();
@@ -1210,7 +1210,7 @@ pub(crate) fn launch_session_from(
             }
             () = &mut timeout => {
                 tracing::warn!("ACP backend connection timed out");
-                let message = "Connection timed out. The agent did not respond.".to_string();
+                let message = crate::connect_timeout::timeout_message(&startup_output);
                 let _ = event_tx.send(SessionEvent::Nori(NoriEvent::RequestFailed(
                     RequestFailure {
                         request_id: None,
@@ -1235,14 +1235,6 @@ pub(crate) fn launch_session_from(
         // fork swap redirects recording to the new transcript; otherwise post-fork
         // events would keep landing in the frozen parent transcript.
         let transcript_recorder_cell = backend.transcript_recorder_cell();
-        let history_already_seeded =
-            transcript_recorder_cell
-                .read()
-                .await
-                .as_ref()
-                .is_some_and(|recorder| {
-                    resumed_transcript_id.as_deref() == Some(recorder.session_id())
-                });
         let mut replaying = false;
         if let Some(recorder) = transcript_recorder_cell.read().await.clone() {
             for evidence in startup_evidence {
@@ -1392,8 +1384,11 @@ pub(crate) fn launch_session_from(
                     HarnessCommand::Compact { response_tx } => {
                         let _ = response_tx.send(backend_for_agent.compact().await);
                     }
-                    HarnessCommand::Branch { response_tx } => {
-                        let _ = response_tx.send(backend_for_agent.branch().await);
+                    HarnessCommand::Branch { turn, response_tx } => {
+                        let _ = response_tx.send(backend_for_agent.branch(turn).await);
+                    }
+                    HarnessCommand::MoveToWorktree { response_tx } => {
+                        let _ = response_tx.send(backend_for_agent.move_to_worktree().await);
                     }
                     HarnessCommand::Undo { response_tx } => {
                         let _ = response_tx.send(backend_for_agent.undo().await);
@@ -1512,6 +1507,7 @@ pub(crate) fn launch_session_from(
         });
 
         // Drop our Arc reference; the typed command task owns the backend.
+        let fork_points = Arc::clone(&backend.fork_points);
         drop(backend);
 
         let mut recorder_stopped = false;
@@ -1529,7 +1525,10 @@ pub(crate) fn launch_session_from(
             if matches!(event, SessionEvent::Nori(NoriEvent::ReplayStarted(_))) {
                 replaying = true;
             }
-            let evidence = observe_context_event(&context_timeline, &event).await;
+            let mut evidence = observe_context_event(&context_timeline, &event).await;
+            if let SessionEvent::Acp(AcpEvent::Response { request_id, .. }) = &event {
+                evidence.fork_point = fork_points.lock().await.remove(request_id);
+            }
             if let Some(recorder) = transcript_recorder_cell.read().await.clone() {
                 if !(history_already_seeded && replaying)
                     && let Err(error) = recorder.record_session_event(&evidence).await

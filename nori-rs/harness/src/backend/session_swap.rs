@@ -7,6 +7,9 @@
 //! rebroadcasting capabilities for the new session.
 
 use super::*;
+use crate::transcript::ForkPoint;
+use crate::transcript::TranscriptEntry;
+use crate::transcript::load_transcript_from_path;
 
 use crate::normalized::ClientEvent;
 
@@ -14,8 +17,32 @@ use crate::normalized::ClientEvent;
 pub(super) enum SessionSwapMode {
     /// Create a brand-new session (summarize-and-swap `/compact`).
     NewAfterCompact,
+    Worktree {
+        from: acp::SessionId,
+        cwd: PathBuf,
+    },
     /// Fork the current head into a new session (branch-at-head `/fork`).
-    ForkFromHead { from: acp::SessionId },
+    ForkFromHead {
+        from: acp::SessionId,
+    },
+    Historical {
+        point: Option<ForkPoint>,
+        seed: Vec<TranscriptEntry>,
+        summary: String,
+    },
+}
+
+/// Agents can include closed sessions in session/list. Store only a digest
+/// of each private id, scoped to the agent that issued it.
+pub(super) fn checkpoint_marker(
+    home: &std::path::Path,
+    agent: &str,
+    id: &acp::SessionId,
+) -> PathBuf {
+    use sha2::Digest;
+    use sha2::Sha256;
+    let digest = Sha256::digest(format!("{}\0{id}", crate::resolve_agent_slug(agent)));
+    home.join("fork-checkpoints").join(format!("{digest:x}"))
 }
 
 impl AcpBackend {
@@ -29,7 +56,7 @@ impl AcpBackend {
         &self,
         mode: SessionSwapMode,
     ) -> Result<acp::SessionId> {
-        let cwd = self.cwd.clone();
+        let cwd = self.cwd().clone();
         let mut mcp_servers = crate::connection::mcp::to_acp_mcp_servers(
             &self.mcp_servers,
             self.mcp_oauth_credentials_store_mode,
@@ -70,7 +97,59 @@ impl AcpBackend {
             )
         });
 
+        let mut fallback = false;
         let swap_result = match &mode {
+            SessionSwapMode::Historical { point, .. } => {
+                let native = if let Some(point) = point {
+                    match self
+                        .connection
+                        .fork_session_at(
+                            &point.session,
+                            &cwd,
+                            mcp_servers.clone(),
+                            point.cursor.as_deref(),
+                        )
+                        .await
+                    {
+                        Ok(id) => Some(id),
+                        Err(error) => {
+                            warn!(%error,"Saved fork point unavailable");
+                            None
+                        }
+                    }
+                } else {
+                    None
+                };
+                if let Some(id) = native {
+                    Ok(id)
+                } else {
+                    fallback = true;
+                    self.connection.create_session(&cwd, mcp_servers).await
+                }
+            }
+            SessionSwapMode::Worktree { from, cwd } => {
+                let replacement = if self
+                    .connection
+                    .capabilities()
+                    .session_capabilities
+                    .fork
+                    .is_some()
+                {
+                    let cursor = self.connection.turn_cursor(&from.to_string());
+                    self.connection
+                        .fork_session_at(&from.to_string(), cwd, mcp_servers, cursor.as_deref())
+                        .await
+                } else {
+                    self.connection.create_session(cwd, mcp_servers).await
+                };
+                match replacement {
+                    Ok(id) if id == *from => {
+                        Err(anyhow::anyhow!("Agent returned the original session"))
+                    }
+                    Ok(id) => self.activate_worktree(cwd.clone(), &id).await.map(|()| id),
+                    Err(error) => Err(error),
+                }
+            }
             SessionSwapMode::NewAfterCompact => {
                 self.connection.create_session(&cwd, mcp_servers).await
             }
@@ -83,6 +162,17 @@ impl AcpBackend {
 
         match swap_result {
             Ok(new_session_id) => {
+                let child = match mode {
+                    SessionSwapMode::NewAfterCompact | SessionSwapMode::Worktree { .. } => None,
+                    SessionSwapMode::ForkFromHead { .. } => {
+                        Some(self.prepare_child(&new_session_id, None).await?)
+                    }
+                    SessionSwapMode::Historical { seed, summary, .. } => {
+                        let child = self.prepare_child(&new_session_id, Some(seed)).await?;
+                        *self.pending_compact_summary.lock().await = fallback.then_some(summary);
+                        Some(child)
+                    }
+                };
                 if let Some(server) = pending_nori_client_server {
                     server.commit(&self.goal_mcp_http_server).await;
                 }
@@ -104,8 +194,15 @@ impl AcpBackend {
                 if let Some(change) = previous_turn {
                     self.publish_external_turn(change).await;
                 }
-                if matches!(mode, SessionSwapMode::ForkFromHead { .. }) {
-                    self.fork_transcript(&new_session_id).await;
+                if let Some((parent, recorder)) = child {
+                    self.publish_child(&new_session_id, parent, recorder).await;
+                    if fallback {
+                        let _ = self.backend_event_tx.send(BackendEvent::Public(SessionEvent::Nori(
+                            nori_protocol::NoriEvent::Notice(nori_protocol::Notice {
+                                message: "Native fork unavailable at this turn. Continuing from a transcript summary. Agent state and tool details may be missing.".into(),
+                            })
+                        ))).await;
+                    }
                 }
                 self.forward_client_event(ClientEvent::SessionCapabilitiesChanged(
                     nori_client_mcp::capabilities_update_for_nori_client(
@@ -126,51 +223,43 @@ impl AcpBackend {
         }
     }
 
-    /// Fork the active transcript into a fresh conversation seeded from the
-    /// parent, freezing the parent on disk and swapping the active recorder +
-    /// conversation id to the child.
-    ///
-    /// Best-effort: transcript persistence is non-fatal, so any failure is
-    /// logged and the ACP session swap still stands. Emits the public
-    /// `SessionForked` event after the swap so the event and all subsequent
-    /// entries record into the child transcript.
-    async fn fork_transcript(&self, new_acp_session_id: &acp::SessionId) {
-        let Some(parent_recorder) = self.transcript_recorder.read().await.clone() else {
-            return;
+    async fn prepare_child(
+        &self,
+        new_id: &acp::SessionId,
+        seed: Option<Vec<TranscriptEntry>>,
+    ) -> Result<(String, TranscriptRecorder)> {
+        let parent = self
+            .transcript_recorder
+            .read()
+            .await
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("No transcript available"))?;
+        let id = parent.session_id().to_owned();
+        let entries = if let Some(seed) = seed {
+            seed
+        } else {
+            parent.flush().await?;
+            crate::transcript::read_seed_entries(parent.transcript_path()).await?
         };
-        let previous_conversation_id = parent_recorder.session_id().to_string();
-
-        // Freeze the parent before seeding from its file on disk.
-        if let Err(error) = parent_recorder.flush().await {
-            warn!("Failed to flush parent transcript before fork: {error}");
-            return;
-        }
-        let seed_entries =
-            match crate::transcript::read_seed_entries(parent_recorder.transcript_path()).await {
-                Ok(entries) => entries,
-                Err(error) => {
-                    warn!("Failed to read parent transcript for fork: {error}");
-                    return;
-                }
-            };
-
-        let forked = match TranscriptRecorder::new_forked(
+        let recorder = TranscriptRecorder::new_forked(
             &self.nori_home,
-            &self.cwd,
+            self.cwd(),
             Some(self.agent_name.clone()),
             &self.cli_version,
-            new_acp_session_id.to_string(),
-            previous_conversation_id.clone(),
-            seed_entries,
+            new_id.to_string(),
+            id.clone(),
+            entries,
         )
-        .await
-        {
-            Ok(recorder) => recorder,
-            Err(error) => {
-                warn!("Failed to create forked transcript: {error}");
-                return;
-            }
-        };
+        .await?;
+        Ok((id, recorder))
+    }
+
+    async fn publish_child(
+        &self,
+        new_acp_session_id: &acp::SessionId,
+        previous_conversation_id: String,
+        forked: TranscriptRecorder,
+    ) {
         let new_conversation_id = forked.session_id().to_string();
 
         // Swap the active recorder + conversation id BEFORE emitting the event
@@ -192,22 +281,54 @@ impl AcpBackend {
             .ok();
     }
 
-    /// Branch the conversation at its current head via ACP `session/fork`,
-    /// swapping the active session to the forked id.
-    ///
-    /// Gated on the agent advertising the fork capability and on the session
-    /// being idle.
-    pub(crate) async fn branch(&self) -> Result<()> {
-        if self
-            .connection
-            .capabilities()
-            .session_capabilities
-            .fork
-            .is_none()
-        {
-            anyhow::bail!("This agent does not support branching");
-        }
+    pub(super) async fn hide_private_session(&self, id: &acp::SessionId) -> std::io::Result<()> {
+        let path = checkpoint_marker(&self.nori_home, &self.agent_name, id);
+        tokio::fs::create_dir_all(self.nori_home.join("fork-checkpoints")).await?;
+        tokio::fs::write(path, []).await
+    }
 
+    pub(super) async fn save_fork_point(&self, session: &acp::SessionId, request: acp::RequestId) {
+        let caps = &self.connection.capabilities().session_capabilities;
+        if caps.fork.is_none() {
+            return;
+        }
+        let session = session.to_string();
+        let point = if let Some(cursor) = self.connection.turn_cursor(&session) {
+            ForkPoint {
+                session,
+                cursor: Some(cursor),
+            }
+        } else if caps.close.is_some() {
+            let servers = crate::connection::mcp::to_acp_mcp_servers(
+                &self.mcp_servers,
+                self.mcp_oauth_credentials_store_mode,
+            );
+            let checkpoint = self
+                .connection
+                .checkpoint_session(&session, self.cwd(), servers);
+            match tokio::time::timeout(std::time::Duration::from_secs(10), checkpoint).await {
+                Ok(Ok(id)) => {
+                    if self.hide_private_session(&id).await.is_err() {
+                        warn!("Cannot hide private fork checkpoint from resume");
+                        return;
+                    }
+                    ForkPoint {
+                        session: id.to_string(),
+                        cursor: None,
+                    }
+                }
+                _ => {
+                    warn!("Unable to save private fork checkpoint");
+                    return;
+                }
+            }
+        } else {
+            return;
+        };
+        self.fork_points.lock().await.insert(request, point);
+    }
+
+    pub(crate) async fn branch(&self, turn: Option<usize>) -> Result<()> {
         let is_idle = matches!(
             self.session_driver.lock().await.public_phase(),
             nori_protocol::SessionPhase::Idle
@@ -216,6 +337,34 @@ impl AcpBackend {
             anyhow::bail!("Cannot branch during an active turn");
         }
 
+        if let Some(turn) = turn {
+            let parent = self
+                .transcript_recorder
+                .read()
+                .await
+                .clone()
+                .ok_or_else(|| anyhow::anyhow!("No transcript available"))?;
+            parent.flush().await?;
+            let mut transcript = load_transcript_from_path(parent.transcript_path()).await?;
+            let point = crate::transcript::turns::truncate_at(&mut transcript.entries, turn)?;
+            let summary = transcript_to_summary(&transcript);
+            let seed = crate::transcript::seed_entries(transcript);
+            self.swap_active_session(SessionSwapMode::Historical {
+                point,
+                seed,
+                summary,
+            })
+            .await?;
+            return Ok(());
+        }
+        anyhow::ensure!(
+            self.connection
+                .capabilities()
+                .session_capabilities
+                .fork
+                .is_some(),
+            "This agent does not support branching"
+        );
         let from = self.session_id.read().await.clone();
         self.swap_active_session(SessionSwapMode::ForkFromHead { from })
             .await?;

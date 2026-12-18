@@ -312,6 +312,7 @@ impl AcpBackend {
             goal_ext_capability,
             pending_hook_context: Arc::new(Mutex::new(pending_hook_context)),
             transcript_recorder: Arc::new(RwLock::new(transcript_recorder)),
+            fork_points: Default::default(),
             session_event_tx: session_event_tx.clone(),
             prompt_result_tx: prompt_result_tx.clone(),
             prompt_phase_gate: Arc::new(Mutex::new(None)),
@@ -351,6 +352,7 @@ impl AcpBackend {
             )))
             .await
             .ok();
+        backend.publish_startup_auth_notice().await;
         backend_event_tx
             .send(BackendEvent::Public(nori_protocol::SessionEvent::Nori(
                 nori_protocol::NoriEvent::SessionStarted(nori_protocol::SessionStarted {

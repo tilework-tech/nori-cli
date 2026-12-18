@@ -134,7 +134,7 @@ impl AcpBackend {
         crate::undo::handle_undo(
             &self.backend_event_tx,
             &generate_id(),
-            &self.cwd,
+            self.cwd(),
             &self.ghost_snapshots,
         )
         .await;
@@ -153,7 +153,7 @@ impl AcpBackend {
         crate::undo::handle_undo_to(
             &self.backend_event_tx,
             &generate_id(),
-            &self.cwd,
+            self.cwd(),
             &self.ghost_snapshots,
             index,
         )
@@ -163,7 +163,7 @@ impl AcpBackend {
 
     pub(crate) async fn run_user_shell(&self, command: String) -> Result<()> {
         let backend_event_tx = self.backend_event_tx.clone();
-        let cwd = self.cwd.clone();
+        let cwd = self.cwd().clone();
         let operation_id = generate_id();
         tokio::spawn(async move {
             user_shell::run_user_shell_command(&backend_event_tx, &operation_id, &cwd, command)
