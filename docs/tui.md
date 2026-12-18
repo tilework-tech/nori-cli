@@ -244,16 +244,15 @@ separately if you want to restore files.
   Pick T2 to keep the second answer and leave subsequent turns behind.
   When the agent cannot fork at that point, Nori warns you that it will
   use the saved transcript.
+- **Rewind before a message** starts a separate chat from a summary of the
+  earlier history and puts the selected message in the composer. Rewind
+  needs a free session slot. Branching in the current process works at the cap.
 
-Esc twice on an empty prompt rewinds. The first Esc shows a hint. The
+Esc twice on an empty prompt also rewinds. The first Esc shows a hint. The
 second opens the transcript at the newest user message. Each further Esc
 steps to an older message. Enter confirms and any other key cancels. This
 works only when no turn is running, no popup is open, and the prompt is
-empty. Older chats without recorded turn boundaries can also show
-rewind choices in `/fork`.
-
-After a rewind, the prompt holds the chosen message so you can edit and send
-it.
+empty. Older chats without recorded turn boundaries still offer rewind.
 
 ## Turns, the queue, and approvals
 

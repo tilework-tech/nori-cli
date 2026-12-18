@@ -1697,6 +1697,9 @@ impl App {
                 project_id,
                 session_id,
             } => {
+                if nori_home == self.config.nori_home && self.show_open_conversation(&session_id) {
+                    return Ok(true);
+                }
                 if self.refuse_at_session_cap() {
                     return Ok(true);
                 }

@@ -407,6 +407,11 @@ fn at_the_cap_a_transcript_fork_preserves_the_current_session() {
     ask(&mut session, "keep this parent", ANSWER);
     session.submit_input("/fork").unwrap();
     session
+        .wait_for_text("Rewind before a message", TIMEOUT)
+        .unwrap();
+    session.send_key(Key::Down).unwrap();
+    session.send_key(Key::Enter).unwrap();
+    session
         .wait_for_text("1 sessions are open", TIMEOUT)
         .expect("fork refuses before preparing another process");
     let screen = session.screen_contents();
@@ -425,8 +430,9 @@ fn restarting_a_failed_parent_keeps_its_child_under_the_replacement() {
     ask(&mut session, "parent question", ANSWER);
     session.submit_input("/fork").unwrap();
     session
-        .wait_for_text("Select a message to rewind to", TIMEOUT)
+        .wait_for_text("Rewind before a message", TIMEOUT)
         .unwrap();
+    session.send_key(Key::Down).unwrap();
     session.send_key(Key::Enter).unwrap();
     session.wait_for_text("2 ready", TIMEOUT).unwrap();
     session.settle(TIMEOUT_INPUT);

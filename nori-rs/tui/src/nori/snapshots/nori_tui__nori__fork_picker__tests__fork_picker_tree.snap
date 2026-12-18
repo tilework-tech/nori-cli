@@ -12,5 +12,6 @@ expression: "render_lines(&view,\n60).lines().map(str::trim_end).collect::<Vec<_
      4.   ↳ T2 · right  right
    Branch after a turn
      5. T1  one
+   Rewind before a message
 
   ↑↓/j/k move, enter confirm, esc go back
