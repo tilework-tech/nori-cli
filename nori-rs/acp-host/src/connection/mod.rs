@@ -8,6 +8,8 @@ use nori_protocol::acp::v1 as acp;
 use tokio::sync::oneshot;
 
 pub mod acp_connection;
+mod auth_status;
+pub use auth_status::AgentAuthStatus;
 mod child_lifecycle;
 pub use child_lifecycle::AgentProcess;
 pub use child_lifecycle::ChildHandle;

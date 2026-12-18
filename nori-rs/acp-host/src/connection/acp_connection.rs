@@ -82,7 +82,8 @@ pub struct AcpConnection {
     /// ACP extensions (e.g. the `_session/goal` goal extension).
     initialize_meta: Option<acp::Meta>,
 
-    /// Live initialize response used to negotiate versioned extensions.
+    /// Raw initialize result, including capabilities the pinned schema does
+    /// not model (e.g. `agentCapabilities.auth.status`).
     initialize_result: serde_json::Value,
 
     /// Read guards live from a delegated permission request through the wire
@@ -364,7 +365,10 @@ async fn establish_connection(
                 agent_client_protocol::on_receive_dispatch!(),
             )
             .connect_with(transport, |connection: ConnectionTo<Agent>| async move {
-                let request = connection.send_request(
+                // Sent untyped so the raw result survives: the pinned schema
+                // drops capabilities it does not model (e.g. `auth.status`).
+                let request = agent_client_protocol::UntypedMessage::new(
+                    "initialize",
                     acp::InitializeRequest::new(ProtocolVersion::LATEST)
                         .client_capabilities(
                             acp::ClientCapabilities::new().fs(acp::FileSystemCapabilities::new()
@@ -375,12 +379,19 @@ async fn establish_connection(
                             acp::Implementation::new("nori", env!("CARGO_PKG_VERSION"))
                                 .title("nori CLI"),
                         ),
-                );
+                )?;
+                let request = connection.send_request(request);
                 let request_id = schema_request_id(request.id());
-                let response = request.block_task().await;
+                let response = request.block_task().await.and_then(|raw| {
+                    serde_json::from_value::<acp::InitializeResponse>(raw.clone())
+                        .map(|resp| (resp, raw))
+                        .map_err(|error| acp::Error::internal_error().data(error.to_string()))
+                });
                 let initialize_event = AcpEvent::Response {
                     request_id,
-                    response: response.clone().map(acp::AgentResponse::InitializeResponse),
+                    response: response
+                        .clone()
+                        .map(|(resp, _)| acp::AgentResponse::InitializeResponse(resp)),
                 };
                 if let Some(initialize_event_tx) = initialize_event_tx.as_ref() {
                     if let Err(error) = initialize_event_tx.send(initialize_event).await {
@@ -395,7 +406,7 @@ async fn establish_connection(
                 }
 
                 match response {
-                    Ok(resp) => {
+                    Ok((resp, initialize_result)) => {
                         if resp.protocol_version < MINIMUM_SUPPORTED_VERSION {
                             let _ = init_tx.send(Err(anyhow::anyhow!(
                                 "ACP agent version {} is too old (minimum: {})",
@@ -407,7 +418,6 @@ async fn establish_connection(
                             );
                         }
                         debug!("ACP connection established, agent: {:?}", resp.agent_info);
-                        let initialize_result = serde_json::json!(resp);
                         let _ = init_tx.send(Ok((
                             connection.clone(),
                             resp.agent_capabilities,

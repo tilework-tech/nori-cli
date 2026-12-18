@@ -23,6 +23,7 @@ about sessions, turns, or terminals. Terms follow
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
+| `connection/auth_status.rs` | `AgentAuthStatus` | Draft ACP `auth/status` query: capability check, 3 s bound, RFD and Claude Agent response shapes |
 | `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, stderr tail |
 | `connection/mod.rs` | `ConnectionEvent`, `DelegatedRequest` | Raw events in source order, requests the client must answer |
 | `connection/mcp.rs` | | `McpServerConfig` to ACP `McpServer`, env expansion |
@@ -65,6 +66,9 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 
 - Publish raw ACP as received. `ConnectionEvent::Acp` carries the exact
   agent traffic. Reduction happens in the session runtime.
+- `initialize` is sent untyped and its raw result is kept
+  (`AcpConnection::initialize_result`), because the pinned schema drops
+  capabilities it does not model, such as `agentCapabilities.auth.status`.
 - Shutdown closes the child's stdin first. The agent treats stdin EOF as its
   shutdown signal. After a grace period the host kills what is left, including
   the process group on Unix. The default is `SHUTDOWN_GRACE` (25 s). A
