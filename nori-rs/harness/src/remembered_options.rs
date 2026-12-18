@@ -5,15 +5,15 @@
 //! every option change, whoever made it: a host client, the TUI through the
 //! session's handle, or the adapter itself (Claude Code entering plan mode).
 //! A reopened session gets back the model, mode and other options its
-//! transcript last recorded. Shared by the session runtime, which restores
-//! them when it resumes from a transcript, and the host, which restores them
-//! again after it settles the adapter's mode.
+//! transcript last recorded; the session runtime restores them whenever it
+//! resumes from a transcript.
 
 use nori_protocol::AcpEvent;
 use nori_protocol::NoriEvent;
 use nori_protocol::SessionEvent;
 use nori_protocol::acp::v1 as acp;
 
+use crate::permission_mode::PermissionMode;
 use crate::transcript::Transcript;
 use crate::transcript::TranscriptRecord;
 
@@ -79,30 +79,35 @@ fn is_mode(option: &acp::SessionConfigOption) -> bool {
         || option.category == Some(acp::SessionConfigOptionCategory::Mode)
 }
 
-/// The remembered `(option, value)` pairs to set, model first, since a
-/// model change can move the mode, and mode last. With `skip_mode` (the
-/// session is in `ask`, whose strict mode the host owns) the mode is left
-/// out.
-pub fn wanted(remembered: &[acp::SessionConfigOption], skip_mode: bool) -> Vec<(String, String)> {
+/// The remembered `(option, value)` pairs to set for `agent` under `mode`,
+/// model first, since a model change can move the mode, and mode last.
+/// The host owns the adapter's mode under `ask`, so no mode comes back
+/// then; under `agent` and `approve-all` the adapter's strict mode does not
+/// come back either, because the transcript cannot tell the host's move into
+/// it for `ask` from the user's own choice.
+pub fn wanted(
+    remembered: &[acp::SessionConfigOption],
+    agent: &str,
+    mode: PermissionMode,
+) -> Vec<(String, String)> {
+    let strict = crate::adapter_modes::adapter_modes(agent).map(|modes| modes.ask);
     let mut wanted = remembered
         .iter()
-        .filter(|option| !skip_mode || !is_mode(option))
         .filter_map(|option| {
             let acp::SessionConfigKind::Select(select) = &option.kind else {
                 return None;
             };
+            let value = select.current_value.to_string();
             let order = if option.category == Some(acp::SessionConfigOptionCategory::Model) {
                 0
-            } else if is_mode(option) {
-                2
-            } else {
+            } else if !is_mode(option) {
                 1
+            } else if mode == PermissionMode::Ask || strict == Some(value.as_str()) {
+                return None;
+            } else {
+                2
             };
-            Some((
-                order,
-                option.id.to_string(),
-                select.current_value.to_string(),
-            ))
+            Some((order, option.id.to_string(), value))
         })
         .collect::<Vec<_>>();
     wanted.sort_by_key(|(order, _, _)| *order);
@@ -131,4 +136,81 @@ pub fn needs(live: &[acp::SessionConfigOption], option: &str, value: &str) -> bo
         };
         live.id.to_string() == option && select.current_value.to_string() != value && offered
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pretty_assertions::assert_eq;
+
+    fn select(
+        id: &str,
+        current: &str,
+        category: acp::SessionConfigOptionCategory,
+    ) -> acp::SessionConfigOption {
+        acp::SessionConfigOption::select(
+            id.to_owned(),
+            id.to_owned(),
+            current.to_owned(),
+            vec![acp::SessionConfigSelectOption::new(
+                current.to_owned(),
+                current.to_owned(),
+            )],
+        )
+        .category(category)
+    }
+
+    fn remembered(mode: &str) -> Vec<acp::SessionConfigOption> {
+        vec![
+            select("mode", mode, acp::SessionConfigOptionCategory::Mode),
+            select(
+                "effort",
+                "high",
+                acp::SessionConfigOptionCategory::ThoughtLevel,
+            ),
+            select("model", "opus", acp::SessionConfigOptionCategory::Model),
+        ]
+    }
+
+    fn pair(option: &str, value: &str) -> (String, String) {
+        (option.to_owned(), value.to_owned())
+    }
+
+    #[test]
+    fn restores_the_model_first_and_the_mode_last() {
+        assert_eq!(
+            wanted(&remembered("plan"), "claude-code", PermissionMode::Agent),
+            [
+                pair("model", "opus"),
+                pair("effort", "high"),
+                pair("mode", "plan")
+            ]
+        );
+    }
+
+    #[test]
+    fn leaves_the_mode_to_the_host_under_ask() {
+        assert_eq!(
+            wanted(&remembered("plan"), "claude-code", PermissionMode::Ask),
+            [pair("model", "opus"), pair("effort", "high")]
+        );
+    }
+
+    #[test]
+    fn does_not_bring_back_the_strict_mode_outside_ask() {
+        assert_eq!(
+            [
+                wanted(&remembered("default"), "claude-code", PermissionMode::Agent),
+                wanted(
+                    &remembered("read-only"),
+                    "codex",
+                    PermissionMode::ApproveAll
+                ),
+            ],
+            [
+                vec![pair("model", "opus"), pair("effort", "high")],
+                vec![pair("model", "opus"), pair("effort", "high")],
+            ]
+        );
+    }
 }

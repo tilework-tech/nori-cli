@@ -7,7 +7,6 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use nori_harness::ConversationId;
-use nori_harness::permission_mode::PermissionMode;
 use nori_harness::remote_agent::HostConnection;
 use nori_harness::session_manager::SessionManager;
 use nori_protocol::AcpEvent;
@@ -23,7 +22,6 @@ use tokio::sync::watch;
 
 use super::AcpError;
 use super::AcpFace;
-use super::remembered_options;
 use crate::host::service::HostService;
 use crate::host::transcripts;
 
@@ -394,9 +392,6 @@ impl HostService {
         let connection = self.acp.connection(client)?;
         let session = id.to_string();
         let mut forwarder = Forwarder::new(&self.acp, &self.manager, connection.clone());
-        // Options of an earlier run, read before a restart appends to the
-        // transcript; a running session keeps its own.
-        let mut remembered = Vec::new();
         let events = match self.manager.get(&id) {
             Some(record) if !needs_restart(record.status) => {
                 same_folder(&cwd, &record.cwd)?;
@@ -459,7 +454,6 @@ impl HostService {
                 if record.status != SessionStatus::Failed {
                     self.manager.reopen(&id);
                 }
-                remembered = remembered_options::remembered(&self.config.nori_home, &id).await;
                 self.resume_failed(&id).await?;
                 let mut subscription = self
                     .manager
@@ -486,7 +480,6 @@ impl HostService {
                 if replay {
                     replay_transcript(&connection, &session, &transcript).await?;
                 }
-                remembered = remembered_options::last_options(&transcript);
                 self.resume_stored(&id, transcript).await?;
                 let mut subscription = self
                     .manager
@@ -507,10 +500,6 @@ impl HostService {
             }
         };
         self.settle_adapter_mode(&id).await?;
-        if let (Some(record), Some(handle)) = (self.manager.get(&id), self.manager.handle(&id)) {
-            let mode = PermissionMode::from_approval_policy(record.approval_policy);
-            remembered_options::restore(&handle, mode, &remembered).await;
-        }
         forwarder.seed_open_requests(&id);
         let delivered = forwarder.delivered();
         self.acp

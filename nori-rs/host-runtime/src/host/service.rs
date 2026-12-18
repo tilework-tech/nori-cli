@@ -216,7 +216,6 @@ impl HostService {
             tokio::spawn(super::acp::adapter_modes::apply_when_started(
                 self.manager.clone(),
                 session.conversation_id,
-                Vec::new(),
             ));
             self.managed
                 .set_selected_session(Some(session.conversation_id));
@@ -234,12 +233,10 @@ impl HostService {
                 && let Some(transcript) =
                     super::transcripts::load_stored(&self.config.nori_home, &id).await?
             {
-                let remembered = super::acp::remembered_options::last_options(&transcript);
                 self.resume_stored(&id, transcript).await?;
                 tokio::spawn(super::acp::adapter_modes::apply_when_started(
                     self.manager.clone(),
                     id,
-                    remembered,
                 ));
                 return Ok(json!({"session_id": id.to_string()}));
             }
@@ -255,13 +252,10 @@ impl HostService {
                     .await?
             }
             "_nori/session/resume" => {
-                let remembered =
-                    super::acp::remembered_options::remembered(&self.config.nori_home, &id).await;
                 self.resume_failed(&id).await?;
                 tokio::spawn(super::acp::adapter_modes::apply_when_started(
                     self.manager.clone(),
                     id,
-                    remembered,
                 ));
             }
             _ => anyhow::bail!("unknown host operation"),

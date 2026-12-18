@@ -44,13 +44,8 @@ pub(super) fn change(
 }
 
 /// Put the adapter of a session that no ACP client started or restarted
-/// in the mode behind its permission mode, once its process is up, then
-/// give it back the `remembered` options of an earlier run.
-pub(crate) async fn apply_when_started(
-    manager: SessionManager,
-    id: ConversationId,
-    remembered: Vec<acp::SessionConfigOption>,
-) {
+/// in the mode behind its permission mode, once its process is up.
+pub(crate) async fn apply_when_started(manager: SessionManager, id: ConversationId) {
     let (Some(record), Some(handle)) = (manager.get(&id), manager.handle(&id)) else {
         return;
     };
@@ -63,7 +58,6 @@ pub(crate) async fn apply_when_started(
     {
         tracing::warn!(%error, agent = record.agent, "could not set the adapter's mode");
     }
-    super::remembered_options::restore(&handle, mode, &remembered).await;
 }
 
 impl HostService {

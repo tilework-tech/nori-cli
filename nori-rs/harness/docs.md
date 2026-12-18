@@ -85,8 +85,8 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   same conversation continues it. A fork starts a new conversation.
 - A resume from a transcript sets the adapter options the transcript last
   recorded (`remembered_options.rs`), model first and mode last, whichever
-  of load, resume or replay started the session. Under `ask` the mode is
-  left to the host.
+  of load, resume or replay started the session. No mode comes back under
+  `ask`, and the adapter's strict mode never comes back.
 - A bounded subscriber that falls behind is dropped and its receiver closes.
   It never slows a session or the primary consumer.
 - A host subscription (`_nori/session/subscribe` in `managed_remote.rs`) may

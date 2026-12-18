@@ -44,7 +44,8 @@ exactly as `on-request` does.
 - Under `agent` and `approve-all`, the adapter starts in its own default,
   which follows the user's adapter settings (Claude Code
   `permissions.defaultMode`, Codex `default_permissions`). Nori moves it only
-  when it is in its `ask` mode, into the first mode in the table it offers.
+  out of its strict mode (the `ask` column), into the first mode the table
+  lists for `agent` that the adapter offers.
 - Nori sets the adapter's mode with `session/set_config_option` on the
   agent's `mode` option.
 
@@ -90,10 +91,13 @@ exactly as `on-request` does.
   `config_option_update`.
 - The host remembers each session's mode and applies it again when the
   session restarts.
-- A reopened session also gets back the adapter's own options its
-  transcript last recorded, model first and mode last, whoever set them: a
-  client, the TUI (Shift+Tab, `/config`), or the agent itself. Under `ask`
-  the adapter's mode stays the strict one.
+- A reopened session gets back the adapter options its transcript last
+  recorded, model first and mode last: options a client set, a mode chosen
+  in the TUI (Shift+Tab, `/config`), or one the agent entered itself. The
+  remembered model wins over `[default_models]`. The adapter's mode does
+  not come back under `ask`, where Nori sets the strict mode, nor when it is
+  the strict mode itself, which the transcript cannot tell apart from
+  Nori's own move into it.
 
 ### Child sessions
 

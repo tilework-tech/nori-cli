@@ -594,7 +594,7 @@ impl AcpBackend {
                 &connection,
                 &session_id,
                 transcript,
-                config.approval_policy,
+                config,
             )
             .await;
         }
