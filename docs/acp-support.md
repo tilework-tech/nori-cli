@@ -117,11 +117,10 @@ fetched agents use `@latest` unless `[acp_adapters.<id>] version` pins one.
 
 CI does not start the real adapters. One ignored test,
 `ask_mode::real_adapters_offer_ask`, checks the Claude Code and Codex adapters
-when run by hand. Steering uses an exact list of
-adapter versions in [`follow_up.rs`](../nori-rs/harness/src/follow_up.rs):
-claude-agent-acp 0.102.0, 0.108.1, and 0.109.0, and codex-acp 2.7.0 and 2.8.0.
-Other versions, including the current `@latest`, get the follow-up as a queued
-prompt instead.
+when run by hand. Steering is gated in [`follow_up.rs`](../nori-rs/harness/src/follow_up.rs):
+codex-acp 2.7.0 or later within major version 2, and the exact
+claude-agent-acp versions 0.102.0, 0.108.1, and 0.109.0. Other versions get the
+follow-up as a queued prompt instead.
 
 ## Gaps
 

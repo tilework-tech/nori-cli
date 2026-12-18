@@ -388,8 +388,9 @@ Rewind:
 
 ## Where `main` differs
 
-- Steering checks an exact version allowlist (`claude-agent-acp` 0.102.0,
-  0.108.1, 0.109.0; `codex-acp` 2.7.0, 2.8.0), not a minimum version.
+- Steering checks an exact version allowlist for `claude-agent-acp` (0.102.0,
+  0.108.1, 0.109.0), not a minimum version. `codex-acp` uses minimum 2.7.0,
+  below 3.0.0.
 - `/goal pause` and the goal status `paused` use "pause", which is reserved
   for the prompt queue.
 

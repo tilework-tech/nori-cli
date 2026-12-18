@@ -171,6 +171,6 @@ through the real `nori` binary.
 ## Where `main` differs
 
 - c01: the crate is still named `nori-harness`.
-- c05: `supports_guarded_steering` (`src/follow_up.rs`) allows exact adapter
-  versions (`claude-agent-acp` 0.102.0, 0.108.1, 0.109.0; `codex-acp` 2.7.0,
-  2.8.0), not a minimum version per adapter.
+- c05: `supports_guarded_steering` (`src/follow_up.rs`) allows exact
+  `claude-agent-acp` versions (0.102.0, 0.108.1, 0.109.0), not a minimum.
+  `codex-acp` already uses a minimum (2.7.0, below 3.0.0).
