@@ -787,6 +787,7 @@ impl AcpBackend {
             hook_env,
         );
 
+        backend.publish_startup_auth_notice().await;
         backend_event_tx
             .send(BackendEvent::Public(SessionEvent::Nori(
                 nori_protocol::NoriEvent::SessionStarted(nori_protocol::SessionStarted {

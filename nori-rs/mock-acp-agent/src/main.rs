@@ -1,5 +1,6 @@
 //! Mock ACP agent for testing nori-cli
 
+mod auth_status;
 mod browser_modify;
 mod context_usage;
 mod delegation;
@@ -1740,6 +1741,9 @@ async fn main() -> acp::Result<()> {
     #[cfg(unix)]
     spawn_descendant_if_requested();
 
+    if auth_status::state().is_some() {
+        return mock_agent().connect_to(auth_status::transport()).await;
+    }
     mock_agent()
         .connect_to(ByteStreams::new(
             tokio::io::stdout().compat_write(),
@@ -2373,6 +2377,11 @@ fn mock_agent() -> impl ConnectTo<Client> {
                         };
                         let text = params["prompt"][0]["text"].as_str().unwrap_or_default().to_owned();
                         return turn.send(Steer { text, reply: responder }).map_err(|_| acp::Error::internal_error());
+                    }
+                    if arguments.method() == "auth/status"
+                        && let Some(state) = auth_status::state()
+                    {
+                        return responder.respond(json!({ "state": state }));
                     }
                     let is_goal_method =
                         matches!(arguments.method(), "_session/goal" | "session/goal");
