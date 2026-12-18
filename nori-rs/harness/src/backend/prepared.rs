@@ -166,9 +166,19 @@ impl PreparedAgent {
                 while let Ok(event) = event_rx.try_recv() {
                     handle_preparation_event(Some(event), &mut inspection_events).await?;
                 }
-                Ok(SessionCatalog::Listed(list_result.map_err(|error| {
-                    enhance_agent_error(error, &agent_config)
-                })?))
+                let mut rows =
+                    list_result.map_err(|error| enhance_agent_error(error, &agent_config))?;
+                if config.nori_home.join("fork-checkpoints").is_dir() {
+                    rows.retain(|row| {
+                        !super::session_swap::checkpoint_marker(
+                            &config.nori_home,
+                            &config.agent,
+                            &row.session_id,
+                        )
+                        .exists()
+                    });
+                }
+                Ok(SessionCatalog::Listed(rows))
             } else {
                 Ok(SessionCatalog::Unsupported)
             }

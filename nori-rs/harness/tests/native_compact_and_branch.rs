@@ -120,7 +120,7 @@ async fn drive_prompt_to_completion(
     clippy::expect_used,
     reason = "focused failures for a missing wire log"
 )]
-fn recorded_prompts(wire_log_dir: &Path) -> Vec<serde_json::Value> {
+fn recorded_calls(wire_log_dir: &Path, method: &str) -> Vec<serde_json::Value> {
     let mut wire_logs = std::fs::read_dir(wire_log_dir)
         .expect("wire log directory")
         .map(|entry| entry.expect("wire log entry").path())
@@ -140,11 +140,14 @@ fn recorded_prompts(wire_log_dir: &Path) -> Vec<serde_json::Value> {
         .lines()
         .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("valid wire log line"))
         .filter(|record| {
-            record["direction"] == "client_to_agent"
-                && record["message"]["method"] == "session/prompt"
+            record["direction"] == "client_to_agent" && record["message"]["method"] == method
         })
         .map(|record| record["message"]["params"].clone())
         .collect()
+}
+
+fn recorded_prompts(wire_log_dir: &Path) -> Vec<serde_json::Value> {
+    recorded_calls(wire_log_dir, "session/prompt")
 }
 
 fn first_prompt_text(params: &serde_json::Value) -> &str {
@@ -379,4 +382,37 @@ async fn branch_leaves_session_intact_when_fork_rpc_fails() {
     let prompts = recorded_prompts(&wire);
     assert_eq!(prompts.len(), 1);
     assert_eq!(prompt_session_id(&prompts[0]), bootstrap_session_id);
+}
+
+#[tokio::test]
+#[serial]
+async fn repeated_historical_forks_use_the_same_closed_checkpoint() {
+    // SAFETY: mock-agent environment tests run serially.
+    unsafe {
+        std::env::set_var("MOCK_AGENT_SUPPORT_SESSION_FORK", "1");
+        std::env::set_var("MOCK_AGENT_SUPPORT_SESSION_CLOSE", "1");
+    }
+    let _fork = EnvGuard("MOCK_AGENT_SUPPORT_SESSION_FORK");
+    let _close = EnvGuard("MOCK_AGENT_SUPPORT_SESSION_CLOSE");
+    let (temp, wire) = temp_dirs();
+    let mut session = launch_with_wire_log(temp.path(), &wire).await;
+    let parent = wait_for_started(&mut session).await;
+    for text in ["one", "two", "three"] {
+        let request = submit_text(&session, text).await;
+        drive_prompt_to_completion(&mut session, &request).await;
+    }
+    for _ in 0..2 {
+        session
+            .handle
+            .branch_at(2)
+            .await
+            .expect("fork at second turn");
+    }
+    session.handle.shutdown().await.expect("shutdown");
+    let forks = recorded_calls(&wire, "session/fork");
+    let closed = recorded_calls(&wire, "session/close");
+    assert_eq!(forks.len(), 5);
+    assert_ne!(closed[1]["sessionId"], parent);
+    assert_eq!(forks[3]["sessionId"], closed[1]["sessionId"]);
+    assert_eq!(forks[4]["sessionId"], closed[1]["sessionId"]);
 }

@@ -159,6 +159,18 @@ but no `fork_turn` identifies the parent and leaves the split point unknown.
 | `tool_result` | read only | `call_id`, `output`; optional `truncated`, `exit_code` |
 | `patch_apply` | read only | `call_id`, `operation` (`edit`, `write`, `delete`), `path`, `success`; optional `error` |
 
+### Saved fork points
+
+A [prompt response](../nori-rs/harness/src/transcript/session_event.rs)
+can record the agent’s fork position. A cursor belongs to its source ACP
+session. On agents without an end cursor, Nori can instead save the ID of
+a private session forked and closed at that turn. These positions let
+Nori request the exact history from the agent. They can expire without
+affecting the locally stored transcript or its parent link.
+Nori stores an empty marker under `$NORI_HOME/fork-checkpoints/` for each
+closed checkpoint. The filename hashes the agent and session ID so the
+resume catalog can hide these private copies.
+
 ## Prompt history
 
 `$NORI_HOME/history.jsonl` holds one line per prompt:

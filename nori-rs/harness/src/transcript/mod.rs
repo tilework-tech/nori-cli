@@ -15,10 +15,12 @@
 //! ```
 
 mod context_timeline;
+mod lineage;
 mod loader;
 mod project;
 mod recorder;
 mod session_event;
+pub(crate) use session_event::ForkPoint;
 mod stored;
 mod sync_retry;
 pub(crate) mod turns;
@@ -33,6 +35,7 @@ pub(crate) const SESSIONS_DIR: &str = "sessions";
 /// Project metadata filename
 pub(crate) const PROJECT_METADATA_FILE: &str = "project.json";
 
+pub use lineage::LineageEntry;
 pub use loader::ProjectInfo;
 pub use loader::SessionInfo;
 pub use loader::SessionMetadata;
@@ -41,6 +44,7 @@ pub use loader::TranscriptLoader;
 pub use loader::TranscriptRecord;
 pub use loader::load_transcript_from_path;
 pub(crate) use loader::read_seed_entries;
+pub(crate) use loader::seed_entries;
 pub use project::ProjectId;
 pub use project::compute_project_id;
 pub use recorder::TranscriptRecorder;

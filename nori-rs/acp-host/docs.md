@@ -23,6 +23,7 @@ about sessions, turns, or terminals. Terms follow
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
+| `connection/cursors.rs` | `Cursors` | Track session-scoped ACP fork points and their revocation |
 | `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, stderr tail |
 | `connection/mod.rs` | `ConnectionEvent`, `DelegatedRequest` | Raw events in source order, requests the client must answer |
 | `connection/mcp.rs` | | `McpServerConfig` to ACP `McpServer`, env expansion |
@@ -63,8 +64,12 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 
 ## Invariants
 
-- Publish raw ACP as received. `ConnectionEvent::Acp` carries the exact
-  agent traffic. Reduction happens in the session runtime.
+- `ConnectionEvent::Acp` carries foreground ACP traffic for the runtime to
+  reduce. The connection consumes draft `cursor_update` notifications before
+  the pinned SDK decodes them. A turn cursor must allow forking and point
+  after the final entity of that turn. Replay replaces the available cursors.
+- A private checkpoint uses `session/fork` and `session/close` without
+  changing the foreground configuration or emitting `SessionClosed`.
 - Shutdown closes the child's stdin first. The agent treats stdin EOF as its
   shutdown signal. After a grace period the host kills what is left, including
   the process group on Unix. The default is `SHUTDOWN_GRACE` (25 s). A

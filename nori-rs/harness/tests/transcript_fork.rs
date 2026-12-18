@@ -236,3 +236,64 @@ async fn branch_forks_transcript_and_freezes_parent() {
         "parent transcript must stay frozen after the fork: {parent_users:?}"
     );
 }
+#[tokio::test]
+#[serial]
+async fn historical_fork_excludes_later_turns_and_keeps_the_parent_resumable() {
+    let home = tempfile::tempdir().expect("temporary home");
+    let mut session = launch(home.path()).await;
+    let parent = wait_for_started(&mut session).await;
+    for prompt in ["first", "second", "only on parent"] {
+        let request = submit_text(&session, prompt).await;
+        drive_prompt_to_completion(&mut session, &request).await;
+    }
+    assert!(session.handle.branch_at(4).await.is_err());
+    session
+        .handle
+        .branch_at(2)
+        .await
+        .expect("fork after second");
+    let (source, child) = wait_for_fork(&mut session).await;
+    assert_eq!(source, parent);
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while let Some(event) = session.events.recv().await {
+            if let SessionEvent::Nori(NoriEvent::Notice(notice)) = event
+                && notice.message.contains("transcript summary")
+            {
+                return;
+            }
+        }
+        panic!("missing transcript fallback notice");
+    })
+    .await
+    .expect("warn on fallback");
+    let request = submit_text(&session, "only on child").await;
+    drive_prompt_to_completion(&mut session, &request).await;
+    session.handle.shutdown().await.expect("shutdown");
+    let loader = TranscriptLoader::new(home.path().to_owned());
+    let family = loader.lineage(&child).await.expect("lineage");
+    assert_eq!(family.len(), 2);
+    assert_eq!(&family[0].session_id, &parent);
+    assert_eq!(family[1].fork_turn, Some(2));
+    let project = &family[0].project_id;
+    let original = loader
+        .load_transcript(project, &parent)
+        .await
+        .expect("original");
+    let fork = loader
+        .load_transcript(project, &child)
+        .await
+        .expect("child");
+    assert_eq!(
+        original.settled_turns(),
+        vec!["first", "second", "only on parent"]
+    );
+    assert_eq!(
+        fork.settled_turns(),
+        vec!["first", "second", "only on child"]
+    );
+    assert!(
+        !user_contents(&fork)
+            .iter()
+            .any(|text| text.contains("only on parent"))
+    );
+}

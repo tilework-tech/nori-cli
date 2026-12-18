@@ -514,7 +514,11 @@ impl TranscriptLoader {
 /// fork.
 pub(crate) async fn read_seed_entries(path: &Path) -> io::Result<Vec<TranscriptEntry>> {
     let transcript = load_transcript_from_path(path).await?;
-    Ok(transcript
+    Ok(seed_entries(transcript))
+}
+
+pub(crate) fn seed_entries(transcript: Transcript) -> Vec<TranscriptEntry> {
+    transcript
         .entries
         .into_iter()
         .enumerate()
@@ -531,7 +535,7 @@ pub(crate) async fn read_seed_entries(path: &Path) -> io::Result<Vec<TranscriptE
                 Some(line.entry)
             }
         })
-        .collect())
+        .collect()
 }
 
 /// Count the number of session files in a directory.

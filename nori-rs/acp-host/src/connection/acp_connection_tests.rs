@@ -1495,3 +1495,89 @@ for raw in sys.stdin:
     assert!(ids.try_recv().is_ok());
     assert!(ids.try_recv().is_err());
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn fork_at_prior_cursor_and_close_private_checkpoint_without_ending_chat() {
+    let temp = tempdir().unwrap();
+    let config = script_agent_config(
+        temp.path(),
+        r#"#!/usr/bin/env python3
+import json, sys
+turn = 0
+closed = False
+def emit(obj):
+    print(json.dumps({"jsonrpc":"2.0", **obj}), flush=True)
+def update(session, kind, **fields):
+    emit({"method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":kind, **fields}}})
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    params = msg["params"]
+    method = msg["method"]
+    if method == "initialize":
+        cursors = params["clientCapabilities"].get("session",{}).get("cursors")
+        result = {"protocolVersion":1,"agentCapabilities":{"sessionCapabilities":{"fork":{},"close":{}}}}
+    elif method == "session/prompt":
+        turn += 1
+        name = "msg" + str(turn)
+        update("main", "agent_message_chunk", messageId=name, content={"type":"text","text":"done"})
+        if cursors == {} and turn <= 2:
+            update("main","cursor_update",cursorId="cursor"+str(turn),capabilities={"fork":{}},
+                   anchor={"type":"agent_message","position":"after","messageId":name})
+        if turn == 3:
+            update("main","cursor_update",cursorId="cursor2",capabilities=None)
+            update("main","cursor_update",cursorId="stale",capabilities={"fork":{}},
+                   anchor={"type":"agent_message","position":"after","messageId":"msg1"})
+        result = {"stopReason":"end_turn"}
+    elif method == "session/fork":
+        if "cursorId" in params:
+            result = {"sessionId":"earlier" if closed and params["sessionId"]=="main" and params["cursorId"]=="cursor1" else "wrong"}
+        else:
+            update("private","agent_message_chunk",content={"type":"text","text":"hidden"})
+            result = {"sessionId":"private"}
+    elif method == "session/close":
+        closed = params["sessionId"] == "private"
+        result = {}
+    emit({"id":msg["id"],"result":result})
+"#,
+    );
+    let mut connection = AcpConnection::spawn(
+        &config,
+        temp.path(),
+        nori_config::AcpProxyConfig::disabled(),
+    )
+    .await
+    .unwrap();
+    let mut events = connection.take_event_receiver();
+    for expected in [Some("cursor1"), Some("cursor2"), None] {
+        connection
+            .prompt(
+                "main".to_string().into(),
+                vec![acp::ContentBlock::Text(acp::TextContent::new("hello"))],
+            )
+            .await
+            .unwrap();
+        assert_eq!(connection.turn_cursor("main").as_deref(), expected);
+    }
+    assert!(
+        connection
+            .fork_session_at("main", temp.path(), vec![], Some("cursor2"))
+            .await
+            .is_err()
+    );
+    while events.try_recv().is_ok() {}
+    let checkpoint = connection
+        .checkpoint_session("main", temp.path(), vec![])
+        .await
+        .unwrap();
+    assert_eq!(checkpoint.to_string(), "private");
+    assert!(
+        events.try_recv().is_err(),
+        "private forks must not affect the foreground event stream"
+    );
+    let fork = connection
+        .fork_session_at("main", temp.path(), vec![], Some("cursor1"))
+        .await
+        .unwrap();
+    assert_eq!(fork.to_string(), "earlier");
+}

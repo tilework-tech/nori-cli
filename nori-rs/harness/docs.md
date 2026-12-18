@@ -111,8 +111,17 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   server (`backend/nori_client_mcp.rs`), never by a similarly named agent tool.
 - Steering is gated by an adapter capability (`_meta.steering.supported`) plus
   a minimum adapter version per adapter. Otherwise a follow-up queues.
-- "Fork" means ACP `session/fork` only. Going back to an earlier message is
-  rewind.
+- [Session swaps](src/backend/session_swap.rs) branch an idle conversation
+  at the head or after a completed turn. For an earlier turn, the child
+  transcript ends at the selected response. Forking the live head without
+  a cursor would silently include later work.
+- The [ACP connection](../acp-host/src/connection/acp_connection.rs)
+  tracks forkable [cursors](../acp-host/src/connection/cursors.rs) by
+  source session. With no end cursor, an agent supporting both fork and
+  close can create a private checkpoint. The runtime forks that checkpoint
+  again to branch, keeping the saved position unchanged. If no exact fork
+  is available, the runtime warns the user and supplies a summary of the
+  selected transcript prefix to a fresh session.
 - Changing a `_nori/*` method or `nori.dev/*` key starts in
   `nori-monorepo: docs/acp-extensions.md`. Managed launch, side sessions, and
   checkpoints follow `nori-monorepo: docs/specs/nori-cli/host-contract.md`.
