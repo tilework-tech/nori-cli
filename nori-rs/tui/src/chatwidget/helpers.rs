@@ -397,7 +397,7 @@ impl ChatWidget {
                 | HarnessAction::ReclaimQueuedPrompt { .. }
                 | HarnessAction::ResumeQueue
                 | HarnessAction::Compact
-                | HarnessAction::Branch
+                | HarnessAction::Branch(_)
                 | HarnessAction::UndoTo(_)
                 | HarnessAction::LoadUndoSnapshots
                 | HarnessAction::RunUserShell(_)
@@ -414,7 +414,7 @@ impl ChatWidget {
                 | HarnessAction::ReclaimQueuedPrompt { .. }
                 | HarnessAction::ResumeQueue
                 | HarnessAction::Compact
-                | HarnessAction::Branch
+                | HarnessAction::Branch(_)
                 | HarnessAction::UndoTo(_)
                 | HarnessAction::LoadUndoSnapshots
                 | HarnessAction::RunUserShell(_)
@@ -462,7 +462,8 @@ impl ChatWidget {
                     result
                 }
                 HarnessAction::Compact => handle.compact().await,
-                HarnessAction::Branch => handle.branch().await,
+                HarnessAction::Branch(None) => handle.branch().await,
+                HarnessAction::Branch(Some(turn)) => handle.branch_at(turn).await,
                 HarnessAction::UndoTo(index) => handle.undo_to(index).await,
                 HarnessAction::LoadUndoSnapshots => match handle.undo_snapshots().await {
                     Ok(snapshots) => {

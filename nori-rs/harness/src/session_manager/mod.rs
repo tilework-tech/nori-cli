@@ -284,7 +284,18 @@ impl SessionManager {
     /// A slot under the cap is reserved before the process starts and is
     /// released when the session ends.
     pub fn start(&self, spec: StartSession) -> Result<ManagedSession, StartError> {
-        self.start_session(spec, None)
+        // Opening a saved conversation continues its stable tree identity.
+        // A provider-only resume has no Nori identity to restore.
+        let restored = match &spec.start {
+            SessionStart::Resume(SessionResume {
+                transcript: Some(transcript),
+                ..
+            }) if spec.source == SessionSource::User => {
+                ConversationId::from_string(&transcript.meta.session_id).ok()
+            }
+            SessionStart::New | SessionStart::Resume(_) => None,
+        };
+        self.start_session(spec, restored)
     }
 
     fn start_session(

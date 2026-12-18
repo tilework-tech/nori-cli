@@ -111,7 +111,8 @@ their own history.
 
 - `/new` starts a session beside the current one. The current one is parked.
 - `/agent` picks an agent and starts a session with it.
-- `/resume` and `/fork` also start a session beside the current one.
+- `/resume` starts a session beside the current one. A branch made with
+  `/fork` takes the current session’s place. You can resume the original.
 - The number of sessions that hold an agent process is limited by
   `[tui] max_sessions` (default 8). At the limit, Nori refuses to start
   another and names the setting.
@@ -217,27 +218,25 @@ When you quit, Nori prints the command that resumes the session on screen:
 
 ## Fork and rewind
 
-Fork and rewind both start a new session and park the current one. They give
-different results.
+`/fork` opens **Fork conversation**. Branches share files. Use `/undo`
+separately if you want to restore files.
 
-| | Fork | Rewind |
-|---|---|---|
-| What it does | ACP `session/fork` at the current point | Go back to an earlier user message |
-| History the agent gets | The full history | A plain-text summary up to that message |
-| Agent process | The same process | A new process |
-| Needs | An agent that supports `session/fork` | A transcript on disk |
+- **Branch from current point** creates a child conversation and switches
+  to it. The original stays saved.
+- **Resume a conversation** shows the family tree. Indentation shows the
+  parent, and T2 means the child split after turn 2. Select a relative to
+  switch to it or resume it, then use `/fork` to branch there.
+- **Branch after a turn** shows earlier completed turns, newest first.
+  Pick T2 to keep the second answer and leave subsequent turns behind.
+  When the agent cannot fork at that point, Nori warns you that it will
+  use the saved transcript.
 
-Use them like this:
-
-- `/fork` opens a picker. Its first row, "Branch from current point", forks.
-  It appears only when the agent supports fork. Nori prints
-  "Session forked. To resume previous: nori resume <id>".
-- The other rows of `/fork` are earlier user messages. Choosing one rewinds to
-  it.
-- Esc twice on an empty prompt also rewinds. The first Esc shows a hint. The
-  second opens the transcript at the newest user message. Each further Esc
-  steps to an older message. Enter confirms; any other key cancels. This works
-  only when no turn is running, no popup is open, and the prompt is empty.
+Esc twice on an empty prompt rewinds. The first Esc shows a hint. The
+second opens the transcript at the newest user message. Each further Esc
+steps to an older message. Enter confirms and any other key cancels. This
+works only when no turn is running, no popup is open, and the prompt is
+empty. Older chats without recorded turn boundaries can also show
+rewind choices in `/fork`.
 
 After a rewind, the prompt holds the chosen message so you can edit and send
 it.
@@ -490,7 +489,7 @@ Columns:
 | `/api-key` | no | local only | Choose between the agent's own login and a saved API key. See [auth.md](auth.md). |
 | `/quit`, `/exit` | yes | all | Leave Nori. Never disabled. |
 | `/switch-skillset [name]` | no | local only | Switch skillsets. |
-| `/fork` | no | all | Fork at the current point, or rewind to an earlier message. |
+| `/fork` | no | all | Branch at a completed turn or resume a related chat. |
 | `/browser` | no | local only | Unix only. Start a Chrome that the agent controls over CDP. |
 
 Other popup entries:
@@ -651,9 +650,6 @@ prompt does not answer it. When several requests wait, the newest shows first.
 - `/close` on the only open session closes it and opens the saved-session
   picker. Only Ctrl+D in the session list refuses to close the last open
   session.
-- The `/fork` picker is titled "Fork conversation" and its fork row reads
-  "Branch from current point"; it does not offer separate "Fork" and "Rewind"
-  entries.
 - `/goal pause` and the goal status "paused" use "pause", which is reserved
   for the prompt queue.
 - A closed session does not stay resumable: Ctrl+D removes a closed row, and

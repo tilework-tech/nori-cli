@@ -95,7 +95,7 @@ impl SlashCommand {
                 "choose whether the agent uses its own login or a saved API key"
             }
             SlashCommand::SwitchSkillset => "switch between available skillsets",
-            SlashCommand::Fork => "rewind conversation to a previous message",
+            SlashCommand::Fork => "branch at a completed turn or resume a related chat",
             SlashCommand::Browser => "open a Chrome browser the agent can control via CDP",
             SlashCommand::Screen => "switch between the inline and the full-screen view",
         }

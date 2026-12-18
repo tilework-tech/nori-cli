@@ -268,6 +268,7 @@ mod resize_reflow;
 mod run_loop;
 mod screen_mode;
 mod session_deck;
+mod session_fork;
 mod session_keys;
 mod session_lifecycle;
 mod session_overview;

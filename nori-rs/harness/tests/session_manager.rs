@@ -804,3 +804,53 @@ async fn every_follower_learns_the_starting_mode_and_each_change() {
     assert_eq!(primary, expected);
     assert_eq!(followed, expected);
 }
+
+#[tokio::test]
+#[serial]
+async fn reopening_a_fork_parent_preserves_its_id_and_keeps_the_child_independent() {
+    let _fork = EnvGuard::set("MOCK_AGENT_SUPPORT_SESSION_FORK", "1");
+    let home = tempfile::tempdir().unwrap();
+    let manager = SessionManager::new(SessionManagerConfig::default());
+    let spec = || prepare_spec("mock-model", home.path(), None);
+    let mut original = start(&manager, spec());
+    let id = original.conversation_id;
+    wait_for_status(&manager, &id, SessionStatus::Ready).await;
+    let request = original.handle.prompt(prompt_text("shared")).await.unwrap();
+    collect_turn(&mut original.events, &request).await;
+    wait_for_status(&manager, &id, SessionStatus::Ready).await;
+    original.handle.branch().await.unwrap();
+    wait_for_status(&manager, &id, SessionStatus::Closed).await;
+    let child = manager
+        .list()
+        .into_iter()
+        .find(|row| row.parent == Some(id))
+        .unwrap()
+        .conversation_id;
+    let path = manager.get(&id).unwrap().transcript_path.unwrap();
+    let transcript = nori_harness::transcript::load_transcript_from_path(&path)
+        .await
+        .unwrap();
+    let reopened = manager
+        .start(StartSession {
+            agent: SessionAgent::Prepare(spec()),
+            parent: None,
+            source: SessionSource::User,
+            start: SessionStart::Resume(nori_harness::runtime::SessionResume {
+                acp_session_id: transcript.meta.acp_session_id.clone(),
+                transcript: Some(transcript),
+            }),
+        })
+        .unwrap();
+    assert_eq!(reopened.conversation_id, id);
+    wait_for_status(&manager, &id, SessionStatus::Ready).await;
+    manager.close(&id, Duration::ZERO).await.unwrap();
+    let request = original
+        .handle
+        .prompt(prompt_text("child only"))
+        .await
+        .unwrap();
+    let events = collect_turn(&mut original.events, &request).await;
+    assert_eq!(events.last().unwrap().conversation_id, child.to_string());
+    assert_eq!(manager.get(&id).unwrap().status, SessionStatus::Closed);
+    manager.shutdown(Duration::ZERO).await;
+}

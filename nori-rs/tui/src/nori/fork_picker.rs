@@ -1,14 +1,13 @@
-//! Fork picker component for rewinding conversations.
-//!
-//! This module provides the UI for selecting a previous user message
-//! to rewind the conversation to.
+//! Branch at a completed turn, resume a relative, or rewind a legacy transcript.
 
 use crate::app_event::AppEvent;
+use crate::app_event::HarnessAction;
 use crate::app_event_sender::AppEventSender;
 use crate::bottom_pane::SelectionAction;
 use crate::bottom_pane::SelectionItem;
 use crate::bottom_pane::SelectionViewParams;
 use crate::bottom_pane::popup_consts::standard_popup_hint_line;
+use nori_harness::transcript::LineageEntry;
 
 /// Maximum characters to show in a message preview in the picker.
 const MAX_PREVIEW_CHARS: usize = 80;
@@ -28,6 +27,109 @@ fn truncate_preview(message: &str) -> String {
 
 /// Label for the branch-at-head entry, always the first item in the picker.
 const BRANCH_FROM_CURRENT_LABEL: &str = "⎇ Branch from current point";
+
+/// Numeric turn boundaries come from the recorder. A single turn can
+/// contain multiple history cells, and replay can change their positions.
+pub(crate) fn branch_picker_params(
+    turns: Vec<String>,
+    native: bool,
+    current: &str,
+    family: Vec<LineageEntry>,
+) -> SelectionViewParams {
+    let branch = |name: String, turn| SelectionItem {
+        name,
+        actions: vec![Box::new(move |tx| {
+            tx.send(AppEvent::HarnessAction(HarnessAction::Branch(turn)));
+        })],
+        dismiss_on_select: true,
+        ..Default::default()
+    };
+    let count = turns.len();
+    let mut items = Vec::new();
+    if native || count > 0 {
+        items.push(branch(
+            BRANCH_FROM_CURRENT_LABEL.into(),
+            (!native).then_some(count),
+        ));
+    }
+    if family.len() > 1 {
+        items.push(SelectionItem {
+            name: "Resume a conversation".into(),
+            is_header: true,
+            ..Default::default()
+        });
+        for entry in family {
+            let LineageEntry {
+                session_id,
+                project_id,
+                title,
+                depth,
+                fork_turn,
+                ..
+            } = entry;
+            let indent = "  ".repeat(depth);
+            let point = match fork_turn {
+                Some(turn) => format!("↳ T{turn} · "),
+                None if depth > 0 => "↳ ".into(),
+                None => String::new(),
+            };
+            let here = session_id == current;
+            let id: String = session_id.chars().take(8).collect();
+            let label = truncate_preview(&title);
+            items.push(SelectionItem {
+                name: format!("{indent}{point}{id}  {label}"),
+                is_current: here,
+                actions: vec![Box::new(move |tx| {
+                    if !here {
+                        tx.send(AppEvent::ResumeFork {
+                            session_id: session_id.clone(),
+                            project_id: project_id.clone(),
+                        });
+                    }
+                })],
+                dismiss_on_select: true,
+                ..Default::default()
+            });
+        }
+    }
+    if count > 1 {
+        items.push(SelectionItem {
+            name: "Branch after a turn".into(),
+            is_header: true,
+            ..Default::default()
+        });
+        items.extend(
+            turns
+                .into_iter()
+                .take(count - 1)
+                .enumerate()
+                .rev()
+                .map(|(index, prompt)| {
+                    let turn = index + 1;
+                    branch(
+                        format!("T{turn}  {}", truncate_preview(&prompt)),
+                        Some(turn),
+                    )
+                }),
+        );
+    }
+    SelectionViewParams {
+        title: Some("Fork conversation".into()),
+        subtitle: Some(
+            if native {
+                "Branches share files. T marks the last shared turn."
+            } else {
+                "Native fork unavailable. Branches use the transcript."
+            }
+            .into(),
+        ),
+        items,
+        initial_selected_idx: Some(0),
+        footer_hint: Some(standard_popup_hint_line()),
+        ..Default::default()
+    }
+    .picker()
+}
 
 /// Create selection view parameters for the fork picker.
 ///
@@ -128,6 +230,72 @@ mod tests {
             })
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    fn family() -> Vec<LineageEntry> {
+        [("parent", 0), ("left", 1), ("right", 1)]
+            .into_iter()
+            .map(|(id, depth)| LineageEntry {
+                project_id: "project".into(),
+                session_id: id.into(),
+                title: id.into(),
+                depth,
+                fork_turn: (depth > 0).then_some(2),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn sibling_resumes_its_saved_conversation() {
+        let (tx, mut rx) = make_tx();
+        let params = branch_picker_params(vec!["one".into(), "two".into()], true, "left", family());
+        let right = params
+            .items
+            .iter()
+            .find(|i| i.name.contains("right"))
+            .unwrap();
+        (right.actions[0])(&tx);
+        assert!(
+            matches!(rx.try_recv().unwrap(), AppEvent::ResumeFork { session_id, project_id, .. }
+            if session_id == "right" && project_id == "project")
+        );
+        let view = ListSelectionView::new(params, tx);
+        assert_snapshot!(
+            "fork_picker_tree",
+            render_lines(&view, 60)
+                .lines()
+                .map(str::trim_end)
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+
+    #[test]
+    fn selection_branches_after_the_requested_turn_even_without_native_fork() {
+        for native in [false, true] {
+            let (tx, mut rx) = make_tx();
+            let params = branch_picker_params(
+                vec!["one".into(), "two".into(), "three".into()],
+                native,
+                "left",
+                family(),
+            );
+            let first = params
+                .items
+                .iter()
+                .find(|i| i.name.contains("one"))
+                .unwrap();
+            (first.actions[0])(&tx);
+            assert!(matches!(
+                rx.try_recv().unwrap(),
+                AppEvent::HarnessAction(HarnessAction::Branch(Some(1)))
+            ));
+            (params.items[0].actions[0])(&tx);
+            let expected = (!native).then_some(3);
+            assert!(
+                matches!(rx.try_recv().unwrap(), AppEvent::HarnessAction(HarnessAction::Branch(turn)) if turn == expected)
+            );
+        }
     }
 
     #[test]
