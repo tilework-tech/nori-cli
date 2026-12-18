@@ -643,69 +643,25 @@ impl AcpBackend {
             QueuedPromptKind::User | QueuedPromptKind::GoalContinuation => {
                 if let Some(last_agent_message) = &completed_turn.last_agent_message
                     && !last_agent_message.is_empty()
-                    && !self.post_agent_response_hooks.is_empty()
                 {
-                    let mut env_vars = self.hook_env("post_agent_response").await;
-                    env_vars.insert(
-                        "NORI_HOOK_RESPONSE_TEXT".to_string(),
-                        last_agent_message.clone(),
-                    );
-                    let results = crate::hooks::execute_hooks_with_env(
-                        &self.post_agent_response_hooks,
-                        self.script_timeout,
-                        &env_vars,
-                    )
+                    self.run_hooks(HookRun {
+                        event: HookEvent::PostAgentResponse,
+                        env: vec![(
+                            "NORI_HOOK_RESPONSE_TEXT".to_string(),
+                            last_agent_message.clone(),
+                        )],
+                    })
                     .await;
-                    route_hook_results(&results, &self.backend_event_tx, None).await;
                 }
 
-                if let Some(last_agent_message) = &completed_turn.last_agent_message
-                    && !last_agent_message.is_empty()
-                    && !self.async_post_agent_response_hooks.is_empty()
+                if completed_turn.prompt.kind == QueuedPromptKind::User
+                    && let Some(display_text) = &completed_turn.prompt.display_text
                 {
-                    let mut env_vars = self.hook_env("post_agent_response").await;
-                    env_vars.insert(
-                        "NORI_HOOK_RESPONSE_TEXT".to_string(),
-                        last_agent_message.clone(),
-                    );
-                    let _ = crate::hooks::execute_hooks_fire_and_forget(
-                        self.async_post_agent_response_hooks.clone(),
-                        self.script_timeout,
-                        env_vars,
-                    );
-                }
-
-                if completed_turn.prompt.kind == QueuedPromptKind::User {
-                    if let Some(display_text) = &completed_turn.prompt.display_text
-                        && !self.post_user_prompt_hooks.is_empty()
-                    {
-                        let mut env_vars = self.hook_env("post_user_prompt").await;
-                        env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
-                        let results = crate::hooks::execute_hooks_with_env(
-                            &self.post_user_prompt_hooks,
-                            self.script_timeout,
-                            &env_vars,
-                        )
-                        .await;
-                        route_hook_results(
-                            &results,
-                            &self.backend_event_tx,
-                            Some(&self.pending_hook_context),
-                        )
-                        .await;
-                    }
-
-                    if let Some(display_text) = &completed_turn.prompt.display_text
-                        && !self.async_post_user_prompt_hooks.is_empty()
-                    {
-                        let mut env_vars = self.hook_env("post_user_prompt").await;
-                        env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
-                        let _ = crate::hooks::execute_hooks_fire_and_forget(
-                            self.async_post_user_prompt_hooks.clone(),
-                            self.script_timeout,
-                            env_vars,
-                        );
-                    }
+                    self.run_hooks(HookRun {
+                        event: HookEvent::PostUserPrompt,
+                        env: vec![("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone())],
+                    })
+                    .await;
                 }
 
                 self.maybe_submit_goal_continuation(completed_turn).await;

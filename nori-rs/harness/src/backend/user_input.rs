@@ -69,34 +69,11 @@ impl AcpBackend {
             && nori_protocol::delegation_result_summary(&display_text).is_none();
         let inherited_hook_context = self.pending_hook_context.lock().await.clone();
 
-        // Execute pre_user_prompt hooks before sending the prompt
-        if !self.pre_user_prompt_hooks.is_empty() {
-            let mut env_vars = self.hook_env("pre_user_prompt").await;
-            env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
-            let results = crate::hooks::execute_hooks_with_env(
-                &self.pre_user_prompt_hooks,
-                self.script_timeout,
-                &env_vars,
-            )
-            .await;
-            route_hook_results(
-                &results,
-                &self.backend_event_tx,
-                Some(&self.pending_hook_context),
-            )
-            .await;
-        }
-
-        // Fire-and-forget async pre_user_prompt hooks
-        if !self.async_pre_user_prompt_hooks.is_empty() {
-            let mut env_vars = self.hook_env("pre_user_prompt").await;
-            env_vars.insert("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone());
-            let _ = crate::hooks::execute_hooks_fire_and_forget(
-                self.async_pre_user_prompt_hooks.clone(),
-                self.script_timeout,
-                env_vars,
-            );
-        }
+        self.run_hooks(HookRun {
+            event: HookEvent::PreUserPrompt,
+            env: vec![("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone())],
+        })
+        .await;
 
         // On first prompt, spawn a fire-and-forget summarization task.
         // Skip for mock models (debug-only test agents) since they don't
