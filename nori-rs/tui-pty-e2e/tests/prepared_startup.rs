@@ -678,10 +678,7 @@ fn primary_preparation_timeout_reaps_the_child_without_activating() {
     let descendant_pid = fake.wait_for_recorded_pid("descendant_pid", TIMEOUT);
     assert!(FakeRemoteHandroll::descendant_is_running(descendant_pid));
     session
-        .wait_for_text(
-            "timed out preparing agent after 20s",
-            Duration::from_secs(25),
-        )
+        .wait_for_text("did not answer ACP initialize", Duration::from_secs(25))
         .expect("primary preparation should time out visibly");
 
     let deadline = Instant::now() + Duration::from_secs(5);

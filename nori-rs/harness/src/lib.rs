@@ -11,6 +11,7 @@ pub mod auto_worktree;
 pub mod backend;
 pub mod bash;
 pub mod compact;
+mod connect_timeout;
 pub mod context_timeline;
 pub mod instruction_files;
 pub(crate) use nori_config as config;

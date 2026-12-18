@@ -15,15 +15,30 @@ use tracing::debug;
 pub(super) const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(25);
 
 /// How many recent child stderr lines are kept for error reporting.
-pub(super) const STDERR_TAIL_LINES: usize = 20;
+const STDERR_TAIL_LINES: usize = 20;
 
-/// Snapshot the bounded stderr tail as one newline-joined string.
-pub(super) fn collect_stderr_tail(
-    tail: &std::sync::Mutex<std::collections::VecDeque<String>>,
-) -> String {
-    match tail.lock() {
-        Ok(tail) => tail.iter().cloned().collect::<Vec<_>>().join("\n"),
-        Err(_) => String::new(),
+/// The agent's most recent stderr lines, shared by the stderr reader and
+/// whoever reports a startup failure, so the failure can say what the agent
+/// itself last said.
+#[derive(Clone, Default)]
+pub struct StderrTail(std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<String>>>);
+
+impl StderrTail {
+    pub(super) fn push(&self, line: String) {
+        if let Ok(mut tail) = self.0.lock() {
+            if tail.len() >= STDERR_TAIL_LINES {
+                tail.pop_front();
+            }
+            tail.push_back(line);
+        }
+    }
+
+    /// The kept lines joined by newlines; empty when the agent wrote nothing.
+    pub fn snapshot(&self) -> String {
+        match self.0.lock() {
+            Ok(tail) => tail.iter().cloned().collect::<Vec<_>>().join("\n"),
+            Err(_) => String::new(),
+        }
     }
 }
 

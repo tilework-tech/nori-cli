@@ -19,7 +19,12 @@ What to look for in `nori-acp.*.log`:
 
 - `ACP agent stderr: ...` lines carry the agent's own stderr, at `WARN`. A
   failed agent start usually explains itself here. Nori also shows the last
-  20 stderr lines to the user when an agent dies.
+  20 stderr lines to the user when an agent dies, when it does not answer
+  ACP `initialize` within 15 s, and when the session does not start within
+  38 s.
+- `<Agent> is not signed in` at session start comes from the agent's own
+  ACP `auth/status` answer. Sign in to the agent (for Claude Code: run
+  `claude`, then `/login`).
 - A credential that Nori passed to the agent is redacted from stderr lines.
 
 ### Log levels and `RUST_LOG`
