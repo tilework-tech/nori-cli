@@ -66,7 +66,7 @@ pub(crate) fn wrap_history_lines_for_width(lines: &[Line<'_>], width: u16) -> Ve
     wrapped
 }
 
-pub(crate) fn physical_row_count(line: &Line<'_>, width: usize) -> usize {
+fn physical_row_count(line: &Line<'_>, width: usize) -> usize {
     line.width().max(1).div_ceil(width.max(1))
 }
 
@@ -299,45 +299,6 @@ where
     queue!(writer, MoveTo(last_cursor_pos.x, last_cursor_pos.y))?;
 
     Ok(total_rows)
-}
-
-/// Write history lines back at the screen rows they were first written to,
-/// after blanking the rows `clear_from..clear_to`. Used to redraw rows a
-/// popup covered; nothing scrolls.
-pub(crate) fn redraw_lines_at<B>(
-    terminal: &mut crate::custom_terminal::Terminal<B>,
-    lines: &[crate::tui::PlacedLine],
-    clear_from: u16,
-    clear_to: u16,
-) -> io::Result<()>
-where
-    B: Backend<Error = io::Error> + Write,
-{
-    let last_cursor_pos = terminal.last_known_cursor_pos;
-    let writer = terminal.backend_mut();
-    for row in clear_from..clear_to {
-        queue!(writer, MoveTo(0, row), Clear(ClearType::UntilNewLine))?;
-    }
-    for placed in lines {
-        for offset in 0..placed.rows {
-            queue!(
-                writer,
-                MoveTo(0, placed.top.saturating_add(offset)),
-                Clear(ClearType::UntilNewLine)
-            )?;
-        }
-        queue!(writer, MoveTo(0, placed.top))?;
-        queue_colors(
-            writer,
-            placed.line.style.fg.unwrap_or(Color::Reset),
-            placed.line.style.bg.unwrap_or(Color::Reset),
-        )?;
-        queue!(writer, Clear(ClearType::UntilNewLine))?;
-        let merged_spans = merged_line_spans(&placed.line);
-        write_spans(writer, merged_spans.iter())?;
-    }
-    queue!(writer, MoveTo(last_cursor_pos.x, last_cursor_pos.y))?;
-    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
