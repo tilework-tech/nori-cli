@@ -9,10 +9,10 @@ import { connect } from "./rpc.mjs";
 
 const binary = resolve(process.argv[2] ?? "nori-rs/target/debug/nori");
 const providers = [
-  ["claude-code", "@agentclientprotocol/claude-agent-acp", version => ["0.102.0", "0.108.1", "0.109.0"].includes(version)],
-  ["codex", "@agentclientprotocol/codex-acp", version => /^2\.(?:[7-9]|\d{2,})\.\d+$/.test(version)],
-  ["gemini", undefined, () => false],
-  ["grok-build", "@xai-official/grok", () => false],
+  ["claude-code", "@agentclientprotocol/claude-agent-acp"],
+  ["codex", "@agentclientprotocol/codex-acp"],
+  ["gemini", undefined],
+  ["grok-build", "@xai-official/grok"],
 ];
 const home = await mkdtemp(join(tmpdir(), "nori-provider-check-"));
 const noriHome = join(home, ".nori/cli");
@@ -68,7 +68,7 @@ try {
   control = await connect(endpoint, token);
   await control.request("initialize");
   await control.request("_nori/session/subscribe", { session_id: "*" });
-  for (const [slug, pkg, verifiedSteering] of providers) {
+  for (const [slug, pkg] of providers) {
     let version;
     if (pkg) {
       const dist = await fetch("https://registry.npmjs.org/" + pkg + "/latest");
@@ -96,8 +96,8 @@ try {
     assert.equal(init.protocolVersion, 1);
     assert.equal(init.agentInfo?.name, name);
     assert.equal(init.agentInfo?.version ?? init._meta?.agentVersion, version);
-    const steering = verifiedSteering(version);
-    if (steering) assert.equal(init._meta?.steering?.supported, true);
+    const steering = init._meta?.steering?.supported === true;
+    if (pkg?.startsWith("@agentclientprotocol/")) assert.ok(steering, slug + " stopped advertising steering");
     assert.ok(row.model, slug + " session did not report a model");
     let receipt = "guarded steering advertised";
     if (!steering) {

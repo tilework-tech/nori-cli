@@ -121,8 +121,20 @@ async fn follow_ups_stay_with_the_target_turn_and_retries_do_not_deliver_twice()
 async fn launch(
     version: &str,
 ) -> anyhow::Result<(tempfile::TempDir, nori_harness::runtime::LaunchedSession)> {
+    launch_agent("@agentclientprotocol/claude-agent-acp", version, true).await
+}
+
+async fn launch_agent(
+    name: &str,
+    version: &str,
+    advertises_steering: bool,
+) -> anyhow::Result<(tempfile::TempDir, nori_harness::runtime::LaunchedSession)> {
     let dir = tempfile::tempdir()?;
+    std::fs::write(dir.path().join("name"), name)?;
     std::fs::write(dir.path().join("version"), version)?;
+    if !advertises_steering {
+        std::fs::write(dir.path().join("no-steering"), "")?;
+    }
     let fixture =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/follow_up.py");
     nori_harness::registry::initialize_registry(vec![serde_json::from_value(json!({
@@ -187,9 +199,35 @@ async fn missing_steer_ack_fences_new_turns_while_control_stays_responsive() -> 
 }
 
 #[tokio::test]
-async fn advertising_adapter_with_unverified_guard_runs_the_follow_up_as_a_prompt()
+async fn any_agent_that_advertises_steering_takes_a_correction_into_the_running_turn()
 -> anyhow::Result<()> {
-    let (dir, session) = launch("0.109.1").await?;
+    let (dir, session) = launch_agent("synthetic-steering-agent", "9.9.9", true).await?;
+    let owner = session.handle.prompt(content("wait for release")).await?;
+    let receipt = session
+        .handle
+        .follow_up(
+            "correction".into(),
+            owner,
+            FollowUpIntent::Steer,
+            content("correct"),
+            "operator".into(),
+        )
+        .await?;
+    assert_eq!(receipt.status, FollowUpStatus::Injected);
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("observed"))?,
+        "prompt wait for release\nsteer correct\n"
+    );
+    std::fs::write(dir.path().join("release"), "")?;
+    session.handle.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn agent_that_does_not_advertise_steering_runs_the_follow_up_as_a_prompt()
+-> anyhow::Result<()> {
+    let (dir, session) =
+        launch_agent("@agentclientprotocol/claude-agent-acp", "0.109.0", false).await?;
     let owner = session.handle.prompt(content("wait for release")).await?;
     let receipt = session
         .handle

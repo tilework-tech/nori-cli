@@ -169,17 +169,11 @@ Tab does not queue a command: text that starts with `/` or `!`, or the words
 
 ### Steering
 
-Steering is available only when all of these hold:
+Steering is available for any agent, whatever its `agentInfo`, when both
+of these hold:
 
 - the agent speaks ACP protocol version 1;
-- its `initialize` result has `_meta.steering.supported: true`;
-- its `agentInfo` names a known adapter at or above that adapter's minimum
-  steering version.
-
-| Adapter (`agentInfo.name`) | Minimum version |
-|---|---|
-| `@agentclientprotocol/claude-agent-acp` | 0.102.0 |
-| `@agentclientprotocol/codex-acp` | 2.7.0 |
+- its `initialize` result has `_meta.steering.supported: true`.
 
 Nori steers with the `_session/steering` request and
 `_meta.steering.idleBehavior: "promptRequired"` (nori-monorepo
@@ -388,9 +382,6 @@ Rewind:
 
 ## Where `main` differs
 
-- Steering checks an exact version allowlist for `claude-agent-acp` (0.102.0,
-  0.108.1, 0.109.0), not a minimum version. `codex-acp` uses minimum 2.7.0,
-  below 3.0.0.
 - `/goal pause` and the goal status `paused` use "pause", which is reserved
   for the prompt queue.
 

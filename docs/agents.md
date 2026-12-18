@@ -100,20 +100,14 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 ## Steering support
 
 Steering hands a message to the agent while its turn runs. The turn rules
-are in [turns](turns.md). The host steers only when all of these hold:
+are in [turns](turns.md). The host steers any agent, whatever its name or
+version, when both of these hold:
 
 1. The agent answers `initialize` with `protocolVersion: 1`.
 2. It advertises `_meta.steering.supported: true`.
-3. Its `agentInfo.name` is an adapter in the table below, and its
-   `agentInfo.version` is at or above that adapter's minimum.
 
-| Agent | `agentInfo.name` | Minimum version |
-|---|---|---|
-| `claude-code` | `@agentclientprotocol/claude-agent-acp` | 0.102.0 |
-| `codex` | `@agentclientprotocol/codex-acp` | 2.7.0 |
-| All others | none | Steering not supported |
-
-When a check fails, a steer request goes to the prompt queue, and the
+The Claude Code (`claude-agent-acp`) and Codex (`codex-acp`) adapters
+advertise it. When a check fails, a steer request goes to the prompt queue, and the
 client gets the status "unsupported, queued".
 
 ## `[acp_adapters.<id>]`
@@ -282,10 +276,3 @@ Nori picks the model for a session in this order:
 - [Configuration](configuration.md): every `config.toml` key.
 - `nori-sessions: broker/server/src/core-services/agents/docs.md`: agents
   on Sessions machines.
-
-## Where `main` differs
-
-- Steering for `claude-agent-acp` uses an exact version allowlist, not a
-  minimum: 0.102.0, 0.108.1, 0.109.0. Any other Claude version, newer ones
-  included, falls back to the queue. `codex-acp` uses minimum 2.7.0, below
-  3.0.0.

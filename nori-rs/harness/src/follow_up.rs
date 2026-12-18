@@ -33,26 +33,12 @@ pub struct FollowUpReceipt {
 
 pub const SENDER_META: &str = "nori.dev/followUpSender";
 
-/// Codex ACP has honored `idleBehavior: promptRequired` since 2.7.0, so any
-/// later 2.x release that advertises steering is trusted. Claude ACP versions
-/// are admitted individually after the guard is verified.
+/// An agent steers when its ACP v1 initialize response advertises
+/// `_meta.steering.supported`, whatever its name or version. Every steer asks
+/// for `idleBehavior: promptRequired`, and any answer other than `injected`
+/// leaves the message for the next turn.
 pub fn supports_guarded_steering(initialize: &Value) -> bool {
-    if initialize["protocolVersion"] != 1 || initialize["_meta"]["steering"]["supported"] != true {
-        return false;
-    }
-    let version = initialize["agentInfo"]["version"].as_str();
-    match initialize["agentInfo"]["name"].as_str() {
-        Some("@agentclientprotocol/claude-agent-acp") => {
-            matches!(version, Some("0.102.0" | "0.108.1" | "0.109.0"))
-        }
-        Some("@agentclientprotocol/codex-acp") => version
-            .and_then(|version| semver::Version::parse(version).ok())
-            .is_some_and(|version| {
-                semver::VersionReq::parse(">=2.7.0, <3.0.0")
-                    .is_ok_and(|guarded| guarded.matches(&version))
-            }),
-        _ => false,
-    }
+    initialize["protocolVersion"] == 1 && initialize["_meta"]["steering"]["supported"] == true
 }
 
 pub fn steering_params(session_id: &str, prompt: &Value) -> Value {
@@ -114,39 +100,47 @@ mod tests {
         })
     }
 
-    const CODEX: &str = "@agentclientprotocol/codex-acp";
-    const CLAUDE: &str = "@agentclientprotocol/claude-agent-acp";
-
     #[test]
-    fn codex_adapter_bumps_keep_steering_while_it_is_advertised() {
-        for version in ["2.7.0", "2.8.0", "2.14.1", "2.99.0"] {
+    fn any_agent_that_advertises_steering_steers() {
+        for (name, version) in [
+            ("@agentclientprotocol/claude-agent-acp", "0.118.1"),
+            ("@agentclientprotocol/claude-agent-acp", "0.102.0"),
+            ("@agentclientprotocol/codex-acp", "2.16.1"),
+            ("@agentclientprotocol/codex-acp", "3.0.0-beta.1"),
+            ("synthetic-agent", "not-a-version"),
+        ] {
             assert!(
-                supports_guarded_steering(&initialize(CODEX, version, true)),
-                "codex-acp {version}"
+                supports_guarded_steering(&initialize(name, version, true)),
+                "{name} {version}"
             );
         }
+        assert!(supports_guarded_steering(&json!({
+            "protocolVersion": 1,
+            "_meta": {"steering": {"supported": true}},
+        })));
     }
 
     #[test]
-    fn codex_adapter_without_the_guard_falls_back_to_the_queue() {
-        for version in ["2.6.9", "3.0.0", "2.14.1-beta.1", "not-a-version"] {
-            assert!(
-                !supports_guarded_steering(&initialize(CODEX, version, true)),
-                "codex-acp {version}"
-            );
+    fn agent_without_the_advertisement_falls_back_to_the_queue() {
+        assert!(!supports_guarded_steering(&initialize(
+            "@agentclientprotocol/claude-agent-acp",
+            "0.109.0",
+            false
+        )));
+        for meta in [
+            json!({}),
+            json!({"steering": {}}),
+            json!({"steering": {"supported": "true"}}),
+        ] {
+            assert!(!supports_guarded_steering(&json!({
+                "protocolVersion": 1,
+                "agentInfo": {"name": "synthetic-agent", "version": "1.0.0"},
+                "_meta": meta,
+            })));
         }
-        assert!(!supports_guarded_steering(&initialize(
-            CODEX, "2.14.1", false
-        )));
-    }
-
-    #[test]
-    fn claude_adapter_steers_only_on_verified_versions() {
-        assert!(supports_guarded_steering(&initialize(
-            CLAUDE, "0.109.0", true
-        )));
-        assert!(!supports_guarded_steering(&initialize(
-            CLAUDE, "0.109.1", true
-        )));
+        assert!(!supports_guarded_steering(&json!({
+            "protocolVersion": 2,
+            "_meta": {"steering": {"supported": true}},
+        })));
     }
 }
