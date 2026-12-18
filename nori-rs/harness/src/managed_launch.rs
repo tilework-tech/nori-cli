@@ -249,10 +249,12 @@ fn validate_pin(path: &Path, version: &str, args: &[String]) -> anyhow::Result<(
 }
 
 impl LaunchSpec {
+    /// Codex cannot start on a read-only `CODEX_HOME`, so every confined
+    /// Codex side gets a private one. The side worker still verifies the
+    /// adapter's credential scope at startup and fails closed.
     pub(crate) fn uses_private_codex_home(&self) -> bool {
         use nori_acp_host::registry::AgentKind;
         AgentKind::from_slug(&self.agent) == Some(AgentKind::Codex)
-            && self.adapter.version == "2.7.0"
     }
 
     pub(crate) fn has_subscription_file(&self) -> bool {

@@ -278,6 +278,48 @@ fn sandbox_available() -> bool {
 
 #[cfg(target_os = "linux")]
 #[tokio::test]
+async fn codex_sides_on_any_adapter_version_get_a_writable_private_home() {
+    if !sandbox_available() {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("sample/home");
+    let cwd = home.join("work");
+    fs::create_dir_all(&cwd).unwrap();
+    fs::create_dir(home.join(".codex")).unwrap();
+    let launches = ManagedLaunches::from_config(
+        &nori_config::HostConfig {
+            managed: true,
+            side_sessions: true,
+            bindings_root: Some(root.path().into()),
+            ..Default::default()
+        },
+        root.path(),
+    )
+    .unwrap();
+    let script = r#"
+        read -r marker || exit 0
+        set -eu
+        test "$CODEX_HOME" != "$HOME/.codex"
+        echo "$marker" > "$CODEX_HOME/state_5.sqlite"
+        cat "$CODEX_HOME/state_5.sqlite"
+    "#;
+    launches.ensure(serde_json::from_value(json!({
+        "commandId":"start", "conversationId":uuid::Uuid::new_v4(), "bindingId":"sample", "generation":1,
+        "spec":{"agent":"codex","projectId":"project","runId":"run","cwd":cwd,"home":home,
+            "adapter":{"path":"/bin/sh","version":"2.14.1","args":["-c",script]},
+            "additions":{"promptEcho":false,"statusEvents":false,"recording":false,"clientMcp":false}}
+    })).unwrap()).unwrap();
+    let mut side = launches.spawn_side("sample", 1, "lilac").unwrap();
+    side.stdin.write_all(b"lilac\n").await.unwrap();
+    let mut output = BufReader::new(side.stdout).lines();
+    assert_eq!(output.next_line().await.unwrap().as_deref(), Some("lilac"));
+    assert!(fs::read_dir(home.join(".codex")).unwrap().next().is_none());
+    launches.shutdown().await.unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
 async fn codex_sides_keep_binding_inputs_and_use_independent_runtime_homes() {
     if !sandbox_available() {
         return;
