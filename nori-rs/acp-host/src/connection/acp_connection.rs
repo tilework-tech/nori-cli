@@ -31,8 +31,7 @@ use super::ConnectionEvent;
 use super::DelegatedRequest;
 use super::child_lifecycle::ChildHandle;
 use super::child_lifecycle::SHUTDOWN_GRACE;
-use super::child_lifecycle::STDERR_TAIL_LINES;
-use super::child_lifecycle::collect_stderr_tail;
+use super::child_lifecycle::StderrTail;
 use super::wire_log::WireDirection;
 use super::wire_log::WireLogger;
 use crate::registry::AcpAgentConfig;
@@ -44,6 +43,12 @@ use nori_protocol::acp::v1::RequestId;
 
 /// Minimum supported ACP protocol version.
 const MINIMUM_SUPPORTED_VERSION: ProtocolVersion = ProtocolVersion::V1;
+
+/// Longest a spawned agent may take to answer `initialize`, including any
+/// `npx`/`bunx` download before it starts. Shorter than the callers' own
+/// preparation timeouts (20 s), so the user gets this error, which names the
+/// step and carries the agent's stderr, rather than a generic one.
+const INITIALIZE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 fn schema_request_id(id: serde_json::Value) -> RequestId {
     match id {
@@ -82,7 +87,8 @@ pub struct AcpConnection {
     /// ACP extensions (e.g. the `_session/goal` goal extension).
     initialize_meta: Option<acp::Meta>,
 
-    /// Live initialize response used to negotiate versioned extensions.
+    /// Raw initialize result, including capabilities the pinned schema does
+    /// not model (e.g. `agentCapabilities.auth.status`).
     initialize_result: serde_json::Value,
 
     /// Read guards live from a delegated permission request through the wire
@@ -106,6 +112,9 @@ pub struct AcpConnection {
 
     /// Handle to the stderr logging task (None for remote connections).
     stderr_task: Option<tokio::task::JoinHandle<()>>,
+
+    /// The child's recent stderr lines (always empty for remote connections).
+    stderr_tail: StderrTail,
 }
 
 /// Shared ACP connection setup: registers notification/request handlers,
@@ -364,7 +373,10 @@ async fn establish_connection(
                 agent_client_protocol::on_receive_dispatch!(),
             )
             .connect_with(transport, |connection: ConnectionTo<Agent>| async move {
-                let request = connection.send_request(
+                // Sent untyped so the raw result survives: the pinned schema
+                // drops capabilities it does not model (e.g. `auth.status`).
+                let request = agent_client_protocol::UntypedMessage::new(
+                    "initialize",
                     acp::InitializeRequest::new(ProtocolVersion::LATEST)
                         .client_capabilities(
                             acp::ClientCapabilities::new().fs(acp::FileSystemCapabilities::new()
@@ -375,12 +387,19 @@ async fn establish_connection(
                             acp::Implementation::new("nori", env!("CARGO_PKG_VERSION"))
                                 .title("nori CLI"),
                         ),
-                );
+                )?;
+                let request = connection.send_request(request);
                 let request_id = schema_request_id(request.id());
-                let response = request.block_task().await;
+                let response = request.block_task().await.and_then(|raw| {
+                    serde_json::from_value::<acp::InitializeResponse>(raw.clone())
+                        .map(|resp| (resp, raw))
+                        .map_err(|error| acp::Error::internal_error().data(error.to_string()))
+                });
                 let initialize_event = AcpEvent::Response {
                     request_id,
-                    response: response.clone().map(acp::AgentResponse::InitializeResponse),
+                    response: response
+                        .clone()
+                        .map(|(resp, _)| acp::AgentResponse::InitializeResponse(resp)),
                 };
                 if let Some(initialize_event_tx) = initialize_event_tx.as_ref() {
                     if let Err(error) = initialize_event_tx.send(initialize_event).await {
@@ -395,7 +414,7 @@ async fn establish_connection(
                 }
 
                 match response {
-                    Ok(resp) => {
+                    Ok((resp, initialize_result)) => {
                         if resp.protocol_version < MINIMUM_SUPPORTED_VERSION {
                             let _ = init_tx.send(Err(anyhow::anyhow!(
                                 "ACP agent version {} is too old (minimum: {})",
@@ -407,7 +426,6 @@ async fn establish_connection(
                             );
                         }
                         debug!("ACP connection established, agent: {:?}", resp.agent_info);
-                        let initialize_result = serde_json::json!(resp);
                         let _ = init_tx.send(Ok((
                             connection.clone(),
                             resp.agent_capabilities,
@@ -448,6 +466,7 @@ async fn establish_connection(
         connection_task,
         child: None,
         stderr_task: None,
+        stderr_tail: StderrTail::default(),
     })
 }
 
@@ -458,7 +477,17 @@ impl AcpConnection {
         cwd: &Path,
         proxy_config: AcpProxyConfig,
     ) -> Result<Self> {
-        Self::spawn_inner(config, cwd, proxy_config, None).await
+        Self::spawn_inner(config, cwd, proxy_config, None, INITIALIZE_TIMEOUT).await
+    }
+
+    #[cfg(test)]
+    pub(super) async fn spawn_with_initialize_timeout(
+        config: &AcpAgentConfig,
+        cwd: &Path,
+        proxy_config: AcpProxyConfig,
+        initialize_timeout: std::time::Duration,
+    ) -> Result<Self> {
+        Self::spawn_inner(config, cwd, proxy_config, None, initialize_timeout).await
     }
 
     /// Spawn an ACP agent while routing the initialize response to an external sink.
@@ -472,7 +501,14 @@ impl AcpConnection {
         proxy_config: AcpProxyConfig,
         initialize_event_tx: mpsc::Sender<AcpEvent>,
     ) -> Result<Self> {
-        Self::spawn_inner(config, cwd, proxy_config, Some(initialize_event_tx)).await
+        Self::spawn_inner(
+            config,
+            cwd,
+            proxy_config,
+            Some(initialize_event_tx),
+            INITIALIZE_TIMEOUT,
+        )
+        .await
     }
 
     async fn spawn_inner(
@@ -480,6 +516,7 @@ impl AcpConnection {
         cwd: &Path,
         proxy_config: AcpProxyConfig,
         initialize_event_tx: Option<mpsc::Sender<AcpEvent>>,
+        initialize_timeout: std::time::Duration,
     ) -> Result<Self> {
         debug!(
             "Spawning ACP agent: {} {:?} in {}",
@@ -556,11 +593,9 @@ impl AcpConnection {
         // Log stderr in the background, keeping a bounded tail so child
         // failures can surface the real cause (e.g. an auth hint) to the user
         // instead of only to the log file.
-        let stderr_tail = std::sync::Arc::new(std::sync::Mutex::new(std::collections::VecDeque::<
-            String,
-        >::new()));
+        let stderr_tail = StderrTail::default();
         let stderr_task = tokio::spawn({
-            let stderr_tail = std::sync::Arc::clone(&stderr_tail);
+            let stderr_tail = stderr_tail.clone();
             let credential = credential.clone();
             async move {
                 let mut stderr = BufReader::new(stderr.compat());
@@ -572,12 +607,7 @@ impl AcpConnection {
                     let safe = crate::token_launch::redact(line.trim(), credential.as_deref());
                     let trimmed = safe.as_ref();
                     warn!("ACP agent stderr: {trimmed}");
-                    if let Ok(mut tail) = stderr_tail.lock() {
-                        if tail.len() >= STDERR_TAIL_LINES {
-                            tail.pop_front();
-                        }
-                        tail.push_back(trimmed.to_string());
-                    }
+                    stderr_tail.push(trimmed.to_string());
                     line.clear();
                 }
             }
@@ -591,7 +621,7 @@ impl AcpConnection {
         let (event_tx, event_rx) = mpsc::channel::<ConnectionEvent>(1024);
         tokio::spawn({
             let event_tx = event_tx.clone();
-            let stderr_tail = std::sync::Arc::clone(&stderr_tail);
+            let stderr_tail = stderr_tail.clone();
             let mut exit = child_handle.exit_rx.clone();
             async move {
                 let _ = exit.changed().await;
@@ -601,7 +631,7 @@ impl AcpConnection {
                 let _ = event_tx
                     .send(ConnectionEvent::ChildExited {
                         status: status.and_then(|s| s.code()),
-                        stderr_tail: collect_stderr_tail(&stderr_tail),
+                        stderr_tail: stderr_tail.snapshot(),
                     })
                     .await;
             }
@@ -669,6 +699,22 @@ impl AcpConnection {
             Ok(()) = invalid_first_frame => anyhow::bail!("wrapped ACP server wrote invalid ACP JSON-RPC to stdout during initialization; send wrapper diagnostics to stderr"),
             result = init => result,
             () = child_died => Err(anyhow::anyhow!("agent exited before initialization finished")),
+            // Returns directly: dropping the handshake closes the agent's
+            // stdin, so the agent may exit now, and the exited-child report
+            // below would hide that it was stuck.
+            () = tokio::time::sleep(initialize_timeout) => {
+                let tail = stderr_tail.snapshot();
+                let output = if tail.is_empty() {
+                    String::new()
+                } else {
+                    format!(" Last agent output:\n{tail}")
+                };
+                anyhow::bail!(
+                    "{} did not answer ACP initialize within {}s.{output}",
+                    config.display_name,
+                    initialize_timeout.as_secs()
+                )
+            }
         };
         let mut connection = match init_result {
             Ok(connection) => connection,
@@ -686,7 +732,7 @@ impl AcpConnection {
                 let Some(status) = exited else {
                     return Err(error);
                 };
-                let tail = collect_stderr_tail(&stderr_tail);
+                let tail = stderr_tail.snapshot();
                 stderr_task.abort();
                 let status_desc = match status {
                     Some(code) => format!("exit code {code}"),
@@ -730,6 +776,7 @@ impl AcpConnection {
         });
         connection.child = Some(child_handle);
         connection.stderr_task = Some(stderr_task);
+        connection.stderr_tail = stderr_tail;
         Ok(connection)
     }
 
@@ -1076,6 +1123,11 @@ impl AcpConnection {
 
     pub async fn wait_for_permission_responses(&self) {
         drop(self.permissions.write().await);
+    }
+
+    /// The agent's recent stderr lines, for explaining a stalled startup.
+    pub fn stderr_tail(&self) -> StderrTail {
+        self.stderr_tail.clone()
     }
 
     pub fn initialize_result(&self) -> &serde_json::Value {
