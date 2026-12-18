@@ -156,6 +156,8 @@ pub(super) fn mount_inputs(
                 "model" | "model_reasoning_effort" | "sandbox_mode" | "approval_policy" => {
                     value.is_str()
                 }
+                // Only sizes the instructions the model reads; it names no credential or endpoint.
+                "project_doc_max_bytes" => value.as_integer().is_some_and(|bytes| bytes > 0),
                 "projects" | "notice" if subscription_file => value.is_table(),
                 "model_provider" if subscription_file => value.as_str() == Some("openai"),
                 "openai_base_url" | "chatgpt_base_url" if subscription_file => value.is_str(),
