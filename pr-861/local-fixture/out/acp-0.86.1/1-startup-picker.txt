@@ -1,0 +1,9 @@
+• Listing Nori Cloud sessions…
+■ Couldn't prepare agent: Could not reach the Nori Cloud ACP backing service. Check your network and try again. Original error: Failed to
+list ACP sessions (broker request failed: error sending request for url (http://127.0.0.1:35229/api/sessions)): Failed to list ACP sessions:
+broker unreachable: {
+  "detail": "broker request failed: error sending request for url (http://127.0.0.1:35229/api/sessions)"
+}
+• No session is active - /resume retries the picker, /new starts a fresh session.
+〉
+  / commands · @ files · ? help

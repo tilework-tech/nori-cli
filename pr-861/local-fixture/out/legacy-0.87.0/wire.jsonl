@@ -1,0 +1,2 @@
+{"event": "http", "path": "/api/sessions/acp-capabilities", "upgrade": null}
+{"event": "http", "path": "/api/sessions", "upgrade": null}

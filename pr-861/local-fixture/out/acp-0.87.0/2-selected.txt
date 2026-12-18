@@ -1,0 +1,7 @@
+• Connecting to Nori Cloud…
+• Reattaching to tr-syn-target (Synthetic orchard target)...
+〉synthetic earlier question
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+• synthetic earlier answer
+〉
+  / commands · ! shell · @ files · ? help · ☁ tr-syn-target

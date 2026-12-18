@@ -1,0 +1,7 @@
+{"event": "http", "path": "/acp", "upgrade": "websocket"}
+{"event": "dial", "path": "/acp", "auth": "Bearer synthetic-token-alice"}
+{"method": "initialize", "clientInfo": "nori"}
+{"method": "session/list", "params": {}, "returned": ["tr-syn-a1", "tr-syn-a2"], "nextCursor": "2"}
+{"method": "session/list", "params": {"cursor": "2"}, "returned": ["tr-syn-a3", "tr-syn-a4"], "nextCursor": "4"}
+{"method": "session/list", "params": {"cursor": "4"}, "returned": ["tr-syn-target"], "nextCursor": null}
+{"method": "session/new", "cwd": "<run>/ordinary-folder", "mcpServers": [{"type": "stdio"}]}
