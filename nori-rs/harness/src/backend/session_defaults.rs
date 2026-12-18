@@ -59,3 +59,29 @@ pub(super) async fn apply_default_model(
         Err(e) => warn!("Failed to apply default model '{default_model}': {e}"),
     }
 }
+
+/// Give a session resumed from `transcript` back the adapter options the
+/// transcript last recorded (`crate::remembered_options`). Under `ask`
+/// the adapter's mode is the host's, so it is left alone.
+/// Best-effort, like the default model.
+pub(super) async fn restore_remembered_options(
+    connection: &AcpConnection,
+    session_id: &acp::SessionId,
+    transcript: &crate::transcript::Transcript,
+    approval_policy: AskForApproval,
+) {
+    let remembered = crate::remembered_options::last_options(transcript);
+    let skip_mode = crate::permission_mode::PermissionMode::from_approval_policy(approval_policy)
+        == crate::permission_mode::PermissionMode::Ask;
+    for (option, value) in crate::remembered_options::wanted(&remembered, skip_mode) {
+        if !crate::remembered_options::needs(&connection.config_options(), &option, &value) {
+            continue;
+        }
+        if let Err(error) = connection
+            .set_config_option(session_id, option.clone(), value)
+            .await
+        {
+            warn!("Failed to restore session option '{option}': {error}");
+        }
+    }
+}

@@ -555,7 +555,7 @@ already bound swaps the two.
 | Ctrl+C | Close the open view; else clear the prompt; else cancel the turn; else quit. |
 | Ctrl+D | On an empty prompt, quit. Otherwise delete forward. |
 | Ctrl+V | Paste an image from the clipboard. |
-| Shift+Tab | Cycle the agent's mode option. Not saved. |
+| Shift+Tab | Cycle the agent's mode option. Not saved as a default; the session gets it back when reopened ([permissions.md](permissions.md#nori-host)). |
 | Up on an empty prompt | Focus the queue. With no queue, recall history. |
 | Up/Down, Ctrl+P/Ctrl+N | Recall prompt history. |
 | Enter on an empty prompt | Resume a paused queue. |

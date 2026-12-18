@@ -18,6 +18,7 @@ mod history;
 mod list;
 pub(super) mod picker;
 mod prompts;
+pub(super) mod remembered_options;
 mod session;
 
 use std::collections::HashMap;

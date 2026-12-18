@@ -7,26 +7,30 @@ use nori_protocol::acp::v1 as acp;
 
 use crate::AgentKind;
 
-/// A built-in adapter's mode ids for `ask` and for `agent`.
+/// A built-in adapter's strict mode for `ask`, and the modes `agent` and
+/// `approve-all` move it to when it is in that strict mode, best first.
+/// Otherwise those modes leave the adapter in the mode it chose, which
+/// follows the user's own adapter settings.
 pub struct AdapterModes {
     pub ask: &'static str,
-    pub agent: &'static str,
+    pub leave_ask: &'static [&'static str],
 }
 
 pub fn adapter_modes(agent: &str) -> Option<AdapterModes> {
     match AgentKind::from_slug(agent)? {
         // Claude Code's `default` asks before edits and before any command
-        // outside its read-only set; `acceptEdits` allows edits.
+        // outside its read-only set. `auto` lets its classifier decide;
+        // models without it get `acceptEdits`, which allows edits.
         AgentKind::ClaudeCode => Some(AdapterModes {
             ask: "default",
-            agent: "acceptEdits",
+            leave_ask: &["auto", "acceptEdits"],
         }),
         // Codex's `read-only` runs commands in a read-only sandbox and asks
-        // before every edit or escalation; `workspace-write` lets it work in
-        // the workspace and ask the user, not Codex's auto-reviewer, for more.
+        // before every edit or escalation. `agent` works in the workspace and
+        // lets Codex's auto-reviewer decide; `workspace-write` asks the user.
         AgentKind::Codex => Some(AdapterModes {
             ask: "read-only",
-            agent: "workspace-write",
+            leave_ask: &["agent", "workspace-write"],
         }),
         // None of these has a mode that asks before every edit and command:
         // their modes change behavior, or their prompts depend on settings

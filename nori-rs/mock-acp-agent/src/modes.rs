@@ -5,7 +5,9 @@
 //! mock advertises them as a `mode` config option (category `mode`) whose
 //! first id is the starting mode, the way real adapters start in their own
 //! default. `MOCK_AGENT_ASKING_MODES` lists the ids in which every turn asks
-//! for permission before its tool call, as a strict adapter mode would.
+//! for permission before its tool call, as a strict adapter mode would. A
+//! prompt block starting with `mock:enter-mode:<id>` switches to an advertised
+//! mode mid-turn, as Claude Code does when it enters plan mode.
 
 use nori_protocol::acp::v1 as acp;
 

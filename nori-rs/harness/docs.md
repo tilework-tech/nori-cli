@@ -83,6 +83,10 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   uses it as the transcript ID.
 - Envelope `seq` starts at 1 per conversation, with no gaps. A resume of the
   same conversation continues it. A fork starts a new conversation.
+- A resume from a transcript sets the adapter options the transcript last
+  recorded (`remembered_options.rs`), model first and mode last, whichever
+  of load, resume or replay started the session. Under `ask` the mode is
+  left to the host.
 - A bounded subscriber that falls behind is dropped and its receiver closes.
   It never slows a session or the primary consumer.
 - A host subscription (`_nori/session/subscribe` in `managed_remote.rs`) may

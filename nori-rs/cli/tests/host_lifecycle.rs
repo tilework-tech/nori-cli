@@ -620,6 +620,9 @@ mod transcripts;
 #[path = "host_lifecycle/modes.rs"]
 mod modes;
 
+#[path = "host_lifecycle/adapter_start_mode.rs"]
+mod adapter_start_mode;
+
 #[path = "host_lifecycle/ask_mode.rs"]
 mod ask_mode;
 

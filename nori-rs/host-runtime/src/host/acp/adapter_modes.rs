@@ -2,12 +2,13 @@
 //!
 //! `ask` puts a built-in adapter in its strictest mode that still asks: no
 //! edit and no command that can change anything runs without a permission
-//! request. `agent` and `approve-all` put it in a mode where the adapter
-//! decides what to ask about; under `approve-all` the host then answers
-//! every request itself. The adapter can only be made to ask through its own
-//! modes, because ACP lets a client stop a tool call only when the adapter
-//! asks about it. An adapter with no strict mode is not offered `ask`, and
-//! keeps whatever mode it chose under `agent` and `approve-all`.
+//! request. `agent` and `approve-all` leave the adapter in the mode it chose,
+//! which follows the user's own adapter settings, and move it only out of
+//! that strict mode, into its auto mode; under `approve-all` the host then
+//! answers every request itself. The adapter can only be made to ask through
+//! its own modes, because ACP lets a client stop a tool call only when the
+//! adapter asks about it. An adapter with no strict mode is not offered
+//! `ask`, and keeps whatever mode it chose under `agent` and `approve-all`.
 
 use nori_harness::ConversationId;
 use nori_harness::adapter_modes::adapter_mode_select;
@@ -31,17 +32,25 @@ pub(super) fn change(
 ) -> Option<(String, String)> {
     let modes = adapter_modes(agent)?;
     let (option, current, values) = adapter_mode_select(options)?;
+    let offered = |wanted: &&str| values.iter().any(|value| value == wanted);
     let wanted = match mode {
-        PermissionMode::Ask => modes.ask,
-        PermissionMode::Agent | PermissionMode::ApproveAll => modes.agent,
+        PermissionMode::Ask => Some(modes.ask).filter(offered)?,
+        PermissionMode::Agent | PermissionMode::ApproveAll if current == modes.ask => {
+            modes.leave_ask.iter().copied().find(offered)?
+        }
+        PermissionMode::Agent | PermissionMode::ApproveAll => return None,
     };
-    (current != wanted && values.iter().any(|value| value == wanted))
-        .then(|| (option, wanted.to_owned()))
+    (current != wanted).then(|| (option, wanted.to_owned()))
 }
 
 /// Put the adapter of a session that no ACP client started or restarted
-/// in the mode behind its permission mode, once its process is up.
-pub(crate) async fn apply_when_started(manager: SessionManager, id: ConversationId) {
+/// in the mode behind its permission mode, once its process is up, then
+/// give it back the `remembered` options of an earlier run.
+pub(crate) async fn apply_when_started(
+    manager: SessionManager,
+    id: ConversationId,
+    remembered: Vec<acp::SessionConfigOption>,
+) {
     let (Some(record), Some(handle)) = (manager.get(&id), manager.handle(&id)) else {
         return;
     };
@@ -54,6 +63,7 @@ pub(crate) async fn apply_when_started(manager: SessionManager, id: Conversation
     {
         tracing::warn!(%error, agent = record.agent, "could not set the adapter's mode");
     }
+    super::remembered_options::restore(&handle, mode, &remembered).await;
 }
 
 impl HostService {
