@@ -362,7 +362,7 @@ Nori admits a delegation only when all of these hold:
 | Action | TUI entry | Result |
 |---|---|---|
 | Fork | `/fork` | Branch from the current point or after a completed turn. The parent remains resumable. |
-| Rewind | Esc twice on an empty composer | A new conversation from a summary of the history before the chosen message |
+| Rewind | Esc twice on an empty composer or choose **Rewind before a message** in `/fork` | A new conversation from a summary of the history before the chosen message |
 | Undo | `/undo` | Restores files from a Git snapshot. The conversation does not change. |
 
 Fork:

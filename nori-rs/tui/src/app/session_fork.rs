@@ -51,7 +51,11 @@ impl App {
                 if !turns.is_empty() || family.len() > 1 {
                     self.chat_widget
                         .show_selection_view(fork_picker::branch_picker_params(
-                            turns, native, &current, family,
+                            turns,
+                            native,
+                            &current,
+                            family,
+                            crate::app_backtrack::collect_all_user_messages(&self.transcript_cells),
                         ));
                     return;
                 }
@@ -73,12 +77,9 @@ impl App {
             ));
     }
 
-    pub(super) async fn resume_fork(
-        &mut self,
-        tui: &mut tui::Tui,
-        project_id: &str,
-        session_id: &str,
-    ) -> Result<()> {
+    /// A saved conversation may still be parked in the session deck.
+    /// Reuse its process instead of registering its ID a second time.
+    pub(super) fn show_open_conversation(&mut self, session_id: &str) -> bool {
         if let Some(row) = self.session_facts().into_iter().find(|row| {
             !row.status.is_closed()
                 && row
@@ -86,6 +87,18 @@ impl App {
                     .is_some_and(|id| id.to_string() == session_id)
         }) {
             self.show_session(row.generation);
+            return true;
+        }
+        false
+    }
+
+    pub(super) async fn resume_fork(
+        &mut self,
+        tui: &mut tui::Tui,
+        project_id: &str,
+        session_id: &str,
+    ) -> Result<()> {
+        if self.show_open_conversation(session_id) {
             return Ok(());
         }
         if self.refuse_at_session_cap() {

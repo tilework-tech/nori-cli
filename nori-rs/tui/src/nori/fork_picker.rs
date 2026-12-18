@@ -1,4 +1,4 @@
-//! Branch at a completed turn, resume a relative, or rewind a legacy transcript.
+//! Branch at a completed turn, resume a relative, or rewind before a user message.
 
 use crate::app_event::AppEvent;
 use crate::app_event::HarnessAction;
@@ -35,6 +35,7 @@ pub(crate) fn branch_picker_params(
     native: bool,
     current: &str,
     family: Vec<LineageEntry>,
+    messages: Vec<(usize, String)>,
 ) -> SelectionViewParams {
     let branch = |name: String, turn| SelectionItem {
         name,
@@ -113,6 +114,14 @@ pub(crate) fn branch_picker_params(
                 }),
         );
     }
+    if !messages.is_empty() {
+        items.push(SelectionItem {
+            name: "Rewind before a message".into(),
+            is_header: true,
+            ..Default::default()
+        });
+        items.extend(rewind_items(messages));
+    }
     SelectionViewParams {
         title: Some("Fork conversation".into()),
         subtitle: Some(
@@ -129,6 +138,26 @@ pub(crate) fn branch_picker_params(
         ..Default::default()
     }
     .picker()
+}
+
+fn rewind_items(messages: Vec<(usize, String)>) -> impl Iterator<Item = SelectionItem> {
+    messages.into_iter().rev().map(|(cell_index, message)| {
+        let preview = truncate_preview(&message);
+        let actions: Vec<SelectionAction> = vec![Box::new(move |tx| {
+            tx.send(AppEvent::ForkToMessage {
+                cell_index,
+                prefill: message.clone(),
+            });
+        })];
+        SelectionItem {
+            name: preview,
+            description: None,
+            is_current: false,
+            actions,
+            dismiss_on_select: true,
+            ..Default::default()
+        }
+    })
 }
 
 /// Create selection view parameters for the fork picker.
@@ -161,23 +190,7 @@ pub fn fork_picker_params(
             ..Default::default()
         });
     }
-    items.extend(messages.into_iter().rev().map(|(cell_index, message)| {
-        let preview = truncate_preview(&message);
-        let actions: Vec<SelectionAction> = vec![Box::new(move |tx| {
-            tx.send(AppEvent::ForkToMessage {
-                cell_index,
-                prefill: message.clone(),
-            });
-        })];
-        SelectionItem {
-            name: preview,
-            description: None,
-            is_current: false,
-            actions,
-            dismiss_on_select: true,
-            ..Default::default()
-        }
-    }));
+    items.extend(rewind_items(messages));
 
     let subtitle = if supports_fork {
         "Branch at the current point, or select a message to rewind to"
@@ -248,7 +261,13 @@ mod tests {
     #[test]
     fn sibling_resumes_its_saved_conversation() {
         let (tx, mut rx) = make_tx();
-        let params = branch_picker_params(vec!["one".into(), "two".into()], true, "left", family());
+        let params = branch_picker_params(
+            vec!["one".into(), "two".into()],
+            true,
+            "left",
+            family(),
+            vec![(3, "one".into()), (9, "two".into())],
+        );
         let right = params
             .items
             .iter()
@@ -258,6 +277,11 @@ mod tests {
         assert!(
             matches!(rx.try_recv().unwrap(), AppEvent::ResumeFork { session_id, project_id, .. }
             if session_id == "right" && project_id == "project")
+        );
+        let rewind = params.items.last().unwrap();
+        (rewind.actions[0])(&tx);
+        assert!(
+            matches!(rx.try_recv().unwrap(), AppEvent::ForkToMessage{cell_index: 3, prefill} if prefill=="one")
         );
         let view = ListSelectionView::new(params, tx);
         assert_snapshot!(
@@ -279,6 +303,7 @@ mod tests {
                 native,
                 "left",
                 family(),
+                vec![(3, "one".into()), (9, "two".into()), (13, "three".into())],
             );
             let first = params
                 .items
