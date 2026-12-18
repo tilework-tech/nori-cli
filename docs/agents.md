@@ -285,6 +285,7 @@ Nori picks the model for a session in this order:
 
 ## Where `main` differs
 
-- Steering uses an exact version allowlist, not a minimum:
-  `claude-agent-acp` 0.102.0, 0.108.1, 0.109.0 and `codex-acp` 2.7.0, 2.8.0.
-  Any other version, newer ones included, falls back to the queue.
+- Steering for `claude-agent-acp` uses an exact version allowlist, not a
+  minimum: 0.102.0, 0.108.1, 0.109.0. Any other Claude version, newer ones
+  included, falls back to the queue. `codex-acp` uses minimum 2.7.0, below
+  3.0.0.
