@@ -204,6 +204,7 @@ async fn branch_forks_transcript_and_freezes_parent() {
         child.meta.forked_from.as_deref(),
         Some(parent_conversation_id.as_str())
     );
+    assert_eq!(child.meta.fork_turn, Some(1));
     let child_users = user_contents(&child);
     assert!(
         child_users

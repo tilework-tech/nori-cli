@@ -624,12 +624,17 @@ impl AcpBackend {
         let (history_log_id, history_entry_count) =
             crate::message_history::history_metadata(&config.nori_home).await;
 
-        let continuing_transcript = transcript.filter(|transcript| {
-            config
+        let transcript_recorder = if let Some(transcript) = transcript {
+            let mut meta = transcript.meta.clone();
+            if config
                 .conversation_id
-                .is_some_and(|id| id.to_string() == transcript.meta.session_id)
-        });
-        let transcript_recorder = if let Some(transcript) = continuing_transcript {
+                .is_none_or(|id| id.to_string() != meta.session_id)
+            {
+                meta.session_id = config.conversation_id.unwrap_or_default().to_string();
+                meta.cwd = cwd.clone();
+                meta.agent = Some(config.agent.clone());
+                meta.project_id = crate::transcript::compute_project_id(&cwd).await?.id;
+            }
             let agent_history = deferred_replay_batches
                 .iter()
                 .find(|batch| {
@@ -651,9 +656,10 @@ impl AcpBackend {
                 })
                 .map(|batch| batch.events.clone());
             Some(Arc::new(
-                TranscriptRecorder::resume_same_session(
+                TranscriptRecorder::resume(
                     &config.nori_home,
                     transcript,
+                    meta,
                     session_id.to_string(),
                     agent_history,
                 )
@@ -677,16 +683,6 @@ impl AcpBackend {
                 }
             }
         };
-        if continuing_transcript.is_none()
-            && let (Some(recorder), Some(transcript)) = (&transcript_recorder, transcript)
-        {
-            for evidence in transcript.archived_context_evidence() {
-                if let Err(error) = recorder.record_session_event(&evidence).await {
-                    warn!(%error, "Failed to archive context timeline evidence");
-                    break;
-                }
-            }
-        }
         let transcript_id = transcript_recorder
             .as_ref()
             .map(|recorder| recorder.session_id().to_string());

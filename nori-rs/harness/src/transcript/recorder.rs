@@ -59,15 +59,15 @@ pub struct TranscriptRecorder {
 }
 
 impl TranscriptRecorder {
-    /// Continue the same Nori session without exposing a truncated transcript.
+    /// Continue a Nori conversation without exposing a truncated transcript.
     /// The replacement inode also isolates any writer retained by the old runtime.
-    pub(crate) async fn resume_same_session(
+    pub(crate) async fn resume(
         nori_home: &Path,
         transcript: &Transcript,
+        mut meta: SessionMetaEntry,
         acp_session_id: String,
         agent_history: Option<Vec<nori_protocol::SessionEvent>>,
     ) -> io::Result<Self> {
-        let mut meta = transcript.meta.clone();
         meta.acp_session_id = Some(acp_session_id);
         let sessions_dir = nori_home
             .join(TRANSCRIPTS_DIR)
@@ -223,6 +223,7 @@ impl TranscriptRecorder {
             git: git_info,
             acp_session_id,
             forked_from: None,
+            fork_turn: None,
         };
 
         // Spawn background writer
@@ -297,6 +298,7 @@ impl TranscriptRecorder {
             git: git_info,
             acp_session_id: Some(new_acp_session_id),
             forked_from: Some(forked_from),
+            fork_turn: Some(super::turns::boundaries(seed_entries.iter()).len()),
         };
 
         // Batch the metadata line plus every seeded entry into a single write.

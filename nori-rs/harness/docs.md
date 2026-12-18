@@ -83,6 +83,17 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   uses it as the transcript ID.
 - Envelope `seq` starts at 1 per conversation, with no gaps. A resume of the
   same conversation continues it. A fork starts a new conversation.
+- On resume, [session setup](src/backend/session.rs) seeds the
+  [recorder](src/transcript/recorder.rs) with agent history when a native
+  load supplies it, otherwise with the saved records. This also applies
+  when the manager assigns a fresh conversation ID.
+  [The runtime](src/runtime.rs) forwards replay to the UI without recording
+  it a second time. Display events alone would lose the original prompts
+  and turn boundaries needed by subsequent forks.
+- [Turn boundaries](src/transcript/turns.rs) pair user prompts with their
+  completed responses and skip archived context evidence. The recorder
+  counts these turns in the copied history to save the split point alongside
+  the parent conversation ID.
 - A bounded subscriber that falls behind is dropped and its receiver closes.
   It never slows a session or the primary consumer.
 - A host subscription (`_nori/session/subscribe` in `managed_remote.rs`) may
