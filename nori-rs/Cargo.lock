@@ -3902,6 +3902,7 @@ dependencies = [
  "pretty_assertions",
  "regex",
  "rmcp",
+ "semver",
  "serde",
  "serde_json",
  "serial_test",

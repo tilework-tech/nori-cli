@@ -232,11 +232,12 @@ question in the item.
 
 - **Rule:** steering needs the adapter's steering capability plus a minimum
   version per adapter. (`docs/turns.md`, `docs/agents.md`; decision c05.)
-- **Today:** `harness/src/follow_up.rs::supports_guarded_steering` allows an
-  exact list: `claude-agent-acp` 0.102.0, 0.108.1, 0.109.0; `codex-acp` 2.7.0,
-  2.8.0. Newer versions fall back to the queue.
-- **Decision needed:** confirm the minimums. The docs assume 0.102.0 and
-  2.7.0, the lowest versions on today's list.
+- **Today:** `harness/src/follow_up.rs::supports_guarded_steering` admits
+  `codex-acp` from 2.7.0 up to, but not including, 3.0.0. `claude-agent-acp`
+  still uses an exact list: 0.102.0, 0.108.1, 0.109.0. Other Claude versions
+  fall back to the queue.
+- **Decision needed:** confirm the Claude minimum. The docs assume 0.102.0,
+  the lowest version on today's list.
 - **Done when:** the check is a semver comparison against a per-adapter
   minimum, with tests at, below, and above the minimum.
 
