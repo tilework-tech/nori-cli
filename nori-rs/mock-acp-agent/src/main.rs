@@ -601,6 +601,12 @@ impl MockAgent {
             return Err(acp::Error::new(-32001, "Mock prompt failure for testing"));
         }
         if last_prompt_text_block(&arguments.prompt)
+            .is_some_and(|text| text.contains("mock:prompt-auth-required"))
+        {
+            eprintln!("Mock agent: simulating a signed-out prompt");
+            return Err(acp::Error::auth_required());
+        }
+        if last_prompt_text_block(&arguments.prompt)
             .is_some_and(|text| text.contains("mock:prompt-fail-after-delay"))
         {
             if let Some(delay) = std::env::var("MOCK_AGENT_DELAY_MS")

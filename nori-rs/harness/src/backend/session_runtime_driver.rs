@@ -1071,7 +1071,7 @@ impl AcpBackend {
                 let AcpErrorDetails {
                     category,
                     message: agent_message,
-                    detail,
+                    mut detail,
                 } = categorize_acp_error_chain(err);
                 // Prefer the concise structured ACP message. Falling back to
                 // top-level Display avoids dumping structured `data` as JSON.
@@ -1085,9 +1085,13 @@ impl AcpBackend {
                 );
                 let message = match category {
                     AcpErrorCategory::Authentication => {
-                        format!(
-                            "Authentication error: {display_error}. Please check your credentials or re-authenticate."
-                        )
+                        // An agent-supplied `data.detail` (e.g. the exact login
+                        // command) is more precise than the registry's hint.
+                        let display_name = &self.agent_config.display_name;
+                        let hint = detail
+                            .take()
+                            .unwrap_or_else(|| self.agent_config.auth_hint.clone());
+                        format!("{display_name} is not signed in: {display_error}. {hint}")
                     }
                     AcpErrorCategory::QuotaExceeded => {
                         format!("Rate limit or quota exceeded: {display_error}")
