@@ -17,7 +17,6 @@ use nori_protocol::acp;
 use pretty_assertions::assert_eq;
 
 #[tokio::test]
-#[expect(clippy::expect_used, reason = "focused failures for a broken session")]
 async fn signed_out_prompt_failure_carries_the_agents_sign_in_hint() {
     let cwd = tempfile::tempdir().expect("temp dir");
     let config = NoriConfig {
