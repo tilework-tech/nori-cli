@@ -122,6 +122,10 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   again to branch, keeping the saved position unchanged. If no exact fork
   is available, the runtime warns the user and supplies a summary of the
   selected transcript prefix to a fresh session.
+- The [fork picker](../tui/src/nori/fork_picker.rs) uses
+  [transcript lineage](src/transcript/lineage.rs) to show related
+  conversations in parent-first order. Choosing a relative resumes it.
+  Choosing a turn branches the current conversation at that saved boundary.
 - Changing a `_nori/*` method or `nori.dev/*` key starts in
   `nori-monorepo: docs/acp-extensions.md`. Managed launch, side sessions, and
   checkpoints follow `nori-monorepo: docs/specs/nori-cli/host-contract.md`.

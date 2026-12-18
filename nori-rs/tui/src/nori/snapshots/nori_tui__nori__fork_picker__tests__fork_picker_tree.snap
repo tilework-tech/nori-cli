@@ -1,0 +1,17 @@
+---
+source: tui/src/nori/fork_picker.rs
+expression: "render_lines(&view,\n60).lines().map(str::trim_end).collect::<Vec<_>>().join(\"\\n\")"
+---
+  Fork conversation
+  Branches share files. T marks the last shared turn.
+
+  ▏› 1. ⎇ Branch from current point                      ▕
+   Resume a conversation
+     2. parent  parent
+     3.   ↳ T2 · left  left (current)
+     4.   ↳ T2 · right  right
+   Branch after a turn
+     5. T1  one
+   Rewind before a message
+
+  ↑↓/j/k move, enter confirm, esc go back

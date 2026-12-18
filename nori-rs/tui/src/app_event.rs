@@ -53,7 +53,8 @@ pub(crate) enum HarnessAction {
         child_grace: std::time::Duration,
     },
     Compact,
-    Branch,
+    /// Branch at the live head or just after a one-based completed turn.
+    Branch(Option<usize>),
     UndoTo(i64),
     LoadUndoSnapshots,
     RunUserShell(String),
@@ -858,6 +859,12 @@ pub(crate) enum AppEvent {
 
     /// Open the fork picker modal showing previous user messages.
     OpenForkPicker,
+
+    /// Switch to a related chat or restore it in its saved directory.
+    ResumeFork {
+        project_id: String,
+        session_id: String,
+    },
 
     /// Branch the conversation at its current head via ACP `session/fork`,
     /// swapping the active session to the forked one.

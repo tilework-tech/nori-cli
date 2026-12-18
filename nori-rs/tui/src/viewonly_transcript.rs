@@ -21,6 +21,7 @@ pub enum ViewonlyEntry {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RawMessageKind {
+    User,
     Assistant,
     Thinking,
 }
@@ -36,6 +37,7 @@ fn flush_raw_message(
         return;
     }
     entries.push(match kind {
+        RawMessageKind::User => ViewonlyEntry::User { content },
         RawMessageKind::Assistant => ViewonlyEntry::Assistant { content },
         RawMessageKind::Thinking => ViewonlyEntry::Thinking { content },
     });
@@ -83,7 +85,7 @@ pub fn transcript_to_entries(transcript: &Transcript) -> Vec<ViewonlyEntry> {
     });
 
     // Convert each public record without depending on transcript storage details.
-    for record in transcript.records() {
+    for record in transcript.display_records() {
         match record {
             TranscriptRecord::User { content } => {
                 flush_raw_message(&mut entries, &mut pending_raw_message);
@@ -127,6 +129,9 @@ pub fn transcript_to_entries(transcript: &Transcript) -> Vec<ViewonlyEntry> {
                 )) = event
                 {
                     let raw_message = match &notification.update {
+                        nori_protocol::acp::v1::SessionUpdate::UserMessageChunk(chunk) => {
+                            Some((RawMessageKind::User, &chunk.content))
+                        }
                         nori_protocol::acp::v1::SessionUpdate::AgentMessageChunk(chunk) => {
                             Some((RawMessageKind::Assistant, &chunk.content))
                         }
@@ -438,6 +443,13 @@ mod tests {
     use nori_harness::transcript::TranscriptLoader;
 
     async fn transcript(events: Vec<nori_protocol::SessionEvent>) -> Transcript {
+        transcript_with_prompt(events, None).await
+    }
+
+    async fn transcript_with_prompt(
+        events: Vec<nori_protocol::SessionEvent>,
+        prompt: Option<&str>,
+    ) -> Transcript {
         let nori_home = tempfile::tempdir().expect("create Nori home");
         let session_dir = nori_home
             .path()
@@ -458,6 +470,9 @@ mod tests {
             "cli_version": "test",
             "acp_session_id": "acp-session"
         })];
+        if let Some(prompt) = prompt {
+            lines.push(serde_json::json!({"ts":"2025-01-27T12:00:01Z","v":3,"type":"user","id":"acp-0","content":prompt}));
+        }
         lines.extend(events.into_iter().map(|event| {
             serde_json::json!({
                 "ts": "2025-01-27T12:00:01Z",
@@ -479,6 +494,50 @@ mod tests {
             .load_transcript("project", "test-session")
             .await
             .expect("load transcript")
+    }
+
+    #[tokio::test]
+    async fn fork_display_shows_a_saved_question_and_its_live_echo_once() {
+        use nori_protocol::acp::v1 as acp;
+        let mut chunk = acp::ContentChunk::new(acp::ContentBlock::Text(acp::TextContent::new(
+            "first question",
+        )));
+        chunk.message_id = Some(acp::MessageId::new("acp-0"));
+        let echo = nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
+            acp::AgentNotification::SessionNotification(acp::SessionNotification::new(
+                "source",
+                acp::SessionUpdate::UserMessageChunk(chunk),
+            )),
+        ));
+        let saved = transcript_with_prompt(vec![echo], Some("first question")).await;
+        assert_eq!(
+            transcript_to_entries(&saved)[1..],
+            [ViewonlyEntry::User {
+                content: "first question".into()
+            }]
+        );
+    }
+
+    #[tokio::test]
+    async fn native_replay_preserves_a_chunked_question_as_one_turn() {
+        use nori_protocol::acp::v1 as acp;
+        let question = |part: &str| {
+            nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
+                acp::AgentNotification::SessionNotification(acp::SessionNotification::new(
+                    "session",
+                    acp::SessionUpdate::UserMessageChunk(acp::ContentChunk::new(
+                        acp::ContentBlock::Text(acp::TextContent::new(part)),
+                    )),
+                )),
+            ))
+        };
+        let transcript = transcript(vec![question("first "), question("question")]).await;
+        assert_eq!(
+            transcript_to_entries(&transcript)[1..],
+            [ViewonlyEntry::User {
+                content: "first question".into()
+            }]
+        );
     }
 
     #[tokio::test]

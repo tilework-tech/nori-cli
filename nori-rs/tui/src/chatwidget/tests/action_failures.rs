@@ -123,7 +123,7 @@ async fn visible_session_real_action_failure_is_rendered() {
     while rx.try_recv().is_ok() {}
     let session_generation = chat.session_generation();
     chat.app_event_tx = chat.app_event_tx.for_session(session_generation);
-    chat.submit_harness_action(HarnessAction::Branch);
+    chat.submit_harness_action(HarnessAction::Branch(None));
     let message = tokio::time::timeout(Duration::from_secs(15), async {
         loop {
             match rx.recv().await.expect("action event") {
