@@ -69,12 +69,20 @@ impl TranscriptRecorder {
         agent_history: Option<Vec<nori_protocol::SessionEvent>>,
     ) -> io::Result<Self> {
         meta.acp_session_id = Some(acp_session_id);
-        let sessions_dir = nori_home
+        let project_dir = nori_home
             .join(TRANSCRIPTS_DIR)
             .join(BY_PROJECT_DIR)
-            .join(&meta.project_id)
-            .join(SESSIONS_DIR);
+            .join(&meta.project_id);
+        let sessions_dir = project_dir.join(SESSIONS_DIR);
         tokio::fs::create_dir_all(&sessions_dir).await?;
+        // Imported and legacy sessions may be the first records in this home.
+        // The catalog discovers projects through project.json.
+        let project_path = project_dir.join(PROJECT_METADATA_FILE);
+        if !tokio::fs::try_exists(&project_path).await? {
+            let mut project = compute_project_id(&meta.cwd).await?;
+            project.id.clone_from(&meta.project_id);
+            write_project_metadata(&project_path, &project).await?;
+        }
         let transcript_path = sessions_dir.join(format!("{}.jsonl", meta.session_id));
         let temporary = tempfile::Builder::new()
             .prefix(".resume-")
@@ -84,7 +92,33 @@ impl TranscriptRecorder {
         let mut metadata_line = transcript.entries[0].clone();
         metadata_line.entry = TranscriptEntry::SessionMeta(meta.clone());
         let mut batch = serialize_line(&metadata_line)?;
-        if let Some(events) = agent_history {
+        if agent_history.is_none() && metadata_line.v < 3 {
+            // A legacy file has no ACP notifications. Upgrade its display
+            // history once without inventing missing usage observations.
+            use nori_protocol::NoriEvent;
+            use nori_protocol::ReplaySource;
+            use nori_protocol::ReplayStarted;
+            use nori_protocol::SessionEvent;
+            metadata_line.v = super::types::SCHEMA_VERSION;
+            batch = serialize_line(&metadata_line)?;
+            let start = SessionEvent::Nori(NoriEvent::ReplayStarted(ReplayStarted {
+                source: ReplaySource::Transcript,
+            }));
+            for event in std::iter::once(start)
+                .chain(crate::backend::transcript_to_replay_session_events(
+                    transcript,
+                ))
+                .chain(std::iter::once(SessionEvent::Nori(
+                    NoriEvent::ReplayFinished,
+                )))
+            {
+                let mut entry = SessionEventEntry::new(event);
+                entry.history_incomplete = true;
+                batch.push_str(&serialize_line(&TranscriptLine::new(
+                    TranscriptEntry::SessionEvent(entry),
+                ))?);
+            }
+        } else if let Some(events) = agent_history {
             for evidence in transcript.archived_context_evidence() {
                 batch.push_str(&serialize_line(&TranscriptLine::new(
                     TranscriptEntry::SessionEvent(evidence),

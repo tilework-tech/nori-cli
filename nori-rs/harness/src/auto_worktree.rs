@@ -177,7 +177,8 @@ pub fn is_local_checkout(current: &Path, saved: &Path) -> bool {
     if root != main && !belongs(&root) {
         return false;
     }
-    saved == main || belongs(saved)
+    // macOS can spell the same repository as /var/... and /private/var/...
+    saved.canonicalize().is_ok_and(|path| path == main) || belongs(saved)
 }
 
 #[cfg(test)]

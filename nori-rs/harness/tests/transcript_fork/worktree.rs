@@ -62,6 +62,13 @@ async fn moving_changes_directory_without_forking_the_visible_chat() {
         &cwd,
         root.path()
     ));
+    #[cfg(unix)]
+    {
+        let alias = tempfile::tempdir().expect("temporary alias directory");
+        let link = alias.path().join("repo");
+        std::os::unix::fs::symlink(root.path(), &link).expect("link to original repository");
+        assert!(nori_harness::auto_worktree::is_local_checkout(&cwd, &link));
+    }
     let unrelated = repo();
     assert!(!nori_harness::auto_worktree::is_local_checkout(
         unrelated.path(),
