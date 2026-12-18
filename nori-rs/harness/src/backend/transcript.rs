@@ -273,8 +273,19 @@ pub fn transcript_to_summary(transcript: &crate::transcript::Transcript) -> Stri
     let mut seen_tool_calls = std::collections::HashSet::new();
     let mut summary = String::new();
     let mut pending_raw_assistant = String::new();
+    let mut replay = false;
 
     for line in &transcript.entries {
+        if let crate::transcript::TranscriptEntry::SessionEvent(item) = &line.entry {
+            if item.historical_evidence {
+                continue;
+            }
+            match &item.event {
+                SessionEvent::Nori(nori_protocol::NoriEvent::ReplayStarted(_)) => replay = true,
+                SessionEvent::Nori(nori_protocol::NoriEvent::ReplayFinished) => replay = false,
+                _ => {}
+            }
+        }
         if let crate::transcript::TranscriptEntry::SessionEvent(session_event) = &line.entry
             && let nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
                 nori_protocol::acp::v1::AgentNotification::SessionNotification(notification),
@@ -293,6 +304,16 @@ pub fn transcript_to_summary(transcript: &crate::transcript::Transcript) -> Stri
         }
 
         match &line.entry {
+            crate::transcript::TranscriptEntry::SessionEvent(item) if replay => {
+                if let SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
+                    acp::AgentNotification::SessionNotification(n),
+                )) = &item.event
+                    && let acp::SessionUpdate::UserMessageChunk(chunk) = &n.update
+                    && let acp::ContentBlock::Text(text) = &chunk.content
+                {
+                    summary.push_str(&format!("User: {}\n", text.text));
+                }
+            }
             crate::transcript::TranscriptEntry::User(user) => {
                 summary.push_str(&format!("User: {}\n", user.content));
             }
@@ -418,6 +439,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork_turn: None,
         };
 
         let mut lines = vec![TranscriptLine::new(TranscriptEntry::SessionMeta(

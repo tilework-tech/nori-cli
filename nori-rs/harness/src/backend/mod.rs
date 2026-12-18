@@ -316,6 +316,7 @@ pub struct AcpBackend {
     /// to a freshly forked transcript. The event-forwarding task reads this
     /// cell per event so post-fork entries never land in the frozen parent.
     transcript_recorder: Arc<RwLock<Option<Arc<TranscriptRecorder>>>>,
+    pub(crate) fork_points: Arc<Mutex<HashMap<acp::RequestId, crate::transcript::ForkPoint>>>,
     /// Internal queue for prompt result events that need reducer processing.
     session_event_tx: mpsc::Sender<session_runtime_driver::SessionRuntimeInput>,
     /// Prompt result channel bridged with ACP notifications to preserve ordering.
@@ -421,11 +422,13 @@ pub(crate) mod session_reducer;
 mod session_runtime_driver;
 mod session_swap;
 mod spawn_and_relay;
+mod startup_auth;
 mod submit_and_ops;
 mod thread_goal;
 mod transcript;
 mod user_input;
 mod user_shell;
+mod worktree;
 pub use transcript::client_events_to_replay_client_events;
 pub use transcript::transcript_to_replay_client_events;
 pub use transcript::transcript_to_replay_session_events;

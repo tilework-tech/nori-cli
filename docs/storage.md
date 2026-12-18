@@ -137,13 +137,20 @@ stay readable.
 
 ### Record types
 
-Nori writes `session_meta`, `user`, and `session_event` records. A
-transcript seeded from a parent (ACP fork) starts with the parent's records,
-so it can hold any record type. The other types are read for older files.
+Nori writes `session_meta`, `user`, and `session_event` records. Resuming
+from a saved transcript preserves the original records even when Nori
+assigns a fresh conversation ID. A fork starts with its own metadata and a
+copy of the parent’s records through the split point. Both paths can carry
+older record types forward.
+
+A child’s `fork_turn` counts completed turns inherited from its parent.
+For example, `fork_turn: 2` places the split after the second response,
+even if the parent continues later. An older transcript with `forked_from`
+but no `fork_turn` identifies the parent and leaves the split point unknown.
 
 | `type` | Written | Fields |
 |---|---|---|
-| `session_meta` | yes | `session_id` (conversation ID), `project_id`, `started_at`, `cwd`, `cli_version`; optional `agent`, `git` (`branch`, `commit_hash`), `acp_session_id` (the agent's ACP session ID, for `session/load`), `forked_from` (parent conversation ID after an ACP fork) |
+| `session_meta` | yes | `session_id` (conversation ID), `project_id`, `started_at`, `cwd`, `cli_version`; optional `agent`, `git` (`branch`, `commit_hash`), `acp_session_id` (the agent's ACP session ID, for `session/load`), `forked_from` (parent conversation ID), `fork_turn` (completed parent turns at the split) |
 | `user` | yes | `id`, `content`; optional `attachments`: `{type: "file_path", path}` or `{type: "base64", data, mime_type}` |
 | `session_event` | yes | `event` (the raw ACP or Nori session event); optional `observation_id`, `observed_at`, `historical_evidence`, `history_incomplete`, `response_kind` (`prompt`, `new_session`, `fork`) |
 | `assistant` | read only | `id`, `content` (blocks `{type: "text", text}` or `{type: "thinking", thinking}`); optional `agent` |
@@ -151,6 +158,18 @@ so it can hold any record type. The other types are read for older files.
 | `tool_call` | read only | `call_id`, `name`, `input` |
 | `tool_result` | read only | `call_id`, `output`; optional `truncated`, `exit_code` |
 | `patch_apply` | read only | `call_id`, `operation` (`edit`, `write`, `delete`), `path`, `success`; optional `error` |
+
+### Saved fork points
+
+A [prompt response](../nori-rs/harness/src/transcript/session_event.rs)
+can record the agent’s fork position. A cursor belongs to its source ACP
+session. On agents without an end cursor, Nori can instead save the ID of
+a private session forked and closed at that turn. These positions let
+Nori request the exact history from the agent. They can expire without
+affecting the locally stored transcript or its parent link.
+Nori stores an empty marker under `$NORI_HOME/fork-checkpoints/` for each
+closed checkpoint. The filename hashes the agent and session ID so the
+resume catalog can hide these private copies.
 
 ## Prompt history
 
@@ -173,7 +192,7 @@ prompt only for a session it knows; any other session ID gets `-32002`.
 
 | Path | Written by | Lifetime |
 |---|---|---|
-| `<repo>/.worktrees/<name>/` | `[tui] auto_worktree` | Git worktree; Nori does not remove it. |
+| `<repo>/.worktrees/<name>/` | `[tui] auto_worktree` or `/worktree` | Git checkout retained after a successful move. Nori adds `.worktrees/` to the repository's `.gitignore`. |
 | `~/.codex/` | The TUI's Codex sign-in | The Codex agent's own credentials. |
 | `$CODEX_HOME/.credentials.json` (default `~/.codex/.credentials.json`) | MCP OAuth, when the OS keyring is not available | See [Where `main` differs](#where-main-differs). |
 | OS keyring, service "Nori TUI MCP Credentials" | MCP OAuth | Until removed. |

@@ -111,7 +111,7 @@ impl AcpBackend {
                 {
                     let event_tx = self.backend_event_tx.clone();
                     let agent = self.agent_config.clone();
-                    let cwd = self.cwd.clone();
+                    let cwd = self.cwd().clone();
                     let prompt_for_summary = display_text.clone();
                     let auto_worktree = self.auto_worktree;
                     let auto_worktree_repo_root = self.auto_worktree_repo_root.clone();
@@ -137,7 +137,7 @@ impl AcpBackend {
 
         // Create ghost snapshot before sending prompt to agent.
         // This captures the working tree state so /undo can restore it.
-        let snapshot_cwd = self.cwd.clone();
+        let snapshot_cwd = self.cwd().clone();
         let ghost_snapshots = Arc::clone(&self.ghost_snapshots);
         let label_for_snapshot = display_text.clone();
         match tokio::task::spawn_blocking(move || {

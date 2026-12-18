@@ -191,7 +191,7 @@ impl ChatWidget {
             | HarnessAction::ResumeQueue
             | HarnessAction::Shutdown { .. }
             | HarnessAction::Compact
-            | HarnessAction::Branch
+            | HarnessAction::Branch(_)
             | HarnessAction::UndoTo(_)
             | HarnessAction::LoadUndoSnapshots
             | HarnessAction::AddHistory(_)

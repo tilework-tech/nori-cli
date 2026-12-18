@@ -53,7 +53,8 @@ pub(crate) enum HarnessAction {
         child_grace: std::time::Duration,
     },
     Compact,
-    Branch,
+    /// Branch at the live head or just after a one-based completed turn.
+    Branch(Option<usize>),
     UndoTo(i64),
     LoadUndoSnapshots,
     RunUserShell(String),
@@ -101,6 +102,11 @@ pub(crate) enum AppEvent {
 
     /// `/new DIR`: start a new session in this existing folder.
     NewSessionIn(std::path::PathBuf),
+
+    WorktreeMoved {
+        generation: SessionGeneration,
+        cwd: std::path::PathBuf,
+    },
 
     /// A joined host's answer to subscribing to the session on screen.
     JoinedSubscribed {
@@ -858,6 +864,12 @@ pub(crate) enum AppEvent {
 
     /// Open the fork picker modal showing previous user messages.
     OpenForkPicker,
+
+    /// Switch to a related chat or restore it in its saved directory.
+    ResumeFork {
+        project_id: String,
+        session_id: String,
+    },
 
     /// Branch the conversation at its current head via ACP `session/fork`,
     /// swapping the active session to the forked one.

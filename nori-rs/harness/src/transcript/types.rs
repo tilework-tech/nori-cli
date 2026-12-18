@@ -100,6 +100,9 @@ pub struct SessionMetaEntry {
     /// forking the parent at its head (branch-at-head `/fork`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub forked_from: Option<String>,
+    /// Number of settled parent turns at the split. Older files omit this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fork_turn: Option<usize>,
 }
 
 /// Attachment type for user messages (images, files, etc.)
@@ -228,6 +231,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork_turn: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
@@ -295,6 +299,7 @@ mod tests {
             git: None,
             acp_session_id: Some("acp-sess-abc123".to_string()),
             forked_from: None,
+            fork_turn: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
@@ -347,6 +352,7 @@ mod tests {
             git: None,
             acp_session_id: None,
             forked_from: None,
+            fork_turn: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
