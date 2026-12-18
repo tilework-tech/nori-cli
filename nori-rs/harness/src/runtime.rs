@@ -1039,13 +1039,8 @@ pub(crate) fn launch_session_from(
     let (primary_event_tx, event_rx) = unbounded_channel::<SessionEvent>();
     let event_tx = SessionEventFanout::new(primary_event_tx);
 
-    let resumed_transcript_id = match &start {
-        SessionStart::Resume(resume) => resume
-            .transcript
-            .as_ref()
-            .map(|transcript| transcript.meta.session_id.clone()),
-        SessionStart::New => None,
-    };
+    let history_already_seeded =
+        matches!(&start, SessionStart::Resume(resume) if resume.transcript.is_some());
     let initial_timeline = match &start {
         SessionStart::Resume(resume) => resume
             .transcript
@@ -1218,14 +1213,6 @@ pub(crate) fn launch_session_from(
         // fork swap redirects recording to the new transcript; otherwise post-fork
         // events would keep landing in the frozen parent transcript.
         let transcript_recorder_cell = backend.transcript_recorder_cell();
-        let history_already_seeded =
-            transcript_recorder_cell
-                .read()
-                .await
-                .as_ref()
-                .is_some_and(|recorder| {
-                    resumed_transcript_id.as_deref() == Some(recorder.session_id())
-                });
         let mut replaying = false;
         if let Some(recorder) = transcript_recorder_cell.read().await.clone() {
             for evidence in startup_evidence {

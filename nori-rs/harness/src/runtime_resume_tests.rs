@@ -44,6 +44,16 @@ async fn seeded_transcript(home: &std::path::Path) -> (TranscriptRecorder, Trans
 }
 
 fn resume_same_id(home: &std::path::Path, transcript: Transcript) -> LaunchedSession {
+    let id =
+        ConversationId::from_string(&transcript.meta.session_id).expect("valid conversation id");
+    resume_with_id(home, transcript, id)
+}
+
+fn resume_with_id(
+    home: &std::path::Path,
+    transcript: Transcript,
+    id: ConversationId,
+) -> LaunchedSession {
     let mut config = build_backend_config(AgentPrepareSpec {
         config: Arc::new(crate::config::NoriConfig {
             active_agent: "mock-model".to_string(),
@@ -55,9 +65,7 @@ fn resume_same_id(home: &std::path::Path, transcript: Transcript) -> LaunchedSes
         session_context: None,
         initial_context: None,
     });
-    config.conversation_id = Some(
-        ConversationId::from_string(&transcript.meta.session_id).expect("valid conversation id"),
-    );
+    config.conversation_id = Some(id);
     launch_session_from(
         SessionAgentSource::Prepare(Box::new(config)),
         SessionStart::Resume(SessionResume {
@@ -241,4 +249,28 @@ async fn same_id_resume_persists_authoritative_native_load_history_once() {
     assert_eq!(loaded.meta, original.meta);
     resumed.handle.shutdown().await.expect("shutdown resume");
     recorder.shutdown().await.expect("shutdown original writer");
+}
+
+#[tokio::test]
+#[serial]
+async fn fallback_resume_under_a_new_id_keeps_the_original_turn() {
+    let home = tempfile::tempdir().expect("temporary home");
+    let (_, original) = seeded_transcript(home.path()).await;
+    let id = ConversationId::default();
+    let mut resumed = resume_with_id(home.path(), original.clone(), id);
+    receive_until(&mut resumed, |event| {
+        matches!(event, SessionEvent::Nori(NoriEvent::ReplayFinished))
+    })
+    .await;
+    resumed.handle.flush_transcript().await.expect("flush");
+    let loaded = TranscriptLoader::new(home.path().to_path_buf())
+        .load_transcript(&original.meta.project_id, &id.to_string())
+        .await
+        .expect("resume");
+    assert_eq!(conversation_text(&loaded), conversation_text(&original));
+    assert_eq!(
+        crate::backend::transcript_to_summary(&loaded),
+        crate::backend::transcript_to_summary(&original)
+    );
+    resumed.handle.shutdown().await.expect("shutdown");
 }
