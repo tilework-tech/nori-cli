@@ -135,43 +135,21 @@ pub(super) fn command(
         settings.write_all(value.as_bytes())?;
         settings.write_all(&[0])
     };
-    let private_codex = (side_fds.is_some() && spec.uses_private_codex_home())
-        .then(|| Path::new("/dev/shm").join(format!("codex-{}", uuid::Uuid::new_v4())));
     for (key, value) in &spec.env {
-        if private_codex.is_none() || super::codex_home::SIDE_ENV.contains(&key.as_str()) {
-            set_env(key, OsStr::new(value))?;
-        }
+        set_env(key, OsStr::new(value))?;
     }
     if let Some(dir) = runtime_dir {
-        ensure!(
-            private_codex.is_none(),
-            "prepared runtimes are unsupported for a private Codex side"
-        );
         set_env(nori_config::AGENT_RUNTIME_ENV, dir.as_os_str())?;
     }
     set_env("HOME", home.as_os_str())?;
-    if let Some(private) = &private_codex {
-        super::codex_home::validate_launch(spec)?;
-        set_env("CODEX_HOME", private.as_os_str())?;
-        set_env("CODEX_SQLITE_HOME", private.as_os_str())?;
-    } else {
-        set_env("CODEX_HOME", home.join(".codex").as_os_str())?;
-    }
+    set_env("CODEX_HOME", home.join(".codex").as_os_str())?;
     set_env("NORI_HOME", home.join(".nori/cli").as_os_str())?;
     set_env("TMPDIR", OsStr::new("/dev/shm"))?;
     settings.rewind()?;
 
     let mut command = Command::new(launcher);
     command.env_clear().args(NAMESPACE_ARGS);
-    let mut descriptors = match private_codex {
-        Some(private) => super::codex_home::mount_inputs(
-            &mut command,
-            home,
-            &private,
-            spec.has_subscription_file(),
-        )?,
-        None => Vec::new(),
-    };
+    let mut descriptors = Vec::new();
     if let Some([info, gate]) = side_fds {
         command
             .arg("--info-fd")
