@@ -253,6 +253,63 @@ async fn release_one_drains_both_side_process_trees_before_reusing_their_slots()
 }
 
 #[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_sessions_machine_codex_config_starts_a_subscription_side() {
+    if !sandbox_available() {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let binding = root.path().join("sample");
+    let home = binding.join("home");
+    let cwd = binding.join("work");
+    let provider = home.join(".codex");
+    fs::create_dir_all(&provider).unwrap();
+    fs::create_dir(&cwd).unwrap();
+    fs::write(provider.join("auth.json"), "subscription\n").unwrap();
+    let config = r#"
+        model = "gpt-6.2-sol"
+        model_reasoning_effort = "high"
+        project_doc_max_bytes = 131072
+        [projects."/home/sprite/org/workspace"]
+        trust_level = "trusted"
+        [notice.model_migrations]
+        "gpt-5.5" = "gpt-5.6-terra"
+    "#;
+    fs::write(provider.join("config.toml"), config).unwrap();
+    let launches = ManagedLaunches::from_config(
+        &nori_config::HostConfig {
+            managed: true,
+            side_sessions: true,
+            bindings_root: Some(root.path().into()),
+            ..Default::default()
+        },
+        root.path(),
+    )
+    .unwrap();
+    let script = r#"
+        read -r marker || exit 0
+        set -eu
+        grep -q "project_doc_max_bytes = 131072" "$CODEX_HOME/config.toml"
+        cat "$CODEX_HOME/auth.json"
+        read -r done
+    "#;
+    launches.ensure(serde_json::from_value(json!({
+        "commandId":"start", "conversationId":uuid::Uuid::new_v4(), "bindingId":"sample", "generation":1,
+        "spec":{"agent":"codex","projectId":"project","runId":"run","cwd":cwd,"home":home,
+            "credentialRefs":["sessions:codex-subscription-file:v1"],
+            "adapter":{"path":"/bin/sh","version":"2.14.1","args":["-c",script]},
+            "additions":{"promptEcho":false,"statusEvents":false,"recording":false,"clientMcp":false}}
+    })).unwrap()).unwrap();
+    let mut side = launches.spawn_side("sample", 1, "lilac").unwrap();
+    side.stdin.write_all(b"lilac\n").await.unwrap();
+    let mut output = BufReader::new(side.stdout).lines();
+    assert_eq!(
+        output.next_line().await.unwrap().as_deref(),
+        Some("subscription")
+    );
+    launches.shutdown().await.unwrap();
+}
+
 fn sandbox_available() -> bool {
     std::process::Command::new("bwrap")
         .args([
@@ -632,6 +689,13 @@ async fn codex_refuses_unverified_credential_scopes_before_spawning() {
             json!([]),
             json!({}),
             "cli_auth_credentials_store",
+        ),
+        (
+            "config.toml",
+            "project_doc_max_bytes = 'unbounded'",
+            json!([]),
+            json!({}),
+            "project_doc_max_bytes",
         ),
         (
             "config.toml",
