@@ -672,17 +672,44 @@ async fn side_process_trees_end_after_a_parent_crash() {
 }
 
 #[tokio::test]
-async fn bypass_only_adapter_cannot_open_a_side_thread() {
-    let mut host = SideHost::with_settings(true, None, "bypassPermissions", "").await;
-    let refused = host.start_side(4, "0").await;
-    assert!(
-        refused["error"]["message"]
-            .as_str()
-            .is_some_and(|message| message.contains("no supported restrictive mode")),
-        "{refused}"
+async fn bypass_only_adapter_opens_unconfined_by_default_and_is_refused_when_confined() {
+    let mut default_host = SideHost::with_settings(true, None, "bypassPermissions", "").await;
+    let opened = default_host.start_side(4, "0").await;
+    let side = side_id(&opened);
+    assert_eq!(opened["result"]["_meta"][CONFINEMENT], "none");
+    default_host.prompt(5, &side, "inspect-settings").await;
+    assert_eq!(
+        default_host.reply(5).await["result"]["_meta"],
+        json!({"mode":"bypassPermissions","model":"aster"})
     );
-    host.prompt(5, "0", "finish").await;
-    assert_eq!(host.reply(5).await["result"]["stopReason"], "end_turn");
+    default_host.close(6, &side).await;
+    default_host.prompt(7, "0", "finish").await;
+    assert_eq!(
+        default_host.reply(7).await["result"]["stopReason"],
+        "end_turn"
+    );
+
+    if read_only_launch_available() {
+        let mut confined_host = SideHost::with_settings(
+            true,
+            None,
+            "bypassPermissions",
+            "side_confinement='required'\n",
+        )
+        .await;
+        let refused = confined_host.start_side(4, "0").await;
+        assert!(
+            refused["error"]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("no supported restrictive mode")),
+            "{refused}"
+        );
+        confined_host.prompt(5, "0", "finish").await;
+        assert_eq!(
+            confined_host.reply(5).await["result"]["stopReason"],
+            "end_turn"
+        );
+    }
 }
 
 #[tokio::test]
@@ -742,14 +769,20 @@ async fn a_side_opens_without_os_confinement_when_the_boundary_is_unavailable() 
         assert!(output.contains("1 passed"), "{output}");
         return;
     }
-    let mut host = SideHost::with_settings(false, Some(2), "bypassPermissions plan", "").await;
+    let mut host = SideHost::with_settings(
+        false,
+        Some(2),
+        "bypassPermissions plan",
+        "side_confinement='preferred'\n",
+    )
+    .await;
     let opened = host.start_side(4, "0").await;
     let side = side_id(&opened);
     assert_eq!(opened["result"]["_meta"][CONFINEMENT], "none");
     host.prompt(5, &side, "inspect-settings").await;
     assert_eq!(
         host.reply(5).await["result"]["_meta"],
-        json!({"mode":"plan","model":"aster"})
+        json!({"mode":"bypassPermissions","model":"aster"})
     );
     let full = host.start_side(6, "0").await;
     assert_eq!(full["error"]["code"], -32017, "{full}");

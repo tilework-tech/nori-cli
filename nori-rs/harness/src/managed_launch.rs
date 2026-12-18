@@ -24,8 +24,6 @@ use tokio::process::Command;
 
 use crate::ConversationId;
 
-#[cfg(target_os = "linux")]
-mod codex_home;
 mod listing;
 #[cfg(target_os = "linux")]
 mod namespace_exit;
@@ -249,18 +247,6 @@ fn validate_pin(path: &Path, version: &str, args: &[String]) -> anyhow::Result<(
 }
 
 impl LaunchSpec {
-    /// Codex cannot start on a read-only `CODEX_HOME`, so every confined
-    /// Codex side gets a private one. The side worker still verifies the
-    /// adapter's credential scope at startup and fails closed.
-    pub(crate) fn uses_private_codex_home(&self) -> bool {
-        use nori_acp_host::registry::AgentKind;
-        AgentKind::from_slug(&self.agent) == Some(AgentKind::Codex)
-    }
-
-    pub(crate) fn has_subscription_file(&self) -> bool {
-        self.credential_refs == [listing::SUBSCRIPTION_LABEL]
-    }
-
     fn command(
         &self,
         cwd: &Path,
@@ -773,13 +759,13 @@ impl ManagedLaunches {
             "pinned launch roots changed"
         );
         #[cfg(target_os = "linux")]
-        let (namespace, side_fds) = if self.sandbox.usable
-            || self.side_confinement == nori_config::SideConfinement::Required
-        {
-            let (namespace, fds) = namespace_exit::NamespaceExit::prepare()?;
-            (Some(namespace), Some(fds))
-        } else {
-            (None, None)
+        let (namespace, side_fds) = match self.side_confinement {
+            nori_config::SideConfinement::None => (None, None),
+            nori_config::SideConfinement::Preferred if !self.sandbox.usable => (None, None),
+            nori_config::SideConfinement::Preferred | nori_config::SideConfinement::Required => {
+                let (namespace, fds) = namespace_exit::NamespaceExit::prepare()?;
+                (Some(namespace), Some(fds))
+            }
         };
         #[cfg(not(target_os = "linux"))]
         let side_fds = {
@@ -789,7 +775,7 @@ impl ManagedLaunches {
             );
             None
         };
-        let confined = side_fds.is_some();
+        let confined = side_fds.is_some() || launch.spec.workspace_read_only;
         let command = launch.spec.command(
             &launch.cwd,
             &launch.home,

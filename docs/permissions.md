@@ -191,11 +191,13 @@ All keys and their precedence: `docs/configuration.md`.
 
 ### What Nori does sandbox
 
-- **Side sessions on a managed host.** With `[host] side_sessions` on, a
-  side session runs read-only under Bubblewrap when the Linux machine
-  supports it. `[host] side_confinement = "required"` refuses a side session
-  the machine cannot confine; the default `"preferred"` starts it unconfined
-  and reports that. The wire is in nori-monorepo
+- **Side sessions on a managed host.** With `[host] side_sessions` on,
+  rebuilt side sessions run unconfined by default (`side_confinement = "none"`),
+  leaving read-only behavior to the caller's prompt. Setting
+  `[host] side_confinement = "preferred"` runs them read-only under Bubblewrap
+  when the Linux machine supports it (falling back to unconfined and reporting
+  that); `[host] side_confinement = "required"` refuses a side session the
+  machine cannot confine. The wire is in nori-monorepo
   `docs/specs/nori-cli/host-contract.md`.
 
 ### `nori sandbox`

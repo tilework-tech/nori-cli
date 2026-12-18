@@ -9,7 +9,7 @@ use super::LaunchSpec;
 use super::ManagedLaunches;
 use crate::ConversationId;
 
-pub(super) const SUBSCRIPTION_LABEL: &str = "sessions:codex-subscription-file:v1";
+const SUBSCRIPTION_LABEL: &str = "sessions:codex-subscription-file:v1";
 const TOKEN_PREFIX: &str = "sessions:token-connection:";
 
 fn token_label(reference: &str) -> bool {

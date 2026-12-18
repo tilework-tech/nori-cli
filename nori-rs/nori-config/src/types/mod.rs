@@ -358,9 +358,11 @@ pub struct DedicatedRoots {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SideConfinement {
+    /// Start rebuilt side sessions directly without OS read-only confinement.
+    #[default]
+    None,
     /// Use the OS read-only launch when the machine supports it. Otherwise
     /// start the side without it and report that to the caller.
-    #[default]
     Preferred,
     /// Refuse a side session the machine cannot confine.
     Required,

@@ -284,7 +284,7 @@ Unknown keys are errors. Keys marked **managed** apply only when
 | `max_clients` | integer | `16` | Clients the background host serves at once. Values below 1 mean 1. |
 | `max_sessions` | integer | `8` | **Managed.** Most managed launches at once. Must be positive. The local host uses `[tui] max_sessions`. |
 | `side_sessions` | boolean | `false` | **Managed.** Allow side sessions. |
-| `side_confinement` | `"preferred"`, `"required"` | `"preferred"` | **Managed.** `preferred` starts a side session without the OS read-only launch when the machine cannot provide it, and says so. `required` refuses it. |
+| `side_confinement` | `"none"`, `"preferred"`, `"required"` | `"none"` | **Managed.** `none` starts rebuilt side sessions unconfined in the adapter's normal mode. `preferred` uses the OS read-only launch and restrictive mode when the machine supports it, else starts unconfined. `required` refuses unconfined side sessions. |
 | `bindings_root` | path | `$NORI_HOME/hosted-sessions` | **Managed.** Root folder of shared-layout launches. Must exist. Cannot be combined with `dedicated_roots`. |
 | `dedicated_roots` | table | unset | **Managed.** One fixed launch. Required by `nori host --stdio --launch`. |
 

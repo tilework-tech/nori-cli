@@ -1,4 +1,4 @@
-//! Open a read-only side endpoint and route ACP frames by its public session ID.
+//! Open a side endpoint and route ACP frames by its public session ID.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -147,14 +147,7 @@ async fn select_option(
     Ok(())
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CodexAuth {
-    Unverified,
-    SubscriptionFile,
-}
-
 struct FixedMode {
-    subscription_file: bool,
     value: String,
     config_id: Option<String>,
 }
@@ -164,45 +157,14 @@ async fn open(
     mut init: Value,
     cwd: &Path,
     model: Option<&str>,
-    codex_auth: Option<CodexAuth>,
-) -> Result<(Value, String, FixedMode)> {
-    // A side process can ask for permissions. Filesystem and terminal services
-    // supplied by an ACP client would run outside its read-only mount.
+    confine_mode: bool,
+) -> Result<(Value, String, Option<FixedMode>)> {
+    // A side process can ask for permissions, while client-supplied filesystem
+    // and terminal services are omitted so the side cannot bypass confinement
+    // when OS confinement is enabled.
     init["clientCapabilities"] = json!({});
-    let initialized = exchange(acp, "initialize", init, None).await?;
-    if let Some(auth) = codex_auth {
-        // This pin reports its account after the initialize response.
-        // Account labels and API key status cannot identify the parent's credential.
-        const UNSUPPORTED: &str =
-            "unsupported Codex side session: credential scope cannot be confirmed";
-        ensure!(
-            initialized["agentCapabilities"]["_meta"]["authStatus"].is_object(),
-            UNSUPPORTED
-        );
-        loop {
-            let message = acp.output.recv().await.context(UNSUPPORTED)?;
-            ensure!(
-                message.get("id").is_none() && message["method"].is_string(),
-                UNSUPPORTED
-            );
-            if message["method"] == "_auth/status_update" {
-                ensure!(
-                    message["params"]["authStatus"]["kind"]
-                        == match auth {
-                            CodexAuth::Unverified => "none",
-                            CodexAuth::SubscriptionFile => "account",
-                        },
-                    UNSUPPORTED
-                );
-                break;
-            }
-        }
-    }
+    exchange(acp, "initialize", init, None).await?;
     let mut result = exchange(acp, "session/new", json!({"cwd":cwd,"mcpServers":[]}), None).await?;
-    ensure!(
-        codex_auth != Some(CodexAuth::Unverified),
-        "unsupported Codex side session: session/new succeeded without a verified credential scope"
-    );
     let sid = result["sessionId"]
         .as_str()
         .filter(|id| !id.is_empty())
@@ -224,6 +186,9 @@ async fn open(
             .await?;
             result["models"]["currentModelId"] = json!(model);
         }
+    }
+    if !confine_mode {
+        return Ok((result, sid, None));
     }
 
     let select = option(&result, "mode");
@@ -285,11 +250,10 @@ async fn open(
     Ok((
         result,
         sid,
-        FixedMode {
+        Some(FixedMode {
             value: value.into(),
             config_id,
-            subscription_file: codex_auth == Some(CodexAuth::SubscriptionFile),
-        },
+        }),
     ))
 }
 
@@ -308,15 +272,6 @@ pub(super) fn start_side(
     let SideLaunch { connection, owner } = launch;
     let confined = owner.confined;
     let spec = connection.spec;
-    // Without the read-only launch a Codex side has no private home. It runs
-    // on the binding's own provider home, so there is no separate scope to verify.
-    let codex_auth = (confined && spec.uses_private_codex_home()).then(|| {
-        if spec.has_subscription_file() {
-            CodexAuth::SubscriptionFile
-        } else {
-            CodexAuth::Unverified
-        }
-    });
     let setup = async move {
         let additions = ManagedSessionAdditions::new(
             connection.home.join(".nori/cli"),
@@ -338,7 +293,7 @@ pub(super) fn start_side(
             init_params,
             &connection.cwd,
             spec.model.as_deref(),
-            codex_auth,
+            confined,
         )
         .await?;
         if !result["_meta"].is_object() {
@@ -348,19 +303,7 @@ pub(super) fn start_side(
             json!(if confined { "bubblewrap" } else { "none" });
         Ok((acp, result, sid, mode))
     };
-    let timeout_reason = if codex_auth.is_some() {
-        "unsupported Codex side session: authentication setup timed out"
-    } else {
-        "side adapter setup timed out"
-    };
-    start(
-        setup,
-        timeout_reason,
-        Some(owner),
-        request_id,
-        public_sid,
-        events,
-    )
+    start(setup, Some(owner), request_id, public_sid, events)
 }
 
 pub(super) fn start_fork(
@@ -385,28 +328,19 @@ pub(super) fn start_fork(
             acp,
             result,
             sid,
-            FixedMode {
-                subscription_file: false,
+            Some(FixedMode {
                 value: mode,
                 config_id: None,
-            },
+            }),
         ))
     };
-    start(
-        setup,
-        "side adapter setup timed out",
-        None,
-        request_id,
-        public_sid,
-        events,
-    )
+    start(setup, None, request_id, public_sid, events)
 }
 
 fn start(
-    setup: impl Future<Output = Result<(StandardAcpConnection, Value, String, FixedMode)>>
+    setup: impl Future<Output = Result<(StandardAcpConnection, Value, String, Option<FixedMode>)>>
     + Send
     + 'static,
-    timeout_reason: &'static str,
     process: Option<Arc<SideProcess>>,
     request_id: Value,
     public_sid: String,
@@ -423,7 +357,7 @@ fn start(
         let run = async {
             let setup = tokio::time::timeout(Duration::from_secs(30), setup)
                 .await
-                .context(timeout_reason)
+                .context("side adapter setup timed out")
                 .and_then(|inner| inner);
             match setup {
                 Ok((mut acp, mut result, internal_sid, mode)) => {
@@ -438,7 +372,7 @@ fn start(
                             &events,
                             &public_sid,
                             &internal_sid,
-                            &mode,
+                            mode.as_ref(),
                             process.is_some(),
                         )
                         .await
@@ -476,27 +410,13 @@ fn start(
     input
 }
 
-// Codex ACP handles this command locally before starting a model turn.
-fn is_codex_logout(request: &Value) -> bool {
-    let block = &request["params"]["prompt"][0];
-    if block["type"] != "text" {
-        return false;
-    }
-    let space = |ch: char| ch.is_whitespace() || ch == '\u{feff}';
-    block["text"]
-        .as_str()
-        .and_then(|text| text.trim_start_matches(space).strip_prefix('/'))
-        .and_then(|command| command.trim_start_matches(space).split(space).next())
-        .is_some_and(|name| name.eq_ignore_ascii_case("logout"))
-}
-
 async fn serve(
     acp: &mut StandardAcpConnection,
     requests: &mut mpsc::Receiver<Value>,
     events: &Events,
     public_sid: &str,
     internal_sid: &str,
-    mode: &FixedMode,
+    mode: Option<&FixedMode>,
     owns_process: bool,
 ) -> Option<Value> {
     let mut closing = None;
@@ -505,10 +425,6 @@ async fn serve(
             request = requests.recv() => {
                 let mut request = request?;
                 if let Some(method) = request["method"].as_str() {
-                    if mode.subscription_file && method == "session/prompt" && is_codex_logout(&request) {
-                        events.send((public_sid.into(), SideEvent::Frame(failure(request["id"].clone(), -32602, "the binding owns this Codex subscription")))).await.ok()?;
-                        continue;
-                    }
                     if closing.is_some() {
                         if let Some(id) = request.get("id") {
                             events.send((public_sid.into(), SideEvent::Frame(failure(id.clone(), -32015, "side session is closing")))).await.ok()?;
@@ -521,16 +437,18 @@ async fn serve(
                         }
                         closing = request.get("id").cloned();
                     }
-                    if (method == "session/set_mode" && request["params"]["modeId"] != mode.value)
-                        || (method == "session/set_config_option"
-                            && !(mode.config_id.as_deref().is_some_and(|id| request["params"]["configId"] == id)
-                                && request["params"]["value"] == mode.value)) {
-                        events.send((public_sid.into(), SideEvent::Frame(failure(request["id"].clone(), -32602, "side session permission mode is fixed")))).await.ok()?;
-                        continue;
-                    }
-                    if method == "session/set_mode" && !owns_process {
-                        events.send((public_sid.into(), SideEvent::Frame(json!({"jsonrpc":"2.0","id":request["id"],"result":{}})))).await.ok()?;
-                        continue;
+                    if let Some(mode) = mode {
+                        if (method == "session/set_mode" && request["params"]["modeId"] != mode.value)
+                            || (method == "session/set_config_option"
+                                && !(mode.config_id.as_deref().is_some_and(|id| request["params"]["configId"] == id)
+                                    && request["params"]["value"] == mode.value)) {
+                            events.send((public_sid.into(), SideEvent::Frame(failure(request["id"].clone(), -32602, "side session permission mode is fixed")))).await.ok()?;
+                            continue;
+                        }
+                        if method == "session/set_mode" && !owns_process {
+                            events.send((public_sid.into(), SideEvent::Frame(json!({"jsonrpc":"2.0","id":request["id"],"result":{}})))).await.ok()?;
+                            continue;
+                        }
                     }
                     request["params"]["sessionId"] = json!(internal_sid);
                 }
@@ -539,9 +457,6 @@ async fn serve(
             message = acp.output.recv() => {
                 let mut message = message?;
                 if let Some(method) = message["method"].as_str() {
-                    if mode.subscription_file && method == "_auth/status_update" && message["params"]["authStatus"]["kind"] != "account" {
-                        return None;
-                    }
                     if !matches!(method, "session/update" | "session/request_permission") || message["params"]["sessionId"] != internal_sid {
                         if let Some(id) = message.get("id") {
                             acp.input.try_send(failure(id.clone(), -32601, "client service unavailable on a side session")).ok()?;
@@ -549,11 +464,13 @@ async fn serve(
                         continue;
                     }
                     if method == "session/update"
+                        && let Some(mode) = mode
                         && !matches_fixed_mode(&message["params"]["update"], &mode.value, mode.config_id.as_deref()) {
                         return None;
                     }
                     message["params"]["sessionId"] = json!(public_sid);
-                } else if !matches_fixed_mode(&message["result"], &mode.value, mode.config_id.as_deref()) {
+                } else if let Some(mode) = mode
+                    && !matches_fixed_mode(&message["result"], &mode.value, mode.config_id.as_deref()) {
                     return None;
                 } else if closing.as_ref().is_some_and(|id| message["id"] == *id) {
                     if message.get("result").is_some() {
@@ -605,84 +522,10 @@ mod tests {
             json!({}),
             Path::new("/work"),
             None,
-            None,
+            true,
         )
         .await
         .map(|(result, _, _)| result)
-    }
-
-    #[tokio::test]
-    async fn subscribed_codex_requires_account_status_before_open() {
-        for kind in ["none", "api_key", "gateway", "account"] {
-            let (input, _requests) = mpsc::channel(8);
-            let (responses, output) = mpsc::channel(8);
-            for message in [
-                json!({"id":0,"result":{"agentCapabilities":{"_meta":{"authStatus":{}}}}}),
-                json!({"method":"_auth/status_update","params":{"authStatus":{"kind":kind}}}),
-                json!({"id":0,"result":{"sessionId":"fixture","modes":{"currentModeId":"read-only","availableModes":[{"id":"read-only"}]}}}),
-            ] {
-                responses.try_send(message).unwrap();
-            }
-            let result = open(
-                &mut fixture_connection(input, output),
-                json!({}),
-                Path::new("/work"),
-                None,
-                Some(CodexAuth::SubscriptionFile),
-            )
-            .await;
-            assert_eq!(result.is_ok(), kind == "account");
-        }
-    }
-
-    #[tokio::test]
-    async fn pinned_codex_only_probes_the_unauthenticated_boundary() {
-        for (kind, reply, attempted_new, reason) in [
-            ("account", json!({}), false, "unsupported"),
-            (
-                "none",
-                json!({"error":{"code":-32000,"message":"Authentication required"}}),
-                true,
-                "Authentication required",
-            ),
-            (
-                "none",
-                json!({"result":{"sessionId":"fixture","modes":{"currentModeId":"read-only","availableModes":[{"id":"read-only"}]}}}),
-                true,
-                "unsupported",
-            ),
-        ] {
-            let (input, mut requests) = mpsc::channel(4);
-            let (responses, output) = mpsc::channel(4);
-            responses
-                .try_send(
-                    json!({"id":0,"result":{"agentCapabilities":{"_meta":{"authStatus":{}}}}}),
-                )
-                .unwrap();
-            responses
-                .try_send(
-                    json!({"method":"_auth/status_update","params":{"authStatus":{"kind":kind}}}),
-                )
-                .unwrap();
-            let mut reply = reply;
-            reply["id"] = json!(0);
-            responses.try_send(reply).unwrap();
-            drop(responses);
-            let mut connection = fixture_connection(input, output);
-            let error = open(
-                &mut connection,
-                json!({}),
-                Path::new("/work"),
-                None,
-                Some(CodexAuth::Unverified),
-            )
-            .await
-            .err()
-            .expect("credential scope is unverified");
-            assert!(error.to_string().contains(reason), "{error}");
-            assert_eq!(requests.try_recv().unwrap()["method"], "initialize");
-            assert_eq!(requests.try_recv().is_ok(), attempted_new);
-        }
     }
 
     fn mode_options(current: &str) -> Value {
