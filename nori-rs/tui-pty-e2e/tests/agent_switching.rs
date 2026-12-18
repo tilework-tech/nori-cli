@@ -591,10 +591,7 @@ fn test_agent_candidate_preparation_timeout_keeps_current_session_promptable() {
         .expect("candidate process pid");
 
     session
-        .wait_for_text(
-            "timed out preparing agent after 20s",
-            Duration::from_secs(25),
-        )
+        .wait_for_text("did not answer ACP initialize", Duration::from_secs(25))
         .expect("hung candidate preparation should time out");
     session
         .wait_for(|_| !process_exists(candidate_pid), Duration::from_secs(10))

@@ -24,7 +24,8 @@ about sessions, turns, or terminals. Terms follow
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
 | `connection/cursors.rs` | `Cursors` | Track session-scoped ACP fork points and their revocation |
-| `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, stderr tail |
+| `connection/auth_status.rs` | `AgentAuthStatus` | Draft ACP `auth/status` query: capability check, 3 s bound, RFD and Claude Agent response shapes |
+| `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `StderrTail`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, shared stderr tail |
 | `connection/mod.rs` | `ConnectionEvent`, `DelegatedRequest` | Raw events in source order, requests the client must answer |
 | `connection/mcp.rs` | | `McpServerConfig` to ACP `McpServer`, env expansion |
 | `connection/wire_log.rs` | | ACP wire recording when the ACP proxy config is enabled |
@@ -70,6 +71,13 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   after the final entity of that turn. Replay replaces the available cursors.
 - A private checkpoint uses `session/fork` and `session/close` without
   changing the foreground configuration or emitting `SessionClosed`.
+- `spawn` bounds `initialize` at 15 s (`INITIALIZE_TIMEOUT`), under the
+  callers' 20 s preparation timeouts, and reports the agent's stderr tail.
+  The timeout returns directly: dropping the handshake closes the agent's
+  stdin, and an agent that then exits must not be reported as a crash.
+- `initialize` is sent untyped and its raw result is kept
+  (`AcpConnection::initialize_result`), because the pinned schema drops
+  capabilities it does not model, such as `agentCapabilities.auth.status`.
 - Shutdown closes the child's stdin first. The agent treats stdin EOF as its
   shutdown signal. After a grace period the host kills what is left, including
   the process group on Unix. The default is `SHUTDOWN_GRACE` (25 s). A
