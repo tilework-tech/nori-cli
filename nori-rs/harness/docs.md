@@ -125,8 +125,9 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   arrives here.
 - Goal completion is proven only by `update_goal` on the `nori-client` MCP
   server (`backend/nori_client_mcp.rs`), never by a similarly named agent tool.
-- Steering is gated by an adapter capability (`_meta.steering.supported`) plus
-  a minimum adapter version per adapter. Otherwise a follow-up queues.
+- Steering is gated only by the agent's advertised capability
+  (`_meta.steering.supported` on an ACP v1 `initialize`), never by its name or
+  version. Otherwise a follow-up queues.
 - [Session swaps](src/backend/session_swap.rs) branch an idle conversation
   at the head or after a completed turn. For an earlier turn, the child
   transcript ends at the selected response. Forking the live head without
@@ -171,6 +172,3 @@ through the real `nori` binary.
 ## Where `main` differs
 
 - c01: the crate is still named `nori-harness`.
-- c05: `supports_guarded_steering` (`src/follow_up.rs`) allows exact
-  `claude-agent-acp` versions (0.102.0, 0.108.1, 0.109.0), not a minimum.
-  `codex-acp` already uses a minimum (2.7.0, below 3.0.0).

@@ -7,6 +7,8 @@ from pathlib import Path
 
 owner = None
 version = Path("version").read_text()
+name = Path("name").read_text() if Path("name").exists() else "@agentclientprotocol/claude-agent-acp"
+advertises_steering = not Path("no-steering").exists()
 
 
 def delayed_response(request_id, result):
@@ -34,8 +36,8 @@ for line in sys.stdin:
     elif method == "initialize":
         respond(frame["id"], {
             "protocolVersion": 1, "agentCapabilities": {},
-            "agentInfo": {"name": "@agentclientprotocol/claude-agent-acp", "version": version},
-            "_meta": {"steering": {"supported": True}},
+            "agentInfo": {"name": name, "version": version},
+            "_meta": {"steering": {"supported": advertises_steering}},
         })
     elif method == "session/new":
         respond(frame["id"], {"sessionId": "fixture"})
