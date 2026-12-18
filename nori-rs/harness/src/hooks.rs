@@ -1,13 +1,14 @@
-//! Session lifecycle hooks
+//! Running `[hooks]` scripts and parsing their output.
 //!
-//! Provides execution of user-configured scripts at session start and end.
 //! Scripts are configured in `config.toml` under the `[hooks]` section:
 //!
 //! ```toml
 //! [hooks]
 //! session_start = ["~/.nori/cli/hooks/start.sh"]
-//! session_end = ["~/.nori/cli/hooks/end.sh"]
+//! post_tool_call = ["~/.nori/cli/hooks/after-tool.sh"]
 //! ```
+//!
+//! When each event runs is decided in `backend::lifecycle_hooks`.
 
 use std::collections::HashMap;
 use std::path::Path;

@@ -198,11 +198,11 @@ pub struct AcpBackendConfig {
     pub pre_user_prompt_hooks: Vec<PathBuf>,
     /// Scripts to run after a user prompt is sent to the agent
     pub post_user_prompt_hooks: Vec<PathBuf>,
-    /// Scripts to run before a tool call is executed
+    /// Scripts to run when a turn first sees a tool call
     pub pre_tool_call_hooks: Vec<PathBuf>,
-    /// Scripts to run after a tool call completes
+    /// Scripts to run when a tool call completes, fails, or is cancelled
     pub post_tool_call_hooks: Vec<PathBuf>,
-    /// Scripts to run before the agent produces a response
+    /// Scripts to run when the agent's answer starts
     pub pre_agent_response_hooks: Vec<PathBuf>,
     /// Scripts to run after the agent finishes its response
     pub post_agent_response_hooks: Vec<PathBuf>,
@@ -214,11 +214,11 @@ pub struct AcpBackendConfig {
     pub async_pre_user_prompt_hooks: Vec<PathBuf>,
     /// Async (fire-and-forget) scripts to run after a user prompt is sent
     pub async_post_user_prompt_hooks: Vec<PathBuf>,
-    /// Async (fire-and-forget) scripts to run before a tool call is executed
+    /// Async (fire-and-forget) scripts to run when a turn first sees a tool call
     pub async_pre_tool_call_hooks: Vec<PathBuf>,
-    /// Async (fire-and-forget) scripts to run after a tool call completes
+    /// Async (fire-and-forget) scripts to run when a tool call completes, fails, or is cancelled
     pub async_post_tool_call_hooks: Vec<PathBuf>,
-    /// Async (fire-and-forget) scripts to run before the agent produces a response
+    /// Async (fire-and-forget) scripts to run when the agent's answer starts
     pub async_pre_agent_response_hooks: Vec<PathBuf>,
     /// Async (fire-and-forget) scripts to run after the agent finishes its response
     pub async_post_agent_response_hooks: Vec<PathBuf>,

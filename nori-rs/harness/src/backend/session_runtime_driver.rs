@@ -58,6 +58,8 @@ pub(crate) struct ReducerActions {
     pub events: Vec<ClientEvent>,
     pub side_effects: Vec<SideEffect>,
     pub completed_turn: Option<CompletedTurn>,
+    /// Lifecycle hooks the step asks for.
+    pub hooks: Vec<HookRun>,
 }
 
 fn client_event_kind(event: &ClientEvent) -> &'static str {
@@ -122,6 +124,7 @@ impl SessionDriver {
             events: out.events,
             side_effects: out.side_effects,
             completed_turn,
+            hooks: out.hooks,
         }
     }
 
@@ -407,7 +410,7 @@ impl AcpBackend {
             let mut driver = self.session_driver.lock().await;
             let actions = driver.apply(InboundEvent::PermissionRequest {
                 request_id,
-                call_id: call_id.clone(),
+                tool_call: Box::new(permission.tool_call.clone()),
             });
             let permission_is_valid = matches!(
                 driver.runtime.phase,
@@ -481,6 +484,8 @@ impl AcpBackend {
             });
     }
 
+    /// Run one reducer step: forward its events, run the hooks it asks for,
+    /// finish its completed turn, then execute its side effects.
     pub(super) async fn dispatch_reducer_actions(&self, actions: ReducerActions) {
         let completed_prompt = actions.completed_turn.is_some();
         match actions.completed_turn.as_ref().map(|turn| turn.prompt.kind) {
@@ -500,6 +505,9 @@ impl AcpBackend {
                     }
                 }
                 self.forward_client_events(&non_completion_events).await;
+                for run in actions.hooks {
+                    self.run_hooks(run).await;
+                }
                 if let Some(completed_turn) = actions.completed_turn {
                     self.handle_completed_turn(&completed_turn).await;
                 }
@@ -509,6 +517,9 @@ impl AcpBackend {
             }
             _ => {
                 self.forward_client_events(&actions.events).await;
+                for run in actions.hooks {
+                    self.run_hooks(run).await;
+                }
                 if let Some(completed_turn) = actions.completed_turn {
                     self.handle_completed_turn(&completed_turn).await;
                 }
@@ -650,16 +661,6 @@ impl AcpBackend {
                             "NORI_HOOK_RESPONSE_TEXT".to_string(),
                             last_agent_message.clone(),
                         )],
-                    })
-                    .await;
-                }
-
-                if completed_turn.prompt.kind == QueuedPromptKind::User
-                    && let Some(display_text) = &completed_turn.prompt.display_text
-                {
-                    self.run_hooks(HookRun {
-                        event: HookEvent::PostUserPrompt,
-                        env: vec![("NORI_HOOK_PROMPT_TEXT".to_string(), display_text.clone())],
                     })
                     .await;
                 }
@@ -944,10 +945,21 @@ impl AcpBackend {
                     .await;
                 }
 
+                let prompt_sent = transport_start_result.is_ok();
                 if let Some(request_started) = client_request_started {
                     let _ = request_started.send(transport_start_result);
                 }
                 let _ = prompt_phase_tx.send(true);
+                if prompt_kind == QueuedPromptKind::User
+                    && prompt_sent
+                    && let Some(display_text) = display_text
+                {
+                    self.run_hooks(HookRun {
+                        event: HookEvent::PostUserPrompt,
+                        env: vec![("NORI_HOOK_PROMPT_TEXT".to_string(), display_text)],
+                    })
+                    .await;
+                }
             }
             SideEffect::SendCancel => {
                 let session_id = self.session_id.read().await.clone();

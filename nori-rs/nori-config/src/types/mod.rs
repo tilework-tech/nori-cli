@@ -2554,13 +2554,13 @@ pub struct NoriConfig {
     /// Scripts to run after a user prompt is sent to the agent.
     pub post_user_prompt_hooks: Vec<PathBuf>,
 
-    /// Scripts to run before a tool call is executed.
+    /// Scripts to run when a turn first sees a tool call. The agent may already be running it.
     pub pre_tool_call_hooks: Vec<PathBuf>,
 
-    /// Scripts to run after a tool call completes.
+    /// Scripts to run when a tool call completes, fails, or is cancelled.
     pub post_tool_call_hooks: Vec<PathBuf>,
 
-    /// Scripts to run before the agent produces a response.
+    /// Scripts to run when the agent's answer starts streaming.
     pub pre_agent_response_hooks: Vec<PathBuf>,
 
     /// Scripts to run after the agent finishes its response.
@@ -2578,13 +2578,13 @@ pub struct NoriConfig {
     /// Async (fire-and-forget) scripts to run after a user prompt is sent.
     pub async_post_user_prompt_hooks: Vec<PathBuf>,
 
-    /// Async (fire-and-forget) scripts to run before a tool call is executed.
+    /// Async (fire-and-forget) scripts to run when a turn first sees a tool call.
     pub async_pre_tool_call_hooks: Vec<PathBuf>,
 
-    /// Async (fire-and-forget) scripts to run after a tool call completes.
+    /// Async (fire-and-forget) scripts to run when a tool call completes, fails, or is cancelled.
     pub async_post_tool_call_hooks: Vec<PathBuf>,
 
-    /// Async (fire-and-forget) scripts to run before the agent produces a response.
+    /// Async (fire-and-forget) scripts to run when the agent's answer starts streaming.
     pub async_pre_agent_response_hooks: Vec<PathBuf>,
 
     /// Async (fire-and-forget) scripts to run after the agent finishes its response.
@@ -2737,15 +2737,15 @@ pub struct HooksConfigToml {
     #[serde(default)]
     pub post_user_prompt: Option<Vec<String>>,
 
-    /// Scripts to run before a tool call is executed.
+    /// Scripts to run when a turn first sees a tool call. The agent may already be running it.
     #[serde(default)]
     pub pre_tool_call: Option<Vec<String>>,
 
-    /// Scripts to run after a tool call completes.
+    /// Scripts to run when a tool call completes, fails, or is cancelled.
     #[serde(default)]
     pub post_tool_call: Option<Vec<String>>,
 
-    /// Scripts to run before the agent produces a response.
+    /// Scripts to run when the agent's answer starts streaming.
     #[serde(default)]
     pub pre_agent_response: Option<Vec<String>>,
 
@@ -2769,15 +2769,15 @@ pub struct HooksConfigToml {
     #[serde(default)]
     pub async_post_user_prompt: Option<Vec<String>>,
 
-    /// Async (fire-and-forget) scripts to run before a tool call is executed.
+    /// Async (fire-and-forget) scripts to run when a turn first sees a tool call.
     #[serde(default)]
     pub async_pre_tool_call: Option<Vec<String>>,
 
-    /// Async (fire-and-forget) scripts to run after a tool call completes.
+    /// Async (fire-and-forget) scripts to run when a tool call completes, fails, or is cancelled.
     #[serde(default)]
     pub async_post_tool_call: Option<Vec<String>>,
 
-    /// Async (fire-and-forget) scripts to run before the agent produces a response.
+    /// Async (fire-and-forget) scripts to run when the agent's answer starts streaming.
     #[serde(default)]
     pub async_pre_agent_response: Option<Vec<String>>,
 

@@ -359,8 +359,6 @@ question in the item.
 These load but do nothing. No decision says whether to build, remove, or
 warn on them. Do not delegate until the owner decides.
 
-- `[hooks]` `pre_tool_call`, `post_tool_call`, `pre_agent_response` and their
-  `async_` forms: parsed, never run.
 - `shell_environment_policy.experimental_use_profile`: never read.
 - `[cli] first_launch_complete`: written, never read.
 - MCP OAuth tokens are never refreshed; expired ones are passed on with a

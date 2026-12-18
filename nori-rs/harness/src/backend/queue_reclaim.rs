@@ -103,6 +103,7 @@ impl AcpBackend {
             events: vec![queue_changed],
             side_effects: Vec::new(),
             completed_turn: None,
+            hooks: Vec::new(),
         })
         .await;
     }

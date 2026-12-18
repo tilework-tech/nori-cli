@@ -3,16 +3,13 @@
 //! Every event runs through [`AcpBackend::run_hooks`]: the sync scripts run
 //! in order and their output is routed to the session, then the `async_`
 //! scripts start without being awaited. The session runtime decides *when*
-//! each event happens.
+//! each event happens; the agent and tool events come from the reducer as
+//! [`HookRun`]s (see `session_reducer/hook_triggers.rs`).
 
 use super::*;
 
 /// A point in a session where `[hooks]` scripts run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[expect(
-    dead_code,
-    reason = "the agent-response and tool-call events are parsed but not triggered yet"
-)]
 pub(crate) enum HookEvent {
     SessionStart,
     SessionEnd,
