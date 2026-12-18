@@ -110,6 +110,36 @@ impl PartialEq for TranscriptRecord<'_> {
 }
 
 impl Transcript {
+    /// Render a locally recorded prompt once, even when the live ACP
+    /// stream echoed it. Native replay can contain only the raw chunks.
+    pub fn display_records(&self) -> impl Iterator<Item = TranscriptRecord<'_>> {
+        use nori_protocol::AcpEvent;
+        use nori_protocol::SessionEvent;
+        use nori_protocol::acp::v1 as acp;
+        let local_ids: std::collections::HashSet<_> = self
+            .entries
+            .iter()
+            .filter_map(|line| {
+                if let TranscriptEntry::User(user) = &line.entry {
+                    Some(user.id.as_str())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        self.records().filter(move |record| {
+            if let TranscriptRecord::SessionEvent(SessionEvent::Acp(AcpEvent::Notification(
+                acp::AgentNotification::SessionNotification(n),
+            ))) = record
+                && let acp::SessionUpdate::UserMessageChunk(chunk) = &n.update
+                && let Some(id) = &chunk.message_id
+            {
+                return !local_ids.contains(id.to_string().as_str());
+            }
+            true
+        })
+    }
+
     /// Iterate over records without exposing the versioned storage schema.
     pub fn records(&self) -> impl Iterator<Item = TranscriptRecord<'_>> {
         TranscriptRecords {
