@@ -78,7 +78,9 @@ When a session starts, Nori asks the agent whether it is signed in, if the
 agent supports ACP `auth/status` (Claude Code does). A signed-out agent gets
 a warning in the transcript with its sign-in hint, before the first prompt
 fails. Agents that do not support `auth/status`, or do not answer within 3
-seconds, start without the check.
+seconds, start without the check. When a prompt fails because the agent is
+not signed in, the error names the agent and gives the same sign-in hint, or
+the agent's own `data.detail` when it sends one.
 
 
 ### Use a token provider
