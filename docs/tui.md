@@ -117,6 +117,20 @@ their own history.
   `[tui] max_sessions` (default 8). At the limit, Nori refuses to start
   another and names the setting.
 
+### Move a conversation into a Git worktree
+
+Run `/worktree` between turns in a local Git repository. The current chat
+moves to a new branch and checkout under `.worktrees/`. Its transcript and
+conversation ID stay the same. The checkout starts at HEAD. Uncommitted
+changes and untracked files stay in the original checkout. The new checkout
+starts with an empty `/undo` history.
+
+Nori asks the agent to fork in the new directory. If the agent has no fork
+support, Nori warns you and provides transcript context on your next prompt.
+If the agent rejects the move, the original session stays active. Nori tries
+to remove the unused checkout only when clean. You cannot create a nested
+worktree or run this command in a cloud or attached session.
+
 ### Move between sessions
 
 | Key | Action |
@@ -489,6 +503,7 @@ Columns:
 | `/quit`, `/exit` | yes | all | Leave Nori. Never disabled. |
 | `/switch-skillset [name]` | no | local only | Switch skillsets. |
 | `/fork` | no | all | Branch at a completed turn or resume a related chat. |
+| `/worktree` | no | local only | Move the chat into a new Git worktree at HEAD. |
 | `/browser` | no | local only | Unix only. Start a Chrome that the agent controls over CDP. |
 
 Other popup entries:

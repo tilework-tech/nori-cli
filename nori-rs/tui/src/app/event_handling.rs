@@ -234,6 +234,15 @@ impl App {
                 text,
                 found,
             } => self.on_host_folders_found(generation, &text, found),
+            AppEvent::WorktreeMoved { generation, cwd } => {
+                if self.chat_widget.session_generation() == generation {
+                    self.update_search_directory(cwd.clone());
+                    self.chat_widget.on_worktree_moved(cwd);
+                } else if let Some(parked) = self.session_deck.parked_mut(generation) {
+                    parked.widget.on_worktree_moved(cwd);
+                }
+                tui.frame_requester().schedule_frame();
+            }
             AppEvent::NewSessionIn(folder) => {
                 self.new_session_in(folder, tui.frame_requester());
                 tui.frame_requester().schedule_frame();
@@ -1698,6 +1707,18 @@ impl App {
                 match loader.load_transcript(&project_id, &session_id).await {
                     Ok(transcript) => {
                         let acp_session_id = transcript.meta.acp_session_id.clone();
+                        if !self.cloud_mode
+                            && nori_harness::auto_worktree::is_local_checkout(
+                                &self.config.cwd,
+                                &transcript.meta.cwd,
+                            )
+                        {
+                            self.cancel_primary_agent_preparation();
+                            if let Some(agent) = self.prepared_agent.take() {
+                                tokio::spawn(agent.shutdown());
+                            }
+                            self.update_search_directory(transcript.meta.cwd.clone());
+                        }
                         let display_name =
                             crate::nori::agent_picker::get_agent_info(&self.config.active_agent)
                                 .map(|info| info.display_name)

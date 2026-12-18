@@ -72,6 +72,7 @@ fn route(command: SlashCommand) -> Route {
         | SlashCommand::ApiKey
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
+        | SlashCommand::Worktree
         | SlashCommand::Browser => Route::InProcess,
     }
 }
@@ -141,6 +142,7 @@ fn served_by_host(command: SlashCommand, features: HostFeatures) -> Option<HostS
         | SlashCommand::ApiKey
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
+        | SlashCommand::Worktree
         | SlashCommand::Browser => None,
     }
 }
@@ -180,6 +182,7 @@ fn runs_when_joined(command: SlashCommand) -> bool {
         | SlashCommand::ApiKey
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
+        | SlashCommand::Worktree
         | SlashCommand::Browser => false,
     }
 }

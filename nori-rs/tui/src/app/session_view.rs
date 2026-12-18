@@ -93,6 +93,14 @@ impl App {
         }
     }
 
+    pub(super) fn update_search_directory(&mut self, cwd: std::path::PathBuf) {
+        if self.config.cwd != cwd {
+            self.file_search =
+                crate::file_search::FileSearchManager::new(cwd.clone(), self.app_event_tx.clone());
+            self.config.cwd = cwd;
+        }
+    }
+
     /// Bring session `target` on screen. Its widget becomes active right away,
     /// so keys reach it; the terminal is reprinted on the next draw.
     pub(super) fn show_session(&mut self, target: SessionGeneration) {
@@ -131,6 +139,7 @@ impl App {
         }
         self.backtrack = crate::app_backtrack::BacktrackState::default();
         self.chat_widget.set_foreground(true);
+        self.update_search_directory(self.chat_widget.config_ref().cwd.clone());
         let agent = self.chat_widget.config_ref().active_agent.clone();
         self.config.agent = agent.clone();
         self.config.active_agent = agent;

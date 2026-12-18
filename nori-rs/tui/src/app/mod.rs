@@ -346,6 +346,7 @@ impl App {
     ) -> Result<AppExitInfo> {
         let (app_event_tx, app_event_rx) = unbounded_channel();
         let app_event_tx = AppEventSender::new(app_event_tx);
+        let mut config = config;
 
         let enhanced_keys_supported = tui.enhanced_keys_supported();
 
@@ -379,6 +380,16 @@ impl App {
                     let transcript = loader
                         .load_transcript(&target.project_id, &target.session_id)
                         .await?;
+                    let mut init = init;
+                    if !cloud_mode
+                        && nori_harness::auto_worktree::is_local_checkout(
+                            &config.cwd,
+                            &transcript.meta.cwd,
+                        )
+                    {
+                        config.cwd.clone_from(&transcript.meta.cwd);
+                        init.config.cwd.clone_from(&config.cwd);
+                    }
                     let acp_session_id = transcript.meta.acp_session_id.clone();
                     pending_session_activation = Some(PendingSessionActivation::Resume {
                         acp_session_id,

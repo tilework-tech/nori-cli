@@ -124,7 +124,14 @@ impl App {
             .as_deref()
             .unwrap_or(&self.config.active_agent);
         let mut config = self.config_for_agent(agent);
-        config.cwd.clone_from(&transcript.meta.cwd);
+        if !self.cloud_mode
+            && nori_harness::auto_worktree::is_local_checkout(
+                &self.config.cwd,
+                &transcript.meta.cwd,
+            )
+        {
+            config.cwd.clone_from(&transcript.meta.cwd);
+        }
         let Ok(id) = nori_harness::ConversationId::from_string(session_id) else {
             self.chat_widget
                 .add_error_message("Invalid conversation ID".into());
@@ -147,6 +154,7 @@ impl App {
             .active_agent
             .clone_from(&init.config.active_agent);
         self.config.agent.clone_from(&init.config.agent);
+        self.update_search_directory(init.config.cwd.clone());
         self.install_active_widget(ChatWidget::from_managed_session(init, session));
         self.configure_new_chat_widget();
         Ok(())

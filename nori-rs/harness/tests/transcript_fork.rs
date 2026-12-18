@@ -26,6 +26,9 @@ use nori_protocol::acp;
 use pretty_assertions::assert_eq;
 use serial_test::serial;
 
+#[path = "transcript_fork/worktree.rs"]
+mod worktree_test;
+
 struct EnvGuard(&'static str);
 
 impl Drop for EnvGuard {
