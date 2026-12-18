@@ -17,8 +17,14 @@ use crate::normalized::ClientEvent;
 pub(super) enum SessionSwapMode {
     /// Create a brand-new session (summarize-and-swap `/compact`).
     NewAfterCompact,
+    Worktree {
+        from: acp::SessionId,
+        cwd: PathBuf,
+    },
     /// Fork the current head into a new session (branch-at-head `/fork`).
-    ForkFromHead { from: acp::SessionId },
+    ForkFromHead {
+        from: acp::SessionId,
+    },
     Historical {
         point: Option<ForkPoint>,
         seed: Vec<TranscriptEntry>,
@@ -50,7 +56,7 @@ impl AcpBackend {
         &self,
         mode: SessionSwapMode,
     ) -> Result<acp::SessionId> {
-        let cwd = self.cwd.clone();
+        let cwd = self.cwd().clone();
         let mut mcp_servers = crate::connection::mcp::to_acp_mcp_servers(
             &self.mcp_servers,
             self.mcp_oauth_credentials_store_mode,
@@ -121,6 +127,29 @@ impl AcpBackend {
                     self.connection.create_session(&cwd, mcp_servers).await
                 }
             }
+            SessionSwapMode::Worktree { from, cwd } => {
+                let replacement = if self
+                    .connection
+                    .capabilities()
+                    .session_capabilities
+                    .fork
+                    .is_some()
+                {
+                    let cursor = self.connection.turn_cursor(&from.to_string());
+                    self.connection
+                        .fork_session_at(&from.to_string(), cwd, mcp_servers, cursor.as_deref())
+                        .await
+                } else {
+                    self.connection.create_session(cwd, mcp_servers).await
+                };
+                match replacement {
+                    Ok(id) if id == *from => {
+                        Err(anyhow::anyhow!("Agent returned the original session"))
+                    }
+                    Ok(id) => self.activate_worktree(cwd.clone(), &id).await.map(|()| id),
+                    Err(error) => Err(error),
+                }
+            }
             SessionSwapMode::NewAfterCompact => {
                 self.connection.create_session(&cwd, mcp_servers).await
             }
@@ -134,7 +163,7 @@ impl AcpBackend {
         match swap_result {
             Ok(new_session_id) => {
                 let child = match mode {
-                    SessionSwapMode::NewAfterCompact => None,
+                    SessionSwapMode::NewAfterCompact | SessionSwapMode::Worktree { .. } => None,
                     SessionSwapMode::ForkFromHead { .. } => {
                         Some(self.prepare_child(&new_session_id, None).await?)
                     }
@@ -214,7 +243,7 @@ impl AcpBackend {
         };
         let recorder = TranscriptRecorder::new_forked(
             &self.nori_home,
-            &self.cwd,
+            self.cwd(),
             Some(self.agent_name.clone()),
             &self.cli_version,
             new_id.to_string(),
@@ -252,6 +281,12 @@ impl AcpBackend {
             .ok();
     }
 
+    pub(super) async fn hide_private_session(&self, id: &acp::SessionId) -> std::io::Result<()> {
+        let path = checkpoint_marker(&self.nori_home, &self.agent_name, id);
+        tokio::fs::create_dir_all(self.nori_home.join("fork-checkpoints")).await?;
+        tokio::fs::write(path, []).await
+    }
+
     pub(super) async fn save_fork_point(&self, session: &acp::SessionId, request: acp::RequestId) {
         let caps = &self.connection.capabilities().session_capabilities;
         if caps.fork.is_none() {
@@ -270,15 +305,10 @@ impl AcpBackend {
             );
             let checkpoint = self
                 .connection
-                .checkpoint_session(&session, &self.cwd, servers);
+                .checkpoint_session(&session, self.cwd(), servers);
             match tokio::time::timeout(std::time::Duration::from_secs(10), checkpoint).await {
                 Ok(Ok(id)) => {
-                    let path = checkpoint_marker(&self.nori_home, &self.agent_name, &id);
-                    if tokio::fs::create_dir_all(self.nori_home.join("fork-checkpoints"))
-                        .await
-                        .is_err()
-                        || tokio::fs::write(path, []).await.is_err()
-                    {
+                    if self.hide_private_session(&id).await.is_err() {
                         warn!("Cannot hide private fork checkpoint from resume");
                         return;
                     }

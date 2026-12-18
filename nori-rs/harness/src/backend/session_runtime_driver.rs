@@ -477,7 +477,7 @@ impl AcpBackend {
             .notify(&crate::UserNotification::AwaitingApproval {
                 call_id,
                 command: command_for_notification,
-                cwd: self.cwd.display().to_string(),
+                cwd: self.cwd().display().to_string(),
             });
     }
 

@@ -611,6 +611,23 @@ impl SessionManager {
         state.handles.get(&process).cloned()
     }
 
+    /// Move the running session without registering another conversation.
+    pub async fn move_to_worktree(
+        &self,
+        conversation_id: &ConversationId,
+    ) -> anyhow::Result<PathBuf> {
+        let (cwd, acp_id) = self
+            .handle(conversation_id)
+            .ok_or_else(|| anyhow::anyhow!("Session is not running"))?
+            .move_to_worktree()
+            .await?;
+        self.shared
+            .state()
+            .registry
+            .move_to_worktree(conversation_id, cwd.clone(), acp_id);
+        Ok(cwd)
+    }
+
     /// Change how a running session answers permission requests from now
     /// on, and record it. Requests already waiting on a client keep waiting.
     pub async fn set_approval_policy(

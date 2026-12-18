@@ -192,7 +192,7 @@ prompt only for a session it knows; any other session ID gets `-32002`.
 
 | Path | Written by | Lifetime |
 |---|---|---|
-| `<repo>/.worktrees/<name>/` | `[tui] auto_worktree` | Git worktree; Nori does not remove it. |
+| `<repo>/.worktrees/<name>/` | `[tui] auto_worktree` or `/worktree` | Git checkout retained after a successful move. Nori adds `.worktrees/` to the repository's `.gitignore`. |
 | `~/.codex/` | The TUI's Codex sign-in | The Codex agent's own credentials. |
 | `$CODEX_HOME/.credentials.json` (default `~/.codex/.credentials.json`) | MCP OAuth, when the OS keyring is not available | See [Where `main` differs](#where-main-differs). |
 | OS keyring, service "Nori TUI MCP Credentials" | MCP OAuth | Until removed. |

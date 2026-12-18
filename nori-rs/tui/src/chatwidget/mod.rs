@@ -89,6 +89,7 @@ mod session_config_mode;
 mod shell_host;
 mod skillsets_v2;
 mod user_input;
+mod worktree;
 use crate::nori::session_header::CloudSessionInfo;
 use crate::streaming::controller::StreamController;
 use codex_common::approval_presets::ApprovalPreset;

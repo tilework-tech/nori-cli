@@ -438,6 +438,7 @@ impl ChatWidget {
             SlashCommand::SwitchSkillset => {
                 self.handle_switch_skillset_command();
             }
+            SlashCommand::Worktree => self.move_to_worktree(),
             SlashCommand::Fork => {
                 self.app_event_tx.send(AppEvent::OpenForkPicker);
             }

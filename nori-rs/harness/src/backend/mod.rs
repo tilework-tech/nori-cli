@@ -427,6 +427,7 @@ mod thread_goal;
 mod transcript;
 mod user_input;
 mod user_shell;
+mod worktree;
 pub use transcript::client_events_to_replay_client_events;
 pub use transcript::transcript_to_replay_client_events;
 pub use transcript::transcript_to_replay_session_events;

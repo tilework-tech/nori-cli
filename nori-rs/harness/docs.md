@@ -83,6 +83,10 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   uses it as the transcript ID.
 - Envelope `seq` starts at 1 per conversation, with no gaps. A resume of the
   same conversation continues it. A fork starts a new conversation.
+- [Moving a chat](src/backend/worktree.rs) keeps the same Nori ID and
+  transcript file. It updates the transcript header, ACP file callbacks,
+  local shell directory and session registry after the agent accepts a
+  replacement session. Undo history belongs to one checkout.
 - On resume, [session setup](src/backend/session.rs) seeds the
   [recorder](src/transcript/recorder.rs) with agent history when a native
   load supplies it, otherwise with the saved records. This also applies

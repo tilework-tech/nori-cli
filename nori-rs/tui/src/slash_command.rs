@@ -55,6 +55,7 @@ pub enum SlashCommand {
     Quit,
     Exit,
     SwitchSkillset,
+    Worktree,
     Fork,
     Browser,
     Screen,
@@ -96,6 +97,7 @@ impl SlashCommand {
             }
             SlashCommand::SwitchSkillset => "switch between available skillsets",
             SlashCommand::Fork => "branch at a completed turn or resume a related chat",
+            SlashCommand::Worktree => "move this chat to a new git worktree at HEAD",
             SlashCommand::Browser => "open a Chrome browser the agent can control via CDP",
             SlashCommand::Screen => "switch between the inline and the full-screen view",
         }
@@ -128,6 +130,7 @@ impl SlashCommand {
             | SlashCommand::SwitchSkillset
             | SlashCommand::Fork
             | SlashCommand::Close
+            | SlashCommand::Worktree
             | SlashCommand::Browser => false,
             SlashCommand::Browse
             | SlashCommand::Settings
@@ -156,6 +159,7 @@ impl SlashCommand {
             | SlashCommand::Browse
             | SlashCommand::Diff
             | SlashCommand::ApiKey
+            | SlashCommand::Worktree
             | SlashCommand::Browser => CommandScope::LocalOnly,
             SlashCommand::Agent
             | SlashCommand::Model

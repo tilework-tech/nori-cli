@@ -139,6 +139,9 @@ enum HarnessCommand {
         turn: Option<usize>,
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
+    MoveToWorktree {
+        response_tx: oneshot::Sender<anyhow::Result<(std::path::PathBuf, String)>>,
+    },
     Undo {
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
@@ -673,6 +676,12 @@ impl HarnessHandle {
             response_tx,
         })
         .await
+    }
+
+    /// Return the new checkout and agent session backing this conversation.
+    pub async fn move_to_worktree(&self) -> anyhow::Result<(std::path::PathBuf, String)> {
+        self.request(|response_tx| HarnessCommand::MoveToWorktree { response_tx })
+            .await
     }
 
     pub async fn undo(&self) -> anyhow::Result<()> {
@@ -1394,6 +1403,9 @@ pub(crate) fn launch_session_from(
                     }
                     HarnessCommand::Branch { turn, response_tx } => {
                         let _ = response_tx.send(backend_for_agent.branch(turn).await);
+                    }
+                    HarnessCommand::MoveToWorktree { response_tx } => {
+                        let _ = response_tx.send(backend_for_agent.move_to_worktree().await);
                     }
                     HarnessCommand::Undo { response_tx } => {
                         let _ = response_tx.send(backend_for_agent.undo().await);

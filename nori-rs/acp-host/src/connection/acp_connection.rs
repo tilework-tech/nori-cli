@@ -70,6 +70,8 @@ fn schema_request_id(id: serde_json::Value) -> RequestId {
 /// - Session notifications and approval requests are forwarded via channels.
 /// - All session-domain traffic flows through a single ordered inbox.
 pub struct AcpConnection {
+    /// File callbacks follow a move only once the replacement session is ready.
+    worktree: std::sync::Arc<std::sync::OnceLock<std::path::PathBuf>>,
     cursors: std::sync::Arc<Cursors>,
     /// Connection context for sending requests to the agent.
     cx: ConnectionTo<Agent>,
@@ -133,6 +135,9 @@ async fn establish_connection(
     let session_config_state =
         std::sync::Arc::new(std::sync::RwLock::new(AcpSessionConfigState::new()));
     let session_config_state_for_notifications = session_config_state.clone();
+    let worktree = std::sync::Arc::new(std::sync::OnceLock::<std::path::PathBuf>::new());
+    let write_worktree = worktree.clone();
+    let read_worktree = worktree.clone();
     let write_cwd = cwd.to_path_buf();
     let read_cwd = cwd.to_path_buf();
     let permissions = std::sync::Arc::new(tokio::sync::RwLock::new(()));
@@ -259,12 +264,13 @@ async fn establish_connection(
             )
             .on_receive_request(
                 {
-                    let cwd = write_cwd;
+                    let initial = write_cwd;
                     async move |request: acp::WriteTextFileRequest,
                                 responder: agent_client_protocol::Responder<
                         acp::WriteTextFileResponse,
                     >,
                                 _connection: ConnectionTo<Agent>| {
+                        let cwd = write_worktree.get().unwrap_or(&initial);
                         let path = &request.path;
                         let resolved_path = if path.is_relative() {
                             cwd.join(path)
@@ -288,7 +294,7 @@ async fn establish_connection(
                                 let in_tmp = canonical_parent.starts_with("/tmp");
                                 in_cwd || in_tmp
                             } else {
-                                resolved_path.starts_with(&cwd) || resolved_path.starts_with("/tmp")
+                                resolved_path.starts_with(cwd) || resolved_path.starts_with("/tmp")
                             }
                         } else {
                             false
@@ -332,12 +338,13 @@ async fn establish_connection(
             )
             .on_receive_request(
                 {
-                    let cwd = read_cwd;
+                    let initial = read_cwd;
                     async move |request: acp::ReadTextFileRequest,
                                 responder: agent_client_protocol::Responder<
                         acp::ReadTextFileResponse,
                     >,
                                 _connection: ConnectionTo<Agent>| {
+                        let cwd = read_worktree.get().unwrap_or(&initial);
                         let resolved_path = if request.path.is_relative() {
                             cwd.join(&request.path)
                         } else {
@@ -462,6 +469,7 @@ async fn establish_connection(
         .context("ACP connection task died during initialization")??;
 
     Ok(AcpConnection {
+        worktree,
         cx,
         cursors,
         agent_capabilities: capabilities,
@@ -479,6 +487,33 @@ async fn establish_connection(
 }
 
 impl AcpConnection {
+    /// Nested worktrees are disallowed, so each connection can move only once.
+    pub fn activate_worktree(&self, cwd: std::path::PathBuf) {
+        self.worktree.get_or_init(|| cwd);
+    }
+
+    pub fn worktree(&self) -> Option<&std::path::PathBuf> {
+        self.worktree.get()
+    }
+
+    /// Release a superseded session without ending the replacement's event stream.
+    pub async fn release_inactive_session(
+        &self,
+        inactive: acp::SessionId,
+        active: &acp::SessionId,
+    ) -> Result<()> {
+        if inactive == *active || self.agent_capabilities.session_capabilities.close.is_none() {
+            return Ok(());
+        }
+        let _guard = self.cursors.checkpoint(&active.to_string())?;
+        self.cx
+            .send_request(acp::CloseSessionRequest::new(inactive))
+            .block_task()
+            .await
+            .context("Could not release old agent session")?;
+        Ok(())
+    }
+
     /// Spawn a new ACP agent subprocess and establish a connection.
     pub async fn spawn(
         config: &AcpAgentConfig,

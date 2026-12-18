@@ -627,6 +627,18 @@ impl Registry {
         }
     }
 
+    pub(super) fn move_to_worktree(
+        &mut self,
+        conversation_id: &ConversationId,
+        cwd: PathBuf,
+        acp_session_id: String,
+    ) {
+        if let Some(entry) = self.sessions.get_mut(conversation_id) {
+            entry.settings.cwd = cwd;
+            entry.acp_session_id = Some(acp_session_id);
+        }
+    }
+
     /// Record a change made to a session's live approval policy.
     pub(crate) fn set_approval_policy(
         &mut self,
