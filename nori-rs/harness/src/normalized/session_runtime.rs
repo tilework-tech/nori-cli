@@ -74,6 +74,31 @@ pub struct ActiveRequestState {
     pub tool_call_ids: Vec<String>,
     /// Permission request IDs pending for this request.
     pub pending_permission_requests: HashSet<String>,
+    /// What this request's lifecycle hooks have been told so far.
+    pub hooks: TurnHookState,
+}
+
+/// Per-request lifecycle hook progress: whether the answer has started and
+/// the tool calls seen, merged across their updates.
+#[derive(Debug, Clone, Default)]
+pub struct TurnHookState {
+    pub agent_response_started: bool,
+    /// In the order they were first seen.
+    pub tools: Vec<HookedTool>,
+}
+
+/// A tool call as its lifecycle hooks describe it.
+#[derive(Debug, Clone)]
+pub struct HookedTool {
+    pub call_id: String,
+    pub title: String,
+    pub kind: acp::ToolKind,
+    pub raw_input: Option<serde_json::Value>,
+    pub raw_output: Option<serde_json::Value>,
+    /// The first terminal status the agent reported: `completed` or `failed`.
+    pub status: Option<&'static str>,
+    /// `post_tool_call` has been asked for.
+    pub finished: bool,
 }
 
 impl ActiveRequestState {
@@ -87,6 +112,7 @@ impl ActiveRequestState {
             last_agent_message: None,
             tool_call_ids: Vec::new(),
             pending_permission_requests: HashSet::new(),
+            hooks: TurnHookState::default(),
         }
     }
 

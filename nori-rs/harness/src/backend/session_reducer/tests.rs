@@ -13,6 +13,8 @@ use super::SideEffect;
 use super::inbound_event_kind;
 use super::reduce;
 use super::session_phase_label;
+use crate::backend::lifecycle_hooks::HookEvent;
+use crate::backend::lifecycle_hooks::HookRun;
 
 fn new_runtime() -> SessionRuntime {
     SessionRuntime::new()
@@ -720,7 +722,10 @@ fn permission_during_prompt_is_resolved_on_cancel() {
         &mut rt,
         InboundEvent::PermissionRequest {
             request_id: "perm-1".to_string(),
-            call_id: "tc-1".to_string(),
+            tool_call: Box::new(acp::ToolCallUpdate::new(
+                "tc-1",
+                acp::ToolCallUpdateFields::new(),
+            )),
         },
         &mut norm,
     );
@@ -728,7 +733,10 @@ fn permission_during_prompt_is_resolved_on_cancel() {
         &mut rt,
         InboundEvent::PermissionRequest {
             request_id: "perm-2".to_string(),
-            call_id: "tc-2".to_string(),
+            tool_call: Box::new(acp::ToolCallUpdate::new(
+                "tc-2",
+                acp::ToolCallUpdateFields::new(),
+            )),
         },
         &mut norm,
     );
@@ -758,7 +766,10 @@ fn permission_request_while_idle_emits_warning() {
         &mut rt,
         InboundEvent::PermissionRequest {
             request_id: "perm-1".to_string(),
-            call_id: "tc-1".to_string(),
+            tool_call: Box::new(acp::ToolCallUpdate::new(
+                "tc-1",
+                acp::ToolCallUpdateFields::new(),
+            )),
         },
         &mut norm,
     );
@@ -1271,5 +1282,213 @@ fn orphan_warning_resets_when_a_new_prompt_starts() {
         count_orphan_warnings(&third.events) + count_orphan_warnings(&fourth.events),
         1,
         "a new prompt should reset the burst window so the warning fires again"
+    );
+}
+
+// =========================================================================
+// Lifecycle hooks a turn asks for
+// =========================================================================
+
+fn hooks_asked_for(
+    rt: &mut SessionRuntime,
+    norm: &mut ClientEventNormalizer,
+    events: Vec<InboundEvent>,
+) -> Vec<&'static str> {
+    events
+        .into_iter()
+        .flat_map(|event| reduce(rt, event, norm).hooks)
+        .map(|run| run.event.name())
+        .collect()
+}
+
+fn agent_text(text: &str) -> InboundEvent {
+    notification(acp::SessionUpdate::AgentMessageChunk(
+        acp::ContentChunk::new(acp::ContentBlock::Text(acp::TextContent::new(text))),
+    ))
+}
+
+fn tool_update(call_id: &'static str, status: acp::ToolCallStatus) -> InboundEvent {
+    notification(acp::SessionUpdate::ToolCallUpdate(
+        acp::ToolCallUpdate::new(
+            call_id,
+            acp::ToolCallUpdateFields::new()
+                .title("Terminal")
+                .status(status),
+        ),
+    ))
+}
+
+fn prompt_of_kind(kind: QueuedPromptKind) -> InboundEvent {
+    InboundEvent::PromptSubmit(QueuedPrompt {
+        kind,
+        ..simple_prompt()
+    })
+}
+
+#[test]
+fn a_streamed_answer_asks_for_pre_agent_response_once() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            prompt_of_kind(QueuedPromptKind::User),
+            agent_text(""),
+            agent_text("Hello"),
+            agent_text(" there"),
+        ],
+    );
+    assert_eq!(hooks, vec!["pre_agent_response"]);
+}
+
+#[test]
+fn a_tool_first_seen_through_an_update_asks_for_each_tool_hook_once() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            prompt_of_kind(QueuedPromptKind::User),
+            tool_update("tc-1", acp::ToolCallStatus::InProgress),
+            notification(acp::SessionUpdate::ToolCall(
+                acp::ToolCall::new("tc-1", "Terminal").status(acp::ToolCallStatus::InProgress),
+            )),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+        ],
+    );
+    assert_eq!(hooks, vec!["pre_tool_call", "post_tool_call"]);
+}
+
+#[test]
+fn a_goal_continuation_turn_asks_for_agent_and_tool_hooks() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            prompt_of_kind(QueuedPromptKind::GoalContinuation),
+            agent_text("Continuing"),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+        ],
+    );
+    assert_eq!(
+        hooks,
+        vec!["pre_agent_response", "pre_tool_call", "post_tool_call"]
+    );
+}
+
+#[test]
+fn a_compaction_turn_asks_for_no_hooks() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            prompt_of_kind(QueuedPromptKind::Compact),
+            agent_text("Summary"),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+        ],
+    );
+    assert_eq!(hooks, Vec::<&str>::new());
+}
+
+fn end_turn() -> InboundEvent {
+    InboundEvent::PromptResponse {
+        stop_reason: acp::StopReason::EndTurn,
+    }
+}
+
+#[test]
+fn each_turn_asks_for_its_own_agent_and_tool_hooks() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let turn = || {
+        vec![
+            prompt_of_kind(QueuedPromptKind::User),
+            agent_text("Hello"),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+            end_turn(),
+        ]
+    };
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        turn().into_iter().chain(turn()).collect(),
+    );
+    let one_turn = ["pre_agent_response", "pre_tool_call", "post_tool_call"];
+    assert_eq!(hooks, [one_turn, one_turn].concat());
+}
+
+#[test]
+fn updates_after_a_turn_ends_ask_for_no_hooks() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    let hooks = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            prompt_of_kind(QueuedPromptKind::User),
+            tool_update("tc-1", acp::ToolCallStatus::InProgress),
+            end_turn(),
+            agent_text("Late text"),
+            tool_update("tc-1", acp::ToolCallStatus::Completed),
+        ],
+    );
+    assert_eq!(hooks, vec!["pre_tool_call"]);
+}
+
+#[test]
+fn a_cancelled_turn_runs_no_hooks_until_it_ends_then_reports_its_unfinished_tools() {
+    let mut rt = new_runtime();
+    let mut norm = new_normalizer();
+    for event in [
+        prompt_of_kind(QueuedPromptKind::User),
+        tool_update("tc-done", acp::ToolCallStatus::Completed),
+        tool_update("tc-failing", acp::ToolCallStatus::InProgress),
+        tool_update("tc-open", acp::ToolCallStatus::InProgress),
+    ] {
+        reduce(&mut rt, event, &mut norm);
+    }
+
+    let while_cancelling = hooks_asked_for(
+        &mut rt,
+        &mut norm,
+        vec![
+            InboundEvent::CancelSubmit,
+            agent_text("Stopping"),
+            tool_update("tc-failing", acp::ToolCallStatus::Failed),
+            tool_update("tc-new", acp::ToolCallStatus::InProgress),
+        ],
+    );
+    let at_end = reduce(
+        &mut rt,
+        InboundEvent::PromptResponse {
+            stop_reason: acp::StopReason::Cancelled,
+        },
+        &mut norm,
+    )
+    .hooks;
+
+    let post = |call_id: &str, status: &str| HookRun {
+        event: HookEvent::PostToolCall,
+        env: [
+            ("NORI_HOOK_TOOL_CALL_ID", call_id),
+            ("NORI_HOOK_TOOL_NAME", "Terminal"),
+            ("NORI_HOOK_TOOL_KIND", "other"),
+            ("NORI_HOOK_TOOL_STATUS", status),
+        ]
+        .iter()
+        .map(|(key, value)| (key.to_string(), value.to_string()))
+        .collect(),
+    };
+    assert_eq!(while_cancelling, Vec::<&str>::new());
+    assert_eq!(
+        at_end,
+        vec![post("tc-failing", "failed"), post("tc-open", "cancelled")]
     );
 }

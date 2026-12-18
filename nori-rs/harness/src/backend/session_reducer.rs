@@ -43,7 +43,7 @@ pub enum InboundEvent {
     /// A `session/request_permission` from the agent.
     PermissionRequest {
         request_id: String,
-        call_id: String,
+        tool_call: Box<acp::ToolCallUpdate>,
     },
     /// The user submitted a prompt (may be queued if a request is in flight).
     PromptSubmit(QueuedPrompt),
@@ -109,6 +109,8 @@ pub enum SideEffect {
 pub struct ReduceOutput {
     pub events: Vec<ClientEvent>,
     pub side_effects: Vec<SideEffect>,
+    /// Lifecycle hooks the step asks for.
+    pub(crate) hooks: Vec<super::lifecycle_hooks::HookRun>,
 }
 
 /// Process one inbound event, mutating the session runtime and producing
@@ -121,6 +123,7 @@ pub fn reduce(
     let mut out = ReduceOutput {
         events: Vec::new(),
         side_effects: Vec::new(),
+        hooks: Vec::new(),
     };
 
     match event {
@@ -168,9 +171,9 @@ pub fn reduce(
         }
         InboundEvent::PermissionRequest {
             request_id,
-            call_id,
+            tool_call,
         } => {
-            reduce_permission_request(runtime, request_id, call_id, &mut out);
+            reduce_permission_request(runtime, request_id, &tool_call, &mut out);
         }
         InboundEvent::ResumeQueue => {
             queue_pause::resume(runtime, &mut out);
@@ -359,6 +362,7 @@ fn reduce_prompt_response(
     }
 
     let should_drain_queue = stop_reason == acp::StopReason::EndTurn;
+    end_cancelled_turn_hooks(runtime, out);
     let last_agent_message = finalize_active(runtime);
 
     runtime.phase = SessionPhase::Idle;
@@ -387,6 +391,19 @@ fn reduce_prompt_response(
         drain_queue(runtime, out);
     } else {
         runtime.steer_fence = SteerFence::DrainAfterReply;
+    }
+}
+
+/// A turn the user cancelled ran no hooks while it was cancelling; its
+/// unfinished tools get `post_tool_call` now that it has ended.
+fn end_cancelled_turn_hooks(runtime: &mut SessionRuntime, out: &mut ReduceOutput) {
+    if let SessionPhase::Prompt {
+        cancelling: true, ..
+    } = runtime.phase
+        && let Some(active) = &mut runtime.active
+    {
+        out.hooks
+            .extend(hook_triggers::cancelled_turn_ended(active));
     }
 }
 
@@ -432,6 +449,7 @@ fn reduce_prompt_failed(
             ..
         }
     );
+    end_cancelled_turn_hooks(runtime, out);
     let last_agent_message = finalize_active(runtime);
     runtime.phase = SessionPhase::Idle;
     out.events
@@ -525,6 +543,30 @@ fn reduce_notification(
     }
 
     // Route to specific handlers.
+    let cancelling = matches!(
+        runtime.phase,
+        SessionPhase::Prompt {
+            cancelling: true,
+            ..
+        }
+    );
+    if let Some(active) = &mut runtime.active {
+        out.hooks.extend(match &update {
+            acp::SessionUpdate::AgentMessageChunk(chunk) => {
+                hook_triggers::agent_text(active, cancelling, chunk)
+            }
+            acp::SessionUpdate::ToolCall(tool_call) => {
+                hook_triggers::tool_call(active, cancelling, tool_call)
+            }
+            acp::SessionUpdate::ToolCallUpdate(update) => hook_triggers::tool_update(
+                active,
+                cancelling,
+                &update.tool_call_id.to_string(),
+                &update.fields,
+            ),
+            _ => Vec::new(),
+        });
+    }
     match &update {
         acp::SessionUpdate::AgentMessageChunk(chunk) => {
             append_chunk_to_open_message(runtime, chunk, MessageKind::Agent);
@@ -685,13 +727,19 @@ fn reduce_tool_call_update(runtime: &mut SessionRuntime, tool_update: &acp::Tool
 fn reduce_permission_request(
     runtime: &mut SessionRuntime,
     request_id: String,
-    _call_id: String,
+    tool_call: &acp::ToolCallUpdate,
     out: &mut ReduceOutput,
 ) {
-    match &runtime.phase {
-        SessionPhase::Prompt { .. } => {
+    match runtime.phase {
+        SessionPhase::Prompt { cancelling, .. } => {
             if let Some(active) = &mut runtime.active {
                 active.pending_permission_requests.insert(request_id);
+                out.hooks.extend(hook_triggers::tool_update(
+                    active,
+                    cancelling,
+                    &tool_call.tool_call_id.to_string(),
+                    &tool_call.fields,
+                ));
             }
         }
         _ => {
@@ -849,6 +897,7 @@ fn new_request_id() -> acp::RequestId {
     acp::RequestId::Str(uuid::Uuid::new_v4().to_string())
 }
 
+mod hook_triggers;
 mod queue_pause;
 mod reclaim;
 pub(crate) use reclaim::Discarded;

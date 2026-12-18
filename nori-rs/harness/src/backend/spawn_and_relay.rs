@@ -325,15 +325,7 @@ impl AcpBackend {
             cli_version: config.cli_version.clone(),
             auto_worktree: config.auto_worktree,
             auto_worktree_repo_root: config.auto_worktree_repo_root.clone(),
-            session_end_hooks: config.session_end_hooks.clone(),
-            pre_user_prompt_hooks: config.pre_user_prompt_hooks.clone(),
-            post_user_prompt_hooks: config.post_user_prompt_hooks.clone(),
-            post_agent_response_hooks: config.post_agent_response_hooks.clone(),
-            async_session_end_hooks: config.async_session_end_hooks.clone(),
-            async_pre_user_prompt_hooks: config.async_pre_user_prompt_hooks.clone(),
-            async_post_user_prompt_hooks: config.async_post_user_prompt_hooks.clone(),
-            async_post_agent_response_hooks: config.async_post_agent_response_hooks.clone(),
-            script_timeout: config.script_timeout,
+            hooks: Arc::new(lifecycle_hooks::LifecycleHooks::from_config(config)),
             session_driver: Arc::clone(&session_driver),
             follow_ups: Default::default(),
             mcp_servers: config.mcp_servers.clone(),
@@ -345,23 +337,12 @@ impl AcpBackend {
             relay_task_abort: Arc::new(Mutex::new(None)),
         };
 
-        // Execute session_start hooks
-        let hook_env = backend.hook_env("session_start").await;
-        run_session_start_hooks(
-            &config.session_start_hooks,
-            config.script_timeout,
-            &hook_env,
-            &backend_event_tx,
-            Some(&backend.pending_hook_context),
-        )
-        .await;
-
-        // Fire-and-forget async session start hooks
-        let _ = crate::hooks::execute_hooks_fire_and_forget(
-            config.async_session_start_hooks.clone(),
-            config.script_timeout,
-            hook_env,
-        );
+        backend
+            .run_hooks(HookRun {
+                event: HookEvent::SessionStart,
+                env: Vec::new(),
+            })
+            .await;
 
         backend_event_tx
             .send(BackendEvent::Public(SessionEvent::Nori(

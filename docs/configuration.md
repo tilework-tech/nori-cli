@@ -332,18 +332,38 @@ Each key is a list of script paths. A leading `~/` expands to the home
 folder. Scripts run in list order, each limited by `[tui] script_timeout`.
 The interpreter follows the extension: `.sh` runs with `bash`, `.py` with
 `python3`, `.js` with `node`; other files run directly. Keys starting with
-`async_` start their scripts without waiting.
+`async_` start their scripts without waiting. Other scripts pause the
+session until they finish: it handles nothing more from the agent, and a
+cancel waits too.
 
 | Key | Runs |
 |---|---|
 | `session_start`, `async_session_start` | When a session starts |
 | `session_end`, `async_session_end` | When a session ends |
-| `pre_user_prompt`, `async_pre_user_prompt` | Before a prompt goes to the agent |
-| `post_user_prompt`, `async_post_user_prompt` | After a prompt goes to the agent |
+| `pre_user_prompt`, `async_pre_user_prompt` | Before a prompt you send goes to the agent |
+| `post_user_prompt`, `async_post_user_prompt` | Right after that prompt goes to the agent, before its answer |
+| `pre_agent_response`, `async_pre_agent_response` | When the turn's first agent text arrives |
+| `pre_tool_call`, `async_pre_tool_call` | The first time a turn sees a tool call |
+| `post_tool_call`, `async_post_tool_call` | When that tool call completes or fails |
 | `post_agent_response`, `async_post_agent_response` | After the agent finishes its answer |
-| `pre_tool_call`, `async_pre_tool_call` | **No effect.** Parsed but never run. |
-| `post_tool_call`, `async_post_tool_call` | **No effect.** Parsed but never run. |
-| `pre_agent_response`, `async_pre_agent_response` | **No effect.** Parsed but never run. |
+
+- The turn hooks run for prompts you send. Goal continuations run all of
+  them except `pre_user_prompt` and `post_user_prompt`. Loading a session,
+  compaction, and agent updates outside a prompt run none.
+- `pre_agent_response` and the tool hooks follow the agent: text and tool
+  calls run their hooks in the order the agent sends them. A turn with no
+  text runs no `pre_agent_response`.
+- The hooks run as the session handles each update, which may be after the
+  update is shown.
+- `pre_tool_call` only observes. In ACP the agent runs its own tools, so the
+  tool may already be running or done, and the hook cannot block or change
+  it. To block a tool, use the agent's own hooks (for example Claude Code's
+  `PreToolUse`). A tool call can first appear in a permission request.
+- `post_tool_call` runs once for each tool call that ran `pre_tool_call`.
+  When you cancel a turn, no hooks run until the turn ends; then each tool
+  call without `post_tool_call` gets one, with the status the agent reported
+  or `cancelled`. A tool call the agent leaves unfinished in a turn that
+  was not cancelled gets none.
 
 Each script runs in the session's folder and gets these variables:
 
@@ -355,9 +375,16 @@ Each script runs in the session's folder and gets these variables:
 | `NORI_HOOK_CWD` | The session's folder |
 | `NORI_HOOK_PROMPT_TEXT` | `pre_user_prompt`, `post_user_prompt`: the prompt |
 | `NORI_HOOK_RESPONSE_TEXT` | `post_agent_response`: the agent's answer |
+| `NORI_HOOK_TOOL_CALL_ID` | `pre_tool_call`, `post_tool_call`: the agent's ID for the tool call |
+| `NORI_HOOK_TOOL_NAME` | `pre_tool_call`, `post_tool_call`: the tool call's title, as far as the agent has sent it |
+| `NORI_HOOK_TOOL_KIND` | `pre_tool_call`, `post_tool_call`: the ACP kind, such as `read`, `execute`, or `other` |
+| `NORI_HOOK_TOOL_ARGS` | `pre_tool_call`, `post_tool_call`: the raw input, as JSON |
+| `NORI_HOOK_TOOL_STATUS` | `post_tool_call`: `completed`, `failed`, or `cancelled` |
+| `NORI_HOOK_TOOL_OUTPUT` | `post_tool_call`: the raw output, as JSON |
 
 A variable the session does not know yet, such as an ACP session ID the agent
-has not reported, is left unset rather than empty.
+has not reported or a tool title or input the agent did not send, is left
+unset rather than empty.
 Several sessions in one `nori host` each give their hooks their own values.
 
 Each stdout line is routed by its prefix:
@@ -367,7 +394,7 @@ Each stdout line is routed by its prefix:
 | `::output::` | Text in the TUI |
 | `::output-warn::` | Warning in the TUI |
 | `::output-error::` | Error in the TUI |
-| `::context::` | Added before the next prompt to the agent |
+| `::context::` | Added before the next prompt to the agent, from any event but `session_end` |
 | none | Written to the log |
 
 ## `[acp_proxy]`

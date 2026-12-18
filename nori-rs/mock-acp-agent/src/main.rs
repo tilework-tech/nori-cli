@@ -330,6 +330,25 @@ impl MockAgent {
                 .and_then(|mut file| prompt_log::append(&mut file, text))
                 .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
         }
+        // Record every text block of each delivered prompt, joined by
+        // newlines, so tests can see context Nori adds in its own block.
+        if let Some(path) = std::env::var_os("MOCK_AGENT_FULL_PROMPT_LOG") {
+            let text = arguments
+                .prompt
+                .iter()
+                .filter_map(|block| match block {
+                    acp::ContentBlock::Text(text) => Some(text.text.as_str()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .and_then(|mut file| prompt_log::append(&mut file, &text))
+                .map_err(|error| acp::Error::new(-32001, error.to_string()))?;
+        }
         if let Some(prompt) = last_prompt_text_block(&arguments.prompt) {
             if std::env::var_os("MOCK_AGENT_STEERING").is_some() {
                 if prompt == "Sketch the orchard plan" {
@@ -1514,6 +1533,45 @@ impl MockAgent {
             // Send text message after tool call
             self.send_text_chunk(session_id.clone(), "Tool call completed successfully.")
                 .await?;
+        }
+
+        // A tool call whose first notification already reports it failed,
+        // followed by a repeated terminal update for the same call.
+        if std::env::var("MOCK_AGENT_SEND_FAILED_TOOL_CALL").is_ok() {
+            let tool_call_id = acp::ToolCallId::new("failed-tool-call-001");
+            self.send_tool_call(
+                session_id.clone(),
+                acp::ToolCall::new(tool_call_id.clone(), "Running tests")
+                    .kind(acp::ToolKind::Execute)
+                    .status(acp::ToolCallStatus::Failed)
+                    .raw_input(json!({"command": "cargo test"}))
+                    .raw_output(json!({"exit_code": 1})),
+            )
+            .await?;
+            self.send_tool_call_update(
+                session_id.clone(),
+                acp::ToolCallUpdate::new(
+                    tool_call_id,
+                    acp::ToolCallUpdateFields::new().status(acp::ToolCallStatus::Failed),
+                ),
+            )
+            .await?;
+        }
+
+        // A tool call that starts and never finishes, so a test can cancel
+        // the turn while it is open. Pair with MOCK_AGENT_STREAM_UNTIL_CANCEL.
+        if std::env::var("MOCK_AGENT_SEND_PENDING_TOOL_CALL").is_ok() {
+            self.send_tool_call(
+                session_id.clone(),
+                acp::ToolCall::new(
+                    acp::ToolCallId::new("pending-tool-call-001"),
+                    "Watching files",
+                )
+                .kind(acp::ToolKind::Execute)
+                .status(acp::ToolCallStatus::InProgress)
+                .raw_input(json!({"command": "watch"})),
+            )
+            .await?;
         }
 
         if let Ok(file_path) = std::env::var("MOCK_AGENT_REQUEST_FILE") {

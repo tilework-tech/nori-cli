@@ -24,7 +24,7 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
 | Module | Main items | Role |
 |---|---|---|
 | `runtime.rs` | `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `SessionStart`, `launch_session`, `HarnessHandle` | Public embedding API: prepare, activate, control |
-| `backend/` (private) | `AcpBackend`, `session_reducer`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim`, `user_shell` | The per-session engine behind `HarnessHandle` |
+| `backend/` (private) | `AcpBackend`, `session_reducer`, `lifecycle_hooks`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim`, `user_shell` | The per-session engine behind `HarnessHandle` |
 | `normalized/` (private) | session phase | Private reduction of ACP updates |
 | `session_event_fanout.rs` | | One unbounded primary consumer plus bounded subscribers |
 | `session_manager/` | `SessionManager`, `SessionRecord`, `StartSession`, `ManagedSession`, `SessionSource` | Registry, capacity, envelopes, replay, recovery, delegation |
@@ -36,7 +36,7 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
 | `transcript/`, `transcript_discovery.rs` | `TranscriptRecorder`, `TranscriptLoader`, `SCHEMA_VERSION` (3) | Nori transcripts; provider transcript lookup for token counts |
 | `context_timeline/` | | Context usage readings at prompt boundaries; the timeline types are the wire types in `nori-protocol` |
 | `instruction_files/` | | The instruction files an agent loads from a folder, with token counts; read on the host for `_nori/session/context` and by the TUI for local sessions |
-| `hooks.rs`, `undo.rs`, `auto_worktree.rs`, `message_history.rs`, `custom_prompts.rs` | | Session hooks, git ghost snapshots, worktrees, `history.jsonl`, prompt files |
+| `hooks.rs`, `undo.rs`, `auto_worktree.rs`, `message_history.rs`, `custom_prompts.rs` | | Hook script execution and output parsing, git ghost snapshots, worktrees, `history.jsonl`, prompt files |
 
 ```text
  frontend / host                              SessionManager
@@ -111,6 +111,14 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   dropped clients that only paused briefly.
 - Remote and local mutations go through the same typed handle methods, so
   hooks, transcripts, goals, and permission policy always apply.
+- Every `[hooks]` event runs through `AcpBackend::run_hooks`
+  (`backend/lifecycle_hooks.rs`): sync scripts in order with their output
+  routed, then `async_` scripts in the background. The pure reducer decides
+  the agent-text and tool events (`backend/session_reducer/hook_triggers.rs`)
+  and returns them as `HookRun`s, which the runtime driver runs after
+  forwarding the step's events. A cancelling turn asks for none until it
+  ends, so sync hooks never delay the cancel watchdog. When each event runs
+  is owned by [`docs/configuration.md`](../../docs/configuration.md#hooks).
 - `managed_remote/shell.rs` runs every `_nori/session/shell` it receives. The
   transport (`nori-rs/acp-host/docs.md`) refuses it first for watchers and
   for clients not on the host's machine, so only a local controller's call
