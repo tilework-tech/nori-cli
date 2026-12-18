@@ -1,6 +1,10 @@
 //! Completed user turns and the exclusive end of each transcript prefix.
-use super::{Transcript, TranscriptEntry};
-use nori_protocol::{AcpEvent, NoriEvent, SessionEvent, acp::v1 as acp};
+use super::Transcript;
+use super::TranscriptEntry;
+use nori_protocol::AcpEvent;
+use nori_protocol::NoriEvent;
+use nori_protocol::SessionEvent;
+use nori_protocol::acp::v1 as acp;
 
 pub(crate) fn boundaries<'a>(
     entries: impl Iterator<Item = &'a TranscriptEntry>,
