@@ -209,6 +209,13 @@ All [TUI options](#tui-options) are accepted, but the agent is always
   installer, `curl -fsSL https://norisessions.com/install.sh | bash`. A
   `NORI_HANDROLL_BIN` that names no file fails with that path instead.
 - `[cloud] broker_url` is passed to the child as `NORI_BROKER_URL`.
+- Handroll reaches the broker over ACP by default: when `NORI_CLOUD_TRANSPORT`
+  is unset, Nori passes `NORI_CLOUD_TRANSPORT=acp` to the child. A value you
+  set, such as `legacy` to roll back to the older session transport, reaches
+  Handroll unchanged. Handroll older than 0.87.0 ignores the variable and
+  always uses `legacy`.
+- Nori does not forward your MCP servers to the cloud agent. Set
+  `NORI_CLOUD_FORWARD_MCP=1` to opt in; it needs the ACP transport.
 - By default, the TUI opens the cloud session picker at startup. Both this picker
   and the in-session `/resume` picker show sessions the broker makes available
   to you, regardless of your local folder. Cloud mode does not create a worktree.
@@ -401,6 +408,8 @@ documented in [agents.md](agents.md).
 | `NORI_HOME` | all | Nori home folder. Default `~/.nori/cli`. |
 | `NORI_HOST_STARTED_BY` | `nori host` | `startedBy` in `host.json`. Default `nori-cli`. |
 | `NORI_HANDROLL_BIN` | `nori cloud` | Path of `nori-handroll`. Must name an existing file. |
+| `NORI_CLOUD_TRANSPORT` | `nori cloud` | `acp` or `legacy`, passed to Handroll unchanged. Unset means `acp`. |
+| `NORI_CLOUD_FORWARD_MCP` | `nori cloud` | Inherited by Handroll. `1` offers your MCP servers to the cloud agent. Unset means off. |
 | `NORI_CREDENTIALS_STORE` | `nori auth`, agent launch | `file` (default) or `keyring`. Any other value is an error. See [auth.md](auth.md). |
 | `NORI_ACP_COMMAND_<SLUG>` | agent launch | Adapter command for one agent. Beats `[acp_adapters]`. See [agents.md](agents.md). |
 | `NORI_SKILLSETS_COMMAND` | TUI skillset picker (skillsets v2) | Command line that launches the skillsets v2 CLI, split with shell rules. Default: `nori-skillsets` on `PATH`. Not used by `nori skillsets`. |

@@ -357,6 +357,10 @@ trust_level = "trusted"
             }
         }
 
+        // Cloud transport selection must come from the test, not the host.
+        cmd.env_remove("NORI_CLOUD_TRANSPORT");
+        cmd.env_remove("NORI_CLOUD_FORWARD_MCP");
+
         // Pass through mock agent env vars
         for (key, value) in config.mock_agent_env {
             cmd.env(&key, &value);

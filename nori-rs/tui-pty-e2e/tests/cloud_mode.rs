@@ -29,7 +29,8 @@ fn mock_agent_path() -> PathBuf {
 /// A fake `nori-handroll` binary backed by `mock_acp_agent`.
 ///
 /// The script records its argv to `argv`, the `NORI_BROKER_URL` it received
-/// to `broker_url`, then runs the mock agent on its stdio. After the mock
+/// to `broker_url`, its `NORI_CLOUD_TRANSPORT` and `NORI_CLOUD_FORWARD_MCP`
+/// (or `unset`) to `transport` and `forward_mcp`, then runs the mock agent on its stdio. After the mock
 /// agent exits (it exits 0 on stdin EOF), the script APPENDS an `eof` line to
 /// the `released` marker — one line per child that saw EOF and finished its
 /// own teardown (post-#1276 that teardown is a *detach*, not a release).
@@ -52,6 +53,8 @@ impl FakeHandroll {
             "#!/bin/sh\n\
              printf '%s\\n' \"$@\" > '{dir}/argv'\n\
              printenv NORI_BROKER_URL > '{dir}/broker_url' 2>/dev/null\n\
+             printf '%s' \"${{NORI_CLOUD_TRANSPORT-unset}}\" > '{dir}/transport'\n\
+             printf '%s' \"${{NORI_CLOUD_FORWARD_MCP-unset}}\" > '{dir}/forward_mcp'\n\
              echo $$ >> '{dir}/pids'\n\
              '{mock}' 2>>'{dir}/agent_stderr'\n\
              status=$?\n\
@@ -244,6 +247,43 @@ fn test_cloud_mode_round_trips_prompt_through_handroll() {
     session
         .wait_for_text("Hello from cloud handroll!", TIMEOUT)
         .expect("prompt should round-trip through the handroll child");
+}
+
+/// Plain `nori cloud` runs Handroll on the broker's ACP transport, from the
+/// normal startup picker in an ordinary folder, without forwarding MCP
+/// servers. An explicit `NORI_CLOUD_TRANSPORT` reaches Handroll unchanged.
+#[test]
+#[cfg(target_os = "linux")]
+fn test_cloud_mode_selects_handroll_transport() {
+    for (selected, expected) in [
+        (None, "acp"),
+        (Some("legacy"), "legacy"),
+        (Some("acp"), "acp"),
+    ] {
+        let fake = FakeHandroll::new();
+        let folder = tempfile::tempdir().expect("ordinary folder");
+        let mut config = cloud_lifecycle_config(&fake).with_cwd(folder.path());
+        if let Some(transport) = selected {
+            config = config.with_agent_env("NORI_CLOUD_TRANSPORT", transport);
+        }
+
+        let mut session =
+            TuiSession::spawn_with_config(24, 80, config).expect("Failed to spawn nori cloud");
+        session
+            .wait_for_text("Start a new session", TIMEOUT)
+            .expect("plain nori cloud should open the cloud session picker");
+
+        assert!(
+            fake.wait_for_marker_text("transport", expected, TIMEOUT),
+            "NORI_CLOUD_TRANSPORT={selected:?} should reach handroll as {expected}, got: {:?}",
+            std::fs::read_to_string(fake.marker("transport")).ok()
+        );
+        assert_eq!(
+            std::fs::read_to_string(fake.marker("forward_mcp")).expect("read forward_mcp"),
+            "unset",
+            "nori cloud must not opt in to MCP forwarding"
+        );
+    }
 }
 
 /// On TUI exit the handroll child gets stdin EOF first — the detach signal —

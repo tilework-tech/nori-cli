@@ -361,8 +361,9 @@ conversation on the Nori Sessions broker. Differences from plain `nori`:
 - `/close` releases the cloud session.
 - Quitting leaves the cloud session running.
 
-Handroll must be on `PATH`, or named by `NORI_HANDROLL_BIN`. Handroll's own
-contract lives in the Handroll repo.
+Handroll must be on `PATH`, or named by `NORI_HANDROLL_BIN`. It uses the
+broker's ACP transport unless `NORI_CLOUD_TRANSPORT=legacy` is set. Handroll's
+own contract lives in the Handroll repo.
 
 ## Terminal tab title
 

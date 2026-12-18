@@ -25,7 +25,7 @@ owned by [`docs/commands.md`](../../docs/commands.md). Terms follow
 | `host/stdio.rs` | | `host --stdio --launch`: one managed launch as plain ACP |
 | `host/oneshot.rs` | `run_one_shot`, `OneShot` | `nori exec "prompt"` as an ACP v1 client of a host |
 | `host/session_lookup.rs`, `host/table.rs` | | Resolve a session from an ID prefix; `host ls` output |
-| `cloud.rs` | | Resolve `nori-handroll` (`NORI_HANDROLL_BIN`, then `PATH`); build the `nori-cloud` agent entry |
+| `cloud.rs` | | Resolve `nori-handroll` (`NORI_HANDROLL_BIN`, then `PATH`); build the `nori-cloud` agent entry, defaulting `NORI_CLOUD_TRANSPORT` to `acp` |
 | `auth.rs`, `auth/` | `AuthCommand` | `nori auth`: status, `set-key`, `remove-key`, `prefer-api-key`, `prefer-login` |
 | `stdin_prompt.rs` | `resolve_prompt`, `restore_stdin_from_terminal` | Compose a prompt from the argument and piped stdin |
 | `debug_sandbox.rs`, `debug_sandbox/`, `lib.rs` | `SeatbeltCommand`, `LandlockCommand`, `WindowsCommand` | `nori sandbox macos\|linux\|windows` |
@@ -79,6 +79,10 @@ frontend could need in the crate below it; this crate stays a dispatcher.
   written.
 - `nori cloud` sets the agent to `nori-cloud` after flag merging, so `--agent`
   cannot bypass Sessions. All broker logic lives in `nori-handroll`.
+- The cloud child gets `NORI_CLOUD_TRANSPORT=acp` only when the CLI's own
+  environment lacks it, so an explicit `legacy` or `acp` is inherited
+  unchanged. The CLI never sets `NORI_CLOUD_FORWARD_MCP`; forwarding stays
+  opt-in.
 - An `AnalyticsReporter` is created only for routes that run an agent:
   interactive, cloud, and plaintext exec. Event names are owned by
   `nori-monorepo: docs/analytics.md`.

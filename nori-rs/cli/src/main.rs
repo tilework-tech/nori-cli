@@ -124,6 +124,10 @@ struct ResumeCommand {
 }
 
 #[derive(Debug, Parser)]
+#[command(after_help = "Environment:\n  \
+    NORI_CLOUD_TRANSPORT=acp|legacy  Broker transport; unset uses acp. Set legacy to roll back.\n  \
+    NORI_CLOUD_FORWARD_MCP=1         Opt in to offering your MCP servers (acp only).\n  \
+    NORI_HANDROLL_BIN=<path>         nori-handroll to run instead of the one on PATH.")]
 struct CloudCommand {
     /// Attach to the org's onboarding session (agent-led first-run setup)
     /// instead of opening the session picker.
@@ -543,6 +547,7 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
                 &handroll_bin,
                 nori_config.cloud_broker_url.as_deref(),
                 cloud_cmd.onboard,
+                std::env::var_os(nori_cli::cloud::CLOUD_TRANSPORT_ENV).is_some(),
             )];
             // Cloud entry is picker-first: list live sessions before
             // anything can claim a VM; creating one is an explicit pick.

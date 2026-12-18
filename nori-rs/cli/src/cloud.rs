@@ -14,6 +14,10 @@ use nori_config::AgentConfigToml;
 /// Registry slug for the pinned cloud agent.
 pub const CLOUD_AGENT_SLUG: &str = "nori-cloud";
 
+/// Handroll's cloud transport selector. `acp` uses the broker's `/acp`
+/// connection; `legacy` uses the older session facade.
+pub const CLOUD_TRANSPORT_ENV: &str = "NORI_CLOUD_TRANSPORT";
+
 /// Official one-liner that installs the stable `nori-handroll` release.
 const HANDROLL_INSTALL_COMMAND: &str = "curl -fsSL https://norisessions.com/install.sh | bash";
 
@@ -72,14 +76,22 @@ fn is_executable_file(path: &Path) -> bool {
 /// configured broker URL (if any) translated to `NORI_BROKER_URL`. With
 /// `onboard`, the child acquires the org's onboarding session instead of
 /// claiming a fresh one.
+///
+/// The child uses the ACP transport unless `transport_selected` says the
+/// user already set `NORI_CLOUD_TRANSPORT`; the child inherits that value
+/// unchanged, so `legacy` stays available as a rollback.
 pub fn cloud_agent_config(
     handroll_bin: &Path,
     broker_url: Option<&str>,
     onboard: bool,
+    transport_selected: bool,
 ) -> AgentConfigToml {
     let mut env = std::collections::HashMap::new();
     if let Some(url) = broker_url {
         env.insert("NORI_BROKER_URL".to_string(), url.to_string());
+    }
+    if !transport_selected {
+        env.insert(CLOUD_TRANSPORT_ENV.to_string(), "acp".to_string());
     }
     let mut args = vec!["cloud-acp".to_string()];
     if onboard {
@@ -195,7 +207,7 @@ mod tests {
 
     #[test]
     fn cloud_agent_pins_handroll_cloud_acp() {
-        let config = cloud_agent_config(Path::new("/opt/bin/nori-handroll"), None, false);
+        let config = cloud_agent_config(Path::new("/opt/bin/nori-handroll"), None, false, false);
 
         assert_eq!(config.slug, CLOUD_AGENT_SLUG);
         let resolved = config
@@ -227,7 +239,7 @@ mod tests {
 
     #[test]
     fn onboard_appends_the_cloud_acp_onboard_flag() {
-        let config = cloud_agent_config(Path::new("/opt/bin/nori-handroll"), None, true);
+        let config = cloud_agent_config(Path::new("/opt/bin/nori-handroll"), None, true, false);
         let resolved = config
             .distribution
             .resolve()
@@ -250,6 +262,7 @@ mod tests {
             Path::new("/opt/bin/nori-handroll"),
             Some("http://broker.test:19400"),
             false,
+            false,
         );
 
         let resolved = config
@@ -266,5 +279,53 @@ mod tests {
             }
             other => panic!("cloud agent must use a local distribution, got: {other:?}"),
         }
+    }
+
+    fn local_env(config: AgentConfigToml) -> std::collections::HashMap<String, String> {
+        match config
+            .distribution
+            .resolve()
+            .expect("distribution must be valid")
+        {
+            nori_config::ResolvedDistribution::Local { env, .. } => env,
+            other => panic!("cloud agent must use a local distribution, got: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn unset_transport_selects_acp_without_forwarding_mcp() {
+        for onboard in [false, true] {
+            let env = local_env(cloud_agent_config(
+                Path::new("/opt/bin/nori-handroll"),
+                None,
+                onboard,
+                false,
+            ));
+
+            assert_eq!(
+                env.get("NORI_CLOUD_TRANSPORT").map(String::as_str),
+                Some("acp"),
+                "[cloud] plain nori cloud must use the broker's ACP transport"
+            );
+            assert!(
+                !env.contains_key("NORI_CLOUD_FORWARD_MCP"),
+                "MCP forwarding must stay opt-in, got: {env:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn user_selected_transport_reaches_handroll_unchanged() {
+        let env = local_env(cloud_agent_config(
+            Path::new("/opt/bin/nori-handroll"),
+            None,
+            false,
+            true,
+        ));
+
+        assert!(
+            !env.contains_key("NORI_CLOUD_TRANSPORT"),
+            "an explicit NORI_CLOUD_TRANSPORT (legacy or acp) must be inherited, not replaced, got: {env:?}"
+        );
     }
 }
