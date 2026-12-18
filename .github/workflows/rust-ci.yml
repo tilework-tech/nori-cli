@@ -153,7 +153,9 @@ jobs:
         if: matrix.task == 'test'
         run: |
           mkdir -p target/mock-acp-out # build mock-acp-agent to a known location for E2E tests
-          cargo +nightly build -p mock-acp-agent --profile ci-test --target ${{ matrix.target }} --artifact-dir target/mock-acp-out -Z unstable-options
+          # Stable toolchain: a nightly regression must not break the test build.
+          cargo build -p mock-acp-agent --profile ci-test --target ${{ matrix.target }}
+          cp target/${{ matrix.target }}/ci-test/mock_acp_agent target/mock-acp-out/
           cargo build -p nori-cli -p nori-tui --bin nori --bin nori-tui --profile ci-test --target ${{ matrix.target }}
       - name: cargo nextest
         if: matrix.task == 'test'
