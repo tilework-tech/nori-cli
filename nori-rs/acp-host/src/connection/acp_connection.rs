@@ -32,6 +32,7 @@ use super::DelegatedRequest;
 use super::child_lifecycle::ChildHandle;
 use super::child_lifecycle::SHUTDOWN_GRACE;
 use super::child_lifecycle::StderrTail;
+use super::cursors::Cursors;
 use super::wire_log::WireDirection;
 use super::wire_log::WireLogger;
 use crate::registry::AcpAgentConfig;
@@ -74,6 +75,7 @@ fn schema_request_id(id: serde_json::Value) -> RequestId {
 /// - Session notifications and approval requests are forwarded via channels.
 /// - All session-domain traffic flows through a single ordered inbox.
 pub struct AcpConnection {
+    cursors: std::sync::Arc<Cursors>,
     /// Connection context for sending requests to the agent.
     cx: ConnectionTo<Agent>,
 
@@ -131,6 +133,8 @@ async fn establish_connection(
     event_rx: mpsc::Receiver<ConnectionEvent>,
     initialize_event_tx: Option<mpsc::Sender<AcpEvent>>,
 ) -> Result<AcpConnection> {
+    let cursors = std::sync::Arc::new(Cursors::default());
+    let cursor_updates = cursors.clone();
     let connection_event_tx = event_tx.clone();
     let event_tx_for_notifications = event_tx.clone();
     let event_tx_for_load = event_tx.clone();
@@ -157,6 +161,21 @@ async fn establish_connection(
     let connection_task = AbortOnDropHandle::new(tokio::spawn(async move {
         let result = Client
             .builder()
+            .on_receive_dispatch(
+                async move |message: agent_client_protocol::Dispatch, _connection| {
+                    if let agent_client_protocol::Dispatch::Notification(notification) = &message
+                        && notification.method() == "session/update"
+                        && cursor_updates.consume(notification.params())
+                    {
+                        return Ok(agent_client_protocol::Handled::Yes);
+                    }
+                    Ok(agent_client_protocol::Handled::No {
+                        message,
+                        retry: false,
+                    })
+                },
+                agent_client_protocol::on_receive_dispatch!(),
+            )
             .on_receive_notification(
                 {
                     let event_tx = event_tx_for_notifications;
@@ -373,10 +392,7 @@ async fn establish_connection(
                 agent_client_protocol::on_receive_dispatch!(),
             )
             .connect_with(transport, |connection: ConnectionTo<Agent>| async move {
-                // Sent untyped so the raw result survives: the pinned schema
-                // drops capabilities it does not model (e.g. `auth.status`).
-                let request = agent_client_protocol::UntypedMessage::new(
-                    "initialize",
+                let mut params = serde_json::to_value(
                     acp::InitializeRequest::new(ProtocolVersion::LATEST)
                         .client_capabilities(
                             acp::ClientCapabilities::new().fs(acp::FileSystemCapabilities::new()
@@ -388,7 +404,13 @@ async fn establish_connection(
                                 .title("nori CLI"),
                         ),
                 )?;
-                let request = connection.send_request(request);
+                params["clientCapabilities"]["session"]["cursors"] = serde_json::json!({});
+                // Sent untyped so the raw result survives: the pinned schema
+                // drops capabilities it does not model (e.g. `auth.status`).
+                let request = connection.send_request(agent_client_protocol::UntypedMessage::new(
+                    "initialize",
+                    params,
+                )?);
                 let request_id = schema_request_id(request.id());
                 let response = request.block_task().await.and_then(|raw| {
                     serde_json::from_value::<acp::InitializeResponse>(raw.clone())
@@ -455,6 +477,7 @@ async fn establish_connection(
 
     Ok(AcpConnection {
         cx,
+        cursors,
         agent_capabilities: capabilities,
         key_auth_method: None,
         initialize_meta,
@@ -861,6 +884,7 @@ impl AcpConnection {
         mcp_servers: Vec<acp::McpServer>,
         request_started: Option<mpsc::UnboundedSender<RequestId>>,
     ) -> Result<acp::SessionId> {
+        self.cursors.begin_load(session_id);
         let params =
             acp::LoadSessionRequest::new(session_id.to_string(), cwd).mcp_servers(mcp_servers);
         let (request_id, response) = self
@@ -936,11 +960,87 @@ impl AcpConnection {
         cwd: &Path,
         mcp_servers: Vec<acp::McpServer>,
     ) -> Result<acp::SessionId> {
-        let request = self.cx.send_request(
-            acp::ForkSessionRequest::new(session_id.to_string(), cwd).mcp_servers(mcp_servers),
+        self.fork_session_at(session_id, cwd, mcp_servers, None)
+            .await
+    }
+
+    /// Fork-capable cursor at the final entity of the most recent turn.
+    pub fn turn_cursor(&self, session_id: &str) -> Option<String> {
+        self.cursors.end(session_id)
+    }
+
+    /// Freeze an idle session without publishing a new foreground session.
+    pub async fn checkpoint_session(
+        &self,
+        session_id: &str,
+        cwd: &Path,
+        mcp_servers: Vec<acp::McpServer>,
+    ) -> Result<acp::SessionId> {
+        let caps = &self.agent_capabilities.session_capabilities;
+        anyhow::ensure!(
+            caps.fork.is_some() && caps.close.is_some(),
+            "agent cannot checkpoint sessions"
         );
+        let _checkpoint = self.cursors.checkpoint(session_id)?;
+        let child = self
+            .cx
+            .send_request(
+                acp::ForkSessionRequest::new(session_id.to_owned(), cwd).mcp_servers(mcp_servers),
+            )
+            .block_task()
+            .await
+            .context("Failed to create ACP checkpoint")?
+            .session_id;
+        anyhow::ensure!(
+            child.0.as_ref() != session_id,
+            "agent returned the active session as a checkpoint"
+        );
+        self.cx
+            .send_request(acp::CloseSessionRequest::new(child.clone()))
+            .block_task()
+            .await
+            .context("Failed to close ACP checkpoint")?;
+        Ok(child)
+    }
+
+    /// Fork from a session-scoped cursor, or its current head when omitted.
+    pub async fn fork_session_at(
+        &self,
+        session_id: &str,
+        cwd: &Path,
+        mcp_servers: Vec<acp::McpServer>,
+        cursor_id: Option<&str>,
+    ) -> Result<acp::SessionId> {
+        anyhow::ensure!(
+            self.agent_capabilities.session_capabilities.fork.is_some(),
+            "agent does not support session/fork"
+        );
+        let mut params = serde_json::to_value(
+            acp::ForkSessionRequest::new(session_id.to_owned(), cwd).mcp_servers(mcp_servers),
+        )?;
+        if let Some(cursor) = cursor_id {
+            anyhow::ensure!(
+                self.cursors.can_fork(session_id, cursor),
+                "agent invalidated this fork point"
+            );
+            params["cursorId"] = cursor.into();
+        }
+        let request = self
+            .cx
+            .send_request(agent_client_protocol::UntypedMessage::new(
+                "session/fork",
+                params,
+            )?);
         let request_id = schema_request_id(request.id());
-        let response = request.block_task().await;
+        let response = request.block_task().await.and_then(|value| {
+            serde_json::from_value::<acp::ForkSessionResponse>(value).map_err(Into::into)
+        });
+        if let Some(cursor) = cursor_id
+            && let Err(err) = &response
+            && i32::from(err.code) == -32602
+        {
+            self.cursors.invalidate(session_id, cursor);
+        }
         let _ = self
             .event_tx
             .send(ConnectionEvent::Acp(Box::new(AcpEvent::Response {
@@ -1070,12 +1170,32 @@ impl AcpConnection {
         prompt_meta: Option<acp::Meta>,
         request_started: Option<oneshot::Sender<Result<RequestId>>>,
     ) -> (RequestId, Result<acp::StopReason>) {
+        self.prompt_with_boundary(
+            session_id,
+            prompt,
+            prompt_meta,
+            request_started,
+            |_| async {},
+        )
+        .await
+    }
+
+    /// Capture an exact position before publishing completion or admitting another prompt.
+    pub async fn prompt_with_boundary<F: AsyncFnOnce(RequestId)>(
+        &self,
+        session_id: acp::SessionId,
+        prompt: Vec<acp::ContentBlock>,
+        prompt_meta: Option<acp::Meta>,
+        request_started: Option<oneshot::Sender<Result<RequestId>>>,
+        boundary: F,
+    ) -> (RequestId, Result<acp::StopReason>) {
         debug!(
             target: "acp_event_flow",
             session_id = %session_id,
             content_blocks = prompt.len(),
             "Transport sending ACP session/prompt request"
         );
+        self.cursors.begin_turn(&session_id.0);
         let request = self
             .cx
             .send_request(acp::PromptRequest::new(session_id.clone(), prompt).meta(prompt_meta));
@@ -1084,6 +1204,12 @@ impl AcpConnection {
             let _ = request_started.send(Ok(request_id.clone()));
         }
         let response = request.block_task().await;
+        if response
+            .as_ref()
+            .is_ok_and(|r| r.stop_reason == acp::StopReason::EndTurn)
+        {
+            boundary(request_id.clone()).await;
+        }
         let _ = self
             .event_tx
             .send(ConnectionEvent::Acp(Box::new(AcpEvent::Response {

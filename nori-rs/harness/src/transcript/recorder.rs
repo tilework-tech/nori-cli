@@ -131,13 +131,14 @@ impl TranscriptRecorder {
             );
             let replay_end =
                 nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::ReplayFinished);
-            for event in std::iter::once(replay_start)
+            let mut replay = std::iter::once(replay_start)
                 .chain(events)
                 .chain(std::iter::once(replay_end))
-            {
-                batch.push_str(&serialize_line(&TranscriptLine::new(
-                    TranscriptEntry::SessionEvent(SessionEventEntry::new(event)),
-                ))?);
+                .map(|event| TranscriptEntry::SessionEvent(SessionEventEntry::new(event)))
+                .collect::<Vec<_>>();
+            super::turns::restore_positions(transcript, &mut replay);
+            for entry in replay {
+                batch.push_str(&serialize_line(&TranscriptLine::new(entry))?);
             }
         } else {
             for line in transcript.entries.iter().skip(1) {

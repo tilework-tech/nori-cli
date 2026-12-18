@@ -23,6 +23,7 @@ about sessions, turns, or terminals. Terms follow
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
+| `connection/cursors.rs` | `Cursors` | Track session-scoped ACP fork points and their revocation |
 | `connection/auth_status.rs` | `AgentAuthStatus` | Draft ACP `auth/status` query: capability check, 3 s bound, RFD and Claude Agent response shapes |
 | `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `StderrTail`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, shared stderr tail |
 | `connection/mod.rs` | `ConnectionEvent`, `DelegatedRequest` | Raw events in source order, requests the client must answer |
@@ -64,8 +65,12 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 
 ## Invariants
 
-- Publish raw ACP as received. `ConnectionEvent::Acp` carries the exact
-  agent traffic. Reduction happens in the session runtime.
+- `ConnectionEvent::Acp` carries foreground ACP traffic for the runtime to
+  reduce. The connection consumes draft `cursor_update` notifications before
+  the pinned SDK decodes them. A turn cursor must allow forking and point
+  after the final entity of that turn. Replay replaces the available cursors.
+- A private checkpoint uses `session/fork` and `session/close` without
+  changing the foreground configuration or emitting `SessionClosed`.
 - `spawn` bounds `initialize` at 15 s (`INITIALIZE_TIMEOUT`), under the
   callers' 20 s preparation timeouts, and reports the agent's stderr tail.
   The timeout returns directly: dropping the handshake closes the agent's

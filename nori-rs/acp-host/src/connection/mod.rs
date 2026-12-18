@@ -11,6 +11,7 @@ pub mod acp_connection;
 mod auth_status;
 pub use auth_status::AgentAuthStatus;
 mod child_lifecycle;
+mod cursors;
 pub use child_lifecycle::AgentProcess;
 pub use child_lifecycle::ChildHandle;
 pub use child_lifecycle::StderrTail;

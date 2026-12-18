@@ -21,6 +21,16 @@ pub struct SessionEventEntry {
     pub history_incomplete: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub response_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) fork_point: Option<ForkPoint>,
+}
+
+/// The owning session is retained when a child inherits this turn.
+/// A closed checkpoint is itself the fork source and needs no cursor.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct ForkPoint {
+    pub session: String,
+    pub cursor: Option<String>,
 }
 
 impl SessionEventEntry {
@@ -45,6 +55,7 @@ impl SessionEventEntry {
             historical_evidence: false,
             history_incomplete: false,
             response_kind,
+            fork_point: None,
         }
     }
 }
@@ -68,6 +79,7 @@ struct StoredSessionEvent {
     history_incomplete: bool,
     #[serde(default)]
     response_kind: Option<String>,
+    fork_point: Option<ForkPoint>,
 }
 
 impl TryFrom<StoredSessionEvent> for SessionEventEntry {
@@ -107,6 +119,7 @@ impl TryFrom<StoredSessionEvent> for SessionEventEntry {
             historical_evidence: stored.historical_evidence,
             history_incomplete: stored.history_incomplete,
             response_kind: stored.response_kind,
+            fork_point: stored.fork_point,
         })
     }
 }

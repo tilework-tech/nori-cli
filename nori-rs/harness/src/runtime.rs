@@ -116,6 +116,7 @@ enum HarnessCommand {
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     Branch {
+        turn: Option<usize>,
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     Undo {
@@ -638,8 +639,20 @@ impl HarnessHandle {
 
     /// Branch the conversation at its current head via ACP `session/fork`.
     pub async fn branch(&self) -> anyhow::Result<()> {
-        self.request(|response_tx| HarnessCommand::Branch { response_tx })
-            .await
+        self.request(|response_tx| HarnessCommand::Branch {
+            turn: None,
+            response_tx,
+        })
+        .await
+    }
+
+    /// Branch immediately after a one-based completed turn.
+    pub async fn branch_at(&self, turn: usize) -> anyhow::Result<()> {
+        self.request(|response_tx| HarnessCommand::Branch {
+            turn: Some(turn),
+            response_tx,
+        })
+        .await
     }
 
     pub async fn undo(&self) -> anyhow::Result<()> {
@@ -1362,8 +1375,8 @@ pub(crate) fn launch_session_from(
                     HarnessCommand::Compact { response_tx } => {
                         let _ = response_tx.send(backend_for_agent.compact().await);
                     }
-                    HarnessCommand::Branch { response_tx } => {
-                        let _ = response_tx.send(backend_for_agent.branch().await);
+                    HarnessCommand::Branch { turn, response_tx } => {
+                        let _ = response_tx.send(backend_for_agent.branch(turn).await);
                     }
                     HarnessCommand::Undo { response_tx } => {
                         let _ = response_tx.send(backend_for_agent.undo().await);
@@ -1482,6 +1495,7 @@ pub(crate) fn launch_session_from(
         });
 
         // Drop our Arc reference; the typed command task owns the backend.
+        let fork_points = Arc::clone(&backend.fork_points);
         drop(backend);
 
         let mut recorder_stopped = false;
@@ -1499,7 +1513,10 @@ pub(crate) fn launch_session_from(
             if matches!(event, SessionEvent::Nori(NoriEvent::ReplayStarted(_))) {
                 replaying = true;
             }
-            let evidence = observe_context_event(&context_timeline, &event).await;
+            let mut evidence = observe_context_event(&context_timeline, &event).await;
+            if let SessionEvent::Acp(AcpEvent::Response { request_id, .. }) = &event {
+                evidence.fork_point = fork_points.lock().await.remove(request_id);
+            }
             if let Some(recorder) = transcript_recorder_cell.read().await.clone() {
                 if !(history_already_seeded && replaying)
                     && let Err(error) = recorder.record_session_event(&evidence).await

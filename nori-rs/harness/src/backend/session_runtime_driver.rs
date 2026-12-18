@@ -915,11 +915,12 @@ impl AcpBackend {
                     );
                     let (wire_request_id, result) = backend
                         .connection
-                        .prompt_with_request_id(
-                            session_id,
+                        .prompt_with_boundary(
+                            session_id.clone(),
                             prompt,
                             prompt_meta_for_task,
                             Some(transport_started_tx),
+                            async |id| backend.save_fork_point(&session_id, id).await,
                         )
                         .await;
                     match result {
