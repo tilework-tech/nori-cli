@@ -13,7 +13,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
 
 use codex_rmcp_client::OAuthCredentialsStoreMode;
 use tokio::sync::mpsc;
@@ -34,7 +33,6 @@ use crate::session_event_fanout::SessionEventFanout;
 use crate::transcript::Transcript;
 use nori_protocol::AcpEvent;
 use nori_protocol::NoriEvent;
-use nori_protocol::Notice;
 use nori_protocol::RequestFailure;
 use nori_protocol::RequestFailureKind;
 use nori_protocol::SessionEndReason;
@@ -42,24 +40,6 @@ use nori_protocol::SessionEnded;
 pub use nori_protocol::SessionEvent;
 use nori_protocol::acp;
 use nori_protocol::acp::v1::SessionConfigOption;
-
-/// Duration before showing a warning that connection is taking too long.
-const CONNECT_WARNING_SECS: u64 = 8;
-/// Duration after the warning before forcibly aborting the connection attempt.
-const CONNECT_ABORT_SECS: u64 = 30;
-
-/// Two-phase timeout: warn after `CONNECT_WARNING_SECS`, abort after an
-/// additional `CONNECT_ABORT_SECS`.
-async fn spawn_timeout_sequence(event_tx: &SessionEventFanout) {
-    tokio::time::sleep(Duration::from_secs(CONNECT_WARNING_SECS)).await;
-    let _ = event_tx.send(SessionEvent::Nori(NoriEvent::Notice(Notice {
-        message: format!(
-            "Connection is taking longer than expected. \
-             Will abort in {CONNECT_ABORT_SECS}s if still unresponsive."
-        ),
-    })));
-    tokio::time::sleep(Duration::from_secs(CONNECT_ABORT_SECS)).await;
-}
 
 fn forward_connect_event(
     event_tx: &SessionEventFanout,
@@ -1104,6 +1084,8 @@ pub(crate) fn launch_session_from(
         // session-domain events.
         let (backend_event_tx, mut backend_event_rx) = mpsc::channel(32);
 
+        let startup_output = crate::connect_timeout::StartupOutput::default();
+        let connect_startup_output = Arc::clone(&startup_output);
         let connect = async move {
             let agent = match source {
                 SessionAgentSource::Prepared(agent) => *agent,
@@ -1124,6 +1106,7 @@ pub(crate) fn launch_session_from(
                     }
                 }
             };
+            let _ = connect_startup_output.set(agent.startup_output());
             let failure_label = match &start {
                 SessionStart::New => "Failed to start ACP session",
                 SessionStart::Resume(_) => "Failed to resume ACP session",
@@ -1149,7 +1132,7 @@ pub(crate) fn launch_session_from(
         // Race backend init against shutdown requests and a timeout.
         // This ensures the user can always exit even if the backend hangs.
         let mut connect = std::pin::pin!(connect);
-        let mut timeout = std::pin::pin!(spawn_timeout_sequence(&event_tx));
+        let mut timeout = std::pin::pin!(crate::connect_timeout::spawn_timeout_sequence(&event_tx));
         let mut pending_commands = VecDeque::new();
         let mut raw_acp_error_observed = false;
         let mut startup_evidence = Vec::new();
@@ -1218,7 +1201,7 @@ pub(crate) fn launch_session_from(
             }
             () = &mut timeout => {
                 tracing::warn!("ACP backend connection timed out");
-                let message = "Connection timed out. The agent did not respond.".to_string();
+                let message = crate::connect_timeout::timeout_message(&startup_output);
                 let _ = event_tx.send(SessionEvent::Nori(NoriEvent::RequestFailed(
                     RequestFailure {
                         request_id: None,
