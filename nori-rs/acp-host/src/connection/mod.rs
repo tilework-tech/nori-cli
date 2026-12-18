@@ -13,6 +13,7 @@ pub use auth_status::AgentAuthStatus;
 mod child_lifecycle;
 pub use child_lifecycle::AgentProcess;
 pub use child_lifecycle::ChildHandle;
+pub use child_lifecycle::StderrTail;
 pub mod mcp;
 mod wire_log;
 

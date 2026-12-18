@@ -211,6 +211,23 @@ impl PreparedAgent {
             .capabilities()
     }
 
+    /// The agent's display name and its recent stderr, which stay readable
+    /// after activation consumes this value.
+    #[expect(
+        clippy::expect_used,
+        reason = "PreparedAgent typestate guarantees ownership until consuming activation"
+    )]
+    pub(crate) fn startup_output(&self) -> (String, crate::connection::StderrTail) {
+        let connection = self
+            .connection
+            .as_ref()
+            .expect("prepared connection is present until activation");
+        (
+            self.agent_config.display_name.clone(),
+            connection.stderr_tail(),
+        )
+    }
+
     /// Configuration the session will be activated with, until activation.
     pub(crate) fn activation_config_mut(&mut self) -> Option<&mut AcpBackendConfig> {
         self.config.as_mut()

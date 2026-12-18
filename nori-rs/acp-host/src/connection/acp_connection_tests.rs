@@ -1495,3 +1495,33 @@ for raw in sys.stdin:
     assert!(ids.try_recv().is_ok());
     assert!(ids.try_recv().is_err());
 }
+
+/// An agent that never answers `initialize` fails spawn after the
+/// initialize timeout, naming the agent and the step and carrying its
+/// recent stderr, instead of hanging until an outer caller gives up.
+#[tokio::test]
+async fn test_unanswered_initialize_times_out_with_child_stderr() {
+    let temp_dir = tempdir().expect("temp dir");
+    let config = script_agent_config(
+        temp_dir.path(),
+        "#!/bin/sh\necho 'Resolving dependencies' >&2\nexec cat >/dev/null\n",
+    );
+
+    let started = std::time::Instant::now();
+    let error = AcpConnection::spawn_with_initialize_timeout(
+        &config,
+        temp_dir.path(),
+        nori_config::AcpProxyConfig::disabled(),
+        std::time::Duration::from_secs(1),
+    )
+    .await
+    .err()
+    .expect("spawn should fail when initialize is never answered");
+
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(
+        format!("{error:#}"),
+        "Script Agent did not answer ACP initialize within 1s. \
+         Last agent output:\nResolving dependencies"
+    );
+}
