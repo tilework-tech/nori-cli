@@ -560,6 +560,35 @@ impl MockAgent {
             return Ok(acp::PromptResponse::new(acp::StopReason::EndTurn));
         }
 
+        // `mock:enter-mode:<id>` switches the adapter's own mode during the
+        // turn, as Claude Code does when it enters plan mode. Only a block
+        // that starts with it counts, so a replayed history quoting an
+        // earlier prompt does not switch again.
+        if let Some(mode) = arguments
+            .prompt
+            .iter()
+            .find_map(|block| match block {
+                acp::ContentBlock::Text(text) => text.text.strip_prefix("mock:enter-mode:"),
+                _ => None,
+            })
+            .and_then(|rest| rest.split_whitespace().next())
+            .filter(|mode| modes::is_advertised(mode))
+        {
+            let options = {
+                let mut sessions = self.state.session_configs.lock().unwrap();
+                let config = sessions
+                    .entry(session_id.to_string())
+                    .or_insert_with(default_session_config);
+                config.mode = Some(mode.to_owned());
+                config_options_for_state(config)
+            };
+            self.send_update(
+                session_id.clone(),
+                acp::SessionUpdate::ConfigOptionUpdate(acp::ConfigOptionUpdate::new(options)),
+            )
+            .await?;
+        }
+
         // `mock:request-permission` asks for permission for the default
         // command; `mock:request-permission:<command>` names the command, so
         // requests from different sessions can be told apart.

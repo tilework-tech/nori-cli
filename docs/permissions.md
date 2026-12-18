@@ -35,12 +35,17 @@ exactly as `on-request` does.
 
 | Agent | `ask` | `agent` and `approve-all` |
 |---|---|---|
-| `claude-code` | adapter mode `default` | adapter mode `acceptEdits` |
-| `codex` | adapter mode `read-only` | adapter mode `workspace-write` |
+| `claude-code` | adapter mode `default` | the agent keeps the mode it chose; out of `default` into `auto`, else `acceptEdits` |
+| `codex` | adapter mode `read-only` | the agent keeps the mode it chose; out of `read-only` into `agent`, else `workspace-write` |
 | `gemini`, `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, custom agents | not offered | the agent keeps the mode it chose |
 
 - Nori offers `ask` only when the agent's `mode` option lists the value in
   the table.
+- Under `agent` and `approve-all`, the adapter starts in its own default,
+  which follows the user's adapter settings (Claude Code
+  `permissions.defaultMode`, Codex `default_permissions`). Nori moves it only
+  out of its strict mode (the `ask` column), into the first mode the table
+  lists for `agent` that the adapter offers.
 - Nori sets the adapter's mode with `session/set_config_option` on the
   agent's `mode` option.
 
@@ -86,6 +91,13 @@ exactly as `on-request` does.
   `config_option_update`.
 - The host remembers each session's mode and applies it again when the
   session restarts.
+- A reopened session gets back the adapter options its transcript last
+  recorded, model first and mode last: options a client set, a mode chosen
+  in the TUI (Shift+Tab, `/config`), or one the agent entered itself. The
+  remembered model wins over `[default_models]`. The adapter's mode does
+  not come back under `ask`, where Nori sets the strict mode, nor when it is
+  the strict mode itself, which the transcript cannot tell apart from
+  Nori's own move into it.
 
 ### Child sessions
 

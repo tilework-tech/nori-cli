@@ -589,6 +589,16 @@ impl AcpBackend {
             )
         };
 
+        if let Some(transcript) = transcript {
+            session_defaults::restore_remembered_options(
+                &connection,
+                &session_id,
+                transcript,
+                config,
+            )
+            .await;
+        }
+
         if !deferred_replay_client_events.is_empty() {
             let mut replay_events_for_goal_state = initial_goal_replay_events;
             replay_events_for_goal_state.extend(deferred_replay_client_events.iter().cloned());

@@ -32,6 +32,7 @@ pub(crate) mod normalized;
 pub use nori_acp_host::registry;
 pub mod adapter_modes;
 pub mod permission_mode;
+pub mod remembered_options;
 pub use nori_acp_host::token_provider;
 pub mod follow_up;
 pub use follow_up::FollowUpIntent;

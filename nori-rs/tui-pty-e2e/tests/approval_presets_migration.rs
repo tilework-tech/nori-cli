@@ -159,8 +159,9 @@ fn badge(tui: &mut TuiSession, mode: &str) {
 fn the_agent_mode_badge_follows_the_host_mode_and_the_session_on_screen() {
     let (_home, folder) = home_with("");
     let mut tui = launch(&folder);
-    // Agent puts Claude Code in acceptEdits; Ask puts it in default.
-    badge(&mut tui, "acceptEdits");
+    // Agent moves Claude Code out of its strict default into auto; Ask puts
+    // it back in default.
+    badge(&mut tui, "auto");
 
     tui.send_str("/approvals").unwrap();
     tui.settle(std::time::Duration::from_millis(900));
@@ -186,7 +187,7 @@ fn the_agent_mode_badge_follows_the_host_mode_and_the_session_on_screen() {
         );
         tui.settle(std::time::Duration::from_millis(50));
     }
-    badge(&mut tui, "acceptEdits");
+    badge(&mut tui, "auto");
 
     tui.send_key(tui_pty_e2e::Key::Alt(',')).unwrap();
     footer_mode(&mut tui, "Ask");
