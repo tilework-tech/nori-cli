@@ -3,6 +3,12 @@
 Nori gives Claude Code, Codex, and other coding agents the same terminal
 interface for chat, approvals, and saved sessions.
 
+<!-- Launch banner (temporary): remove about two weeks after it lands. -->
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=tzGt535tEGQ"><img src="https://i.ytimg.com/vi/tzGt535tEGQ/maxresdefault.jpg" width="480" alt="Launch film poster: three retro monitors running Nori above a glowing npm i -g @noriagentic/cli"><br>▶ Watch the Nori CLI 1.0 launch film (1 min, YouTube)</a>
+</p>
+<!-- End launch banner -->
+
 ```sh
 npm i -g @noriagentic/cli
 ```
