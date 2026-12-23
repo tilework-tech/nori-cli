@@ -109,7 +109,7 @@ fetched agents use `@latest` unless `[acp_adapters.<id>] version` pins one.
 | Claude Code  | `@agentclientprotocol/claude-agent-acp@latest`                    | Yes             |
 | Codex        | `@agentclientprotocol/codex-acp@latest`                           | Yes             |
 | Grok Build   | `grok agent stdio` on `PATH`, or `npx @xai-official/grok@latest agent stdio` | Fallback        |
-| Pi           | `npx pi-acp@latest` with `@earendil-works/pi-coding-agent@latest` | Yes             |
+| Pi           | `openma-pi-acp` on `PATH`, or `npx @openma/pi-acp@0.1.9` with local Pi or `@earendil-works/pi-coding-agent@1.11.0` | Fallback        |
 | Antigravity  | `agy acp --disable-telemetry`                                     | No, on `PATH`   |
 | OpenCode     | `opencode acp`                                                    | No, on `PATH`   |
 | Cursor Agent | `cursor-agent acp`, or `agent acp`                                | No, on `PATH`   |

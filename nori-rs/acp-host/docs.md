@@ -94,9 +94,15 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   `grok-build`, `opencode`, `cursor`, `hermes`) prefer the user's installed
   binary on `PATH`; `grok-build` falls back to `npx @xai-official/grok` when
   `grok` is absent or `[acp_adapters.grok-build] version` is set. For local Pi
-  launches, the [launcher](src/launch/openma.cjs) points OpenMA at the SDK
-  supplied by the [registry](src/registry.rs). OpenMA otherwise skips SDK peers
-  in npm’s execution cache. Managed launches use the deployment’s adapter path.
+  launches without a version pin, the [registry](src/registry.rs) runs
+  `openma-pi-acp` directly from `PATH` when a Pi SDK (`pi` on `PATH` or
+  `PI_ACP_PI_PACKAGE_DIR`) is present; otherwise the
+  [launcher](src/launch/openma.cjs) prefers a compatible user-installed Pi
+  (`PI_ACP_PI_PACKAGE_DIR`, project `node_modules`, or `pi` on `PATH`) and
+  falls back to the bundled SDK when none is installed or the local copy is
+  outside OpenMA's peer range. The registry also defaults
+  `PI_ACP_QUIET_STARTUP=1` and `PI_SKIP_VERSION_CHECK=1` for Pi when unset.
+  Managed launches use the deployment's adapter path.
 - The host wire (endpoints, auth, control roles, client limit, side sessions,
   error codes) is owned by the host contract
   (`nori-monorepo: docs/specs/nori-cli/host-contract.md`). Every `_nori/*`

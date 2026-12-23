@@ -42,7 +42,7 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 | `opencode` | OpenCode | none | `opencode acp` | Native | none |
 | `cursor` | Cursor Agent | `cursor-agent` | `cursor-agent acp`, or `agent acp` when `cursor-agent` is not on `PATH` | Native | none |
 | `hermes` | Hermes Agent | `hermes-agent` | `hermes acp` | Native | none |
-| `pi` | Pi | `pi-acp` | `openma-pi-acp` via `npx` with OpenMA 0.1.9 and Pi 1.7.0 | Adapter | `@openma/pi-acp` |
+| `pi` | Pi | `pi-acp` | `openma-pi-acp` via `npx` with OpenMA 0.1.9 (user's compatible Pi, or bundled Pi 1.11.0 fallback) | Adapter | `@openma/pi-acp` |
 
 - **Pinned version.** Local launches use the versions in the table unless
   `[acp_adapters.<id>] version` is set. A managed host executes the adapter
@@ -62,14 +62,25 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 - Grok Build and Pi always use `npx` when fetching from npm. Grok needs npm's
   postinstall step, which `bunx` skips.
 - With a version pin, `npx` also gets `--prefer-offline`.
-- Pi requires Node.js 22.19 or later. Nori supplies the Pi SDK alongside
-  OpenMA and selects it explicitly so the adapter loads it in-process.
-  To use another compatible Pi installation, set `PI_ACP_PI_PACKAGE_DIR` to
-  its package directory. To override OpenMA itself, set
-  `[acp_adapters.pi] version`. If you pinned the previous unscoped `pi-acp`
-  package (for example, `0.0.35`), remove that version to adopt the default
-  OpenMA release. To keep the old pair, set `command` under `[acp_adapters.pi]`
-  to `npx --yes --package=pi-acp@0.0.35 --package=@earendil-works/pi-coding-agent@1.6.0 pi-acp` in place of `version`.
+- Pi requires Node.js 22.19 or later. When no `[acp_adapters.pi] version` pin
+  is set and `openma-pi-acp` is on `PATH` (alongside `pi` on `PATH` or
+  `PI_ACP_PI_PACKAGE_DIR`), Nori runs the installed `openma-pi-acp` directly.
+  Otherwise Nori launches OpenMA via `npx` and resolves Pi in this order:
+  1. `PI_ACP_PI_PACKAGE_DIR`, when explicitly set.
+  2. A compatible `@earendil-works/pi-coding-agent` installation in the project's
+     `node_modules` or behind `pi` on `PATH` (matching OpenMA's supported range,
+     `>=1.3.0 <2`).
+  3. The bundled `@earendil-works/pi-coding-agent@1.11.0` fallback supplied via
+     `npx` (also used when a local installation is outside OpenMA's supported
+     range, with a diagnostic note on stderr).
+  Nori defaults `PI_ACP_QUIET_STARTUP=1` and `PI_SKIP_VERSION_CHECK=1` for Pi
+  (when unset in the environment) to suppress startup banners and update
+  notices. To override OpenMA itself, set `[acp_adapters.pi] version`. If you
+  pinned the previous unscoped `pi-acp` package (for example, `0.0.35`), remove
+  that version to adopt the default OpenMA release. To keep the old pair, set
+  `command` under `[acp_adapters.pi]` to
+  `npx --yes --package=pi-acp@0.0.36 --package=@earendil-works/pi-coding-agent@1.11.0 pi-acp`
+  in place of `version`.
 - When the runner has not cached the package, the TUI shows
   "Downloading `<package>`..." before the start.
 - Agents with no npm package must be on `PATH`. The start error names the

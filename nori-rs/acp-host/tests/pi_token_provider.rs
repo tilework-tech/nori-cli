@@ -36,8 +36,16 @@ fn pi_launches_openma_with_its_pinned_sdk() {
                 "--yes",
                 "--prefer-offline",
                 "--package=@openma/pi-acp@0.1.9",
-                "--package=@earendil-works/pi-coding-agent@1.7.0",
+                "--package=@earendil-works/pi-coding-agent@1.11.0",
             ]
+        );
+        assert_eq!(
+            config.env.get("PI_ACP_QUIET_STARTUP").map(String::as_str),
+            Some("1")
+        );
+        assert_eq!(
+            config.env.get("PI_SKIP_VERSION_CHECK").map(String::as_str),
+            Some("1")
         );
     }
 }
@@ -233,4 +241,162 @@ fn messages_profiles_keep_a_gateway_prefix_without_duplicating_the_api_version()
         "http://127.0.0.1:4567/example"
     );
     assert_eq!(profile["providers"]["lab"]["api"], "anthropic-messages");
+}
+
+#[cfg(unix)]
+#[test]
+fn openma_launcher_prefers_compatible_user_pi_and_falls_back_to_bundled_pin() {
+    use std::os::unix::fs::symlink;
+    use std::process::Command;
+
+    let Ok(node) = which::which("node") else {
+        return;
+    };
+
+    let config = get_agent_config("pi").unwrap();
+    let script = config
+        .args
+        .last()
+        .expect("Pi launch ends with the inline openma launcher");
+
+    let sandbox = tempfile::tempdir().unwrap();
+    let npx_modules = sandbox.path().join("npx-cache/node_modules");
+    let npx_bin = npx_modules.join(".bin");
+    let adapter_dir = npx_modules.join("@openma/pi-acp");
+    let bundled_pi = npx_modules.join("@earendil-works/pi-coding-agent");
+    let semver_dir = npx_modules.join("semver");
+    for dir in [&npx_bin, &adapter_dir, &bundled_pi, &semver_dir] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    std::fs::write(
+        adapter_dir.join("package.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "name": "@openma/pi-acp",
+            "version": "0.1.9",
+            "bin": { "openma-pi-acp": "entry.mjs" },
+            "peerDependencies": { "@earendil-works/pi-coding-agent": ">=1.3.0 <2" }
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        adapter_dir.join("entry.mjs"),
+        "console.log(JSON.stringify({ piDir: process.env.PI_ACP_PI_PACKAGE_DIR, path: process.env.PATH }));\n",
+    )
+    .unwrap();
+    std::fs::write(
+        bundled_pi.join("package.json"),
+        r#"{"name":"@earendil-works/pi-coding-agent","version":"1.11.0"}"#,
+    )
+    .unwrap();
+    // Minimal semver stub implementing `>=1.3.0 <2` so the test stays offline.
+    std::fs::write(
+        semver_dir.join("package.json"),
+        r#"{"name":"semver","main":"index.js"}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        semver_dir.join("index.js"),
+        r#"exports.satisfies = (v, range) => {
+  const [maj, min] = String(v).split(".").map(Number);
+  if (range === ">=1.3.0 <2") return maj === 1 && min >= 3;
+  return false;
+};
+"#,
+    )
+    .unwrap();
+
+    let make_pi = |root: &Path, version: &str| {
+        let pkg = root.join("node_modules/@earendil-works/pi-coding-agent");
+        let cli = pkg.join("dist/cli.js");
+        std::fs::create_dir_all(cli.parent().unwrap()).unwrap();
+        std::fs::write(
+            pkg.join("package.json"),
+            format!(r#"{{"name":"@earendil-works/pi-coding-agent","version":"{version}"}}"#),
+        )
+        .unwrap();
+        std::fs::write(&cli, "#!/usr/bin/env node\n").unwrap();
+        (pkg, cli)
+    };
+
+    let run = |cwd: &Path, extra_path: Option<&Path>, explicit: Option<&str>| {
+        let joined_path = match extra_path {
+            Some(dir) => format!("{}:{}", npx_bin.display(), dir.display()),
+            None => npx_bin.display().to_string(),
+        };
+        let mut cmd = Command::new(&node);
+        cmd.args(["-e", script])
+            .current_dir(cwd)
+            .env("PATH", joined_path)
+            .env_remove("PI_ACP_PI_PACKAGE_DIR");
+        if let Some(value) = explicit {
+            cmd.env("PI_ACP_PI_PACKAGE_DIR", value);
+        }
+        let output = cmd.output().unwrap();
+        assert!(
+            output.status.success(),
+            "launcher failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let parsed: Value = serde_json::from_slice(&output.stdout).unwrap();
+        (
+            parsed["piDir"].as_str().unwrap().to_owned(),
+            parsed["path"].as_str().unwrap().to_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+
+    let empty_cwd = sandbox.path().join("empty-project");
+    std::fs::create_dir_all(&empty_cwd).unwrap();
+
+    // 1. No user Pi installed -> falls back to bundled npx modules.
+    let (pi_dir, child_path, stderr) = run(&empty_cwd, None, None);
+    assert_eq!(
+        std::fs::canonicalize(&pi_dir).unwrap(),
+        std::fs::canonicalize(&npx_modules).unwrap()
+    );
+    assert!(!child_path.contains(&npx_bin.display().to_string()));
+    assert_eq!(stderr, "");
+
+    // 2. Compatible global `pi` on PATH -> uses user's installation.
+    let user_global = sandbox.path().join("user-global");
+    let (global_pkg, global_cli) = make_pi(&user_global, "1.12.0");
+    let user_bin = user_global.join("bin");
+    std::fs::create_dir_all(&user_bin).unwrap();
+    symlink(&global_cli, user_bin.join("pi")).unwrap();
+
+    let (pi_dir, _, stderr) = run(&empty_cwd, Some(&user_bin), None);
+    assert_eq!(
+        std::fs::canonicalize(&pi_dir).unwrap(),
+        std::fs::canonicalize(&global_pkg).unwrap()
+    );
+    assert_eq!(stderr, "");
+
+    // 3. Compatible project-local Pi beats compatible global `pi` on PATH.
+    let project_cwd = sandbox.path().join("project-with-pi");
+    let (project_pkg, _) = make_pi(&project_cwd, "1.9.0");
+    let (pi_dir, _, stderr) = run(&project_cwd, Some(&user_bin), None);
+    assert_eq!(
+        std::fs::canonicalize(&pi_dir).unwrap(),
+        std::fs::canonicalize(&project_pkg).unwrap()
+    );
+    assert_eq!(stderr, "");
+
+    // 4. Incompatible global `pi` (v2.0.0) -> logs warning to stderr and falls back to bundled SDK.
+    let incompat_global = sandbox.path().join("incompat-global");
+    let (_, incompat_cli) = make_pi(&incompat_global, "2.0.0");
+    let incompat_bin = incompat_global.join("bin");
+    std::fs::create_dir_all(&incompat_bin).unwrap();
+    symlink(&incompat_cli, incompat_bin.join("pi")).unwrap();
+
+    let (pi_dir, _, stderr) = run(&empty_cwd, Some(&incompat_bin), None);
+    assert_eq!(
+        std::fs::canonicalize(&pi_dir).unwrap(),
+        std::fs::canonicalize(&npx_modules).unwrap()
+    );
+    assert!(stderr.contains("2.0.0"), "expected fallback note: {stderr}");
+
+    // 5. Explicit PI_ACP_PI_PACKAGE_DIR always wins untouched.
+    let (pi_dir, _, _) = run(&project_cwd, Some(&user_bin), Some("/explicit/pi"));
+    assert_eq!(pi_dir, "/explicit/pi");
 }
