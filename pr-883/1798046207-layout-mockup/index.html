@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harness subagent rows: layout options</title>
+<style>
+  :root { --bg:#0f1210; --panel:#161a17; --fg:#d7dcd8; --dim:#7c857f; --cyan:#5fd7d7; --green:#7ee787; --red:#ff7b72; --orange:#ff9e64; --line:#2a302c; }
+  body.light { --bg:#f6f7f6; --panel:#ffffff; --fg:#1d221f; --dim:#6b736e; --cyan:#0a7f86; --green:#1a7f37; --red:#cf222e; --orange:#bc4c00; --line:#d8ddd9; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 8px; }
+  p, li { color:var(--fg); } .note { color:var(--dim); font-size:13px; }
+  .controls { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:14px 0; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  .controls label { display:flex; gap:6px; align-items:center; }
+  button { background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button.on { border-color:var(--green); color:var(--green); }
+  .term { background:#0b0d0c; color:#d7dcd8; font:13px/1.35 ui-monospace, "JetBrains Mono", Menlo, monospace; padding:12px 14px; border-radius:8px; border:1px solid #262b28; white-space:pre; overflow:hidden; }
+  .d { color:#7c857f; } .b { font-weight:700; } .c { color:#5fd7d7; } .g { color:#7ee787; } .r { color:#ff7b72; } .o { color:#ff9e64; }
+  .grid { display:grid; grid-template-columns: 1fr; gap:14px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; background:var(--panel); }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+  .yes { color:var(--green); } .no { color:var(--red); } .later { color:var(--orange); }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px; border:1px solid var(--line); color:var(--dim); margin-left:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harness subagent rows: layout options</h1>
+  <p class="note">This is a mockup with synthetic data and does not come from the running TUI. It answers Cliff's feedback: one live row per subagent, a header per agent type, live time, context and a chyron, and completions written to history. Use the width slider to see what drops first.</p>
+
+  <div class="controls">
+    <span>Layout:</span>
+    <button data-layout="A" class="on">A · header per harness</button>
+    <button data-layout="B">B · no header, harness in row</button>
+    <button data-layout="C">C · compact, one line per child</button>
+    <label>Width <input id="width" type="range" min="48" max="140" value="120"> <span id="wlabel">120</span> cols</label>
+    <label><input id="avail" type="checkbox" checked> Only show fields the wire provides today</label>
+    <button id="theme">Toggle theme</button>
+  </div>
+
+  <h2>Running turn (above the composer)</h2>
+  <div id="running" class="term"></div>
+  <p class="note" id="runningNote"></p>
+
+  <h2>History cell when a subagent finishes</h2>
+  <div id="history" class="term"></div>
+  <p class="note">This replaces today's generic <code>Tool [pending]: … (think)</code> cell for the launch call. The body is the subagent's final reply, taken from the launch tool's completion <code>content</code>, cut to a few lines with a <code>ctrl + t</code>-style expand. Failed and cancelled use the same shape in red or dim.</p>
+
+  <h2>What each field needs, per harness</h2>
+  <table>
+    <tr><th>Field</th><th>Claude Code (today's wire)</th><th>Codex (today's wire)</th><th>OpenCode 1.x / 2.x</th><th>With <code>clientCapabilities.subagents</code> (follow-up)</th></tr>
+    <tr><td>One row per subagent, state glyph</td><td class="yes">yes: Agent/Task call id</td><td class="yes">yes: thread id</td><td class="yes">yes: task call id / child session id</td><td class="yes">yes: <code>subagent_update</code></td></tr>
+    <tr><td>Type and task</td><td class="yes">subagent_type + description</td><td class="later">name only (Codex encrypts the prompt); collab prompt when sent</td><td class="yes">type + description</td><td class="yes">title/description</td></tr>
+    <tr><td>Elapsed m:s</td><td class="yes">timed by Nori from first event</td><td class="yes">timed by Nori</td><td class="yes">timed by Nori</td><td class="yes"></td></tr>
+    <tr><td>Context % / tokens</td><td class="no">no (usage is only text in the final result)</td><td class="no">no</td><td class="no">no</td><td class="later">Codex: per-child <code>usage_update</code>; Claude: unverified</td></tr>
+    <tr><td>Chyron (message, thinking, tools)</td><td class="yes">yes: child chunks and tool calls carry <code>parentToolUseId</code></td><td class="no">no child stream</td><td><span class="no">1.x no</span> / <span class="yes">2.x yes</span></td><td class="yes">yes: child session updates</td></tr>
+    <tr><td>Final reply in history</td><td class="yes">yes: launch call content</td><td class="no">no</td><td class="yes">yes: task result</td><td class="yes">yes: <code>session_message</code></td></tr>
+    <tr><td>Antigravity</td><td colspan="4" class="later">No verified wire shape yet. Needs the agy login session with Cliff to record a trace.</td></tr>
+  </table>
+
+  <h2>Open questions for Cliff</h2>
+  <ol>
+    <li>Header per harness (A), or harness in each row (B)? A costs one line but reads best when a CLI <code>/delegate</code> child is also on screen.</li>
+    <li>Row cap: show 4 rows, then <code>+3 more · 2 working</code>? Or let the block grow and push the transcript up?</li>
+    <li>Do finished rows linger until the turn ends, dimmed with <code>✓ 1:12</code>, or drop out as soon as their history cell prints?</li>
+    <li>Where context/tokens are unknown, leave the column blank (shown here) or show <code>–</code>?</li>
+  </ol>
+</main>
+<script>
+const children = [
+  { harness:'Claude Code', name:'explore', task:'Find auth handlers', state:'working', secs:42, ctx:'31% 62k', chyron:'Read src/session.rs', chyronKind:'tool' },
+  { harness:'Claude Code', name:'general-purpose', task:'Summarize test layout', state:'working', secs:63, ctx:'12% 24k', chyron:'"The tests are split into unit snapshots and PTY suites…"', chyronKind:'msg' },
+  { harness:'Claude Code', name:'reviewer', task:'Check the migration order', state:'working', secs:18, ctx:'4% 8k', chyron:'thinking…', chyronKind:'think' },
+  { harness:'Claude Code', name:'explore', task:'List feature flags', state:'done', secs:31, ctx:'9% 18k', chyron:'', chyronKind:'' },
+];
+let layout = 'A', width = 120, availOnly = true;
+const spin = ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏']; let frame = 0;
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function fit(spans, w){ let out='', used=0; for (const [cls, text] of spans){ let t=''; for (const ch of [...text]){ if (used+1>w-1 && used+1<=w){ } if (used>=w) break; t+=ch; used++; } out += cls?`<span class="${cls}">${esc(t)}</span>`:esc(t); if (used>=w) break; } const plain = spans.map(s=>s[1]).join(''); if ([...plain].length > w) { out = ''; used=0; for (const [cls,text] of spans){ let t=''; for (const ch of [...text]){ if (used>=w-1) break; t+=ch; used++; } out += cls?`<span class="${cls}">${esc(t)}</span>`:esc(t); if (used>=w-1) break; } out += '…'; } return out; }
+function glyph(c){ return c.state==='working' ? ['c', spin[(frame + c.secs) % spin.length]] : c.state==='done' ? ['g','✓'] : ['r','✕']; }
+function row(c, indent, showHarness){
+  const cols = [];
+  cols.push(['', indent]); cols.push(glyph(c)); cols.push(['',' ']);
+  if (showHarness) cols.push(['o', c.harness + ' ']);
+  cols.push(['c', c.name.padEnd(17)]);
+  const taskW = width >= 90 ? 26 : width >= 70 ? 18 : 0;
+  if (taskW) cols.push(['', (c.task.length > taskW-1 ? c.task.slice(0,taskW-2)+'…' : c.task).padEnd(taskW)]);
+  cols.push(['d', mmss(c.secs + Math.floor(frame/10)*(c.state==='working'?1:0)).padStart(5) + '  ']);
+  const showCtx = !availOnly && width >= 100;
+  if (showCtx) cols.push(['d', c.ctx.padEnd(10)]);
+  if (c.state === 'done') cols.push(['g','done']);
+  else if (width >= 80 && c.chyron) cols.push([c.chyronKind==='msg' ? '' : 'd', c.chyron]);
+  return fit(cols, width);
+}
+function render(){
+  const L = [];
+  L.push(fit([['','• '],['b','Working'],['d',' (1m 04s • esc to interrupt)']], width));
+  L.push(fit([['d','↳ '],['','you delegated to '],['b','mock-model'],['d',' · '],['','inspect the parser'],['d',' · '],['c','started']], width) + '   <span class="d">← CLI session (history cell, switchable)</span>');
+  const shown = children;
+  if (layout === 'A') {
+    const working = shown.filter(c=>c.state==='working').length, done = shown.filter(c=>c.state==='done').length;
+    L.push(fit([['b','Claude Code subagents'],['d',' · '],['c',`${working} working`],['d',' · '],['g',`${done} done`]], width));
+    for (const c of shown) L.push(row(c, '  ', false));
+  } else if (layout === 'B') {
+    for (const c of shown) L.push(row(c, '', true));
+  } else {
+    for (const c of shown.filter(c=>c.state==='working').slice(0,3)) L.push(row(c, '', false));
+    L.push(fit([['d','+1 done']], width));
+  }
+  L.push('');
+  L.push('<span class="d">〉</span>');
+  document.getElementById('running').innerHTML = L.join('\n');
+  document.getElementById('running').style.width = `${width * 0.62}em`;
+  document.getElementById('runningNote').textContent = availOnly
+    ? 'Context/tokens are hidden: no harness sends per-subagent usage on today\'s wire. Uncheck to see the column the subagents-capability follow-up could fill.'
+    : 'Context/tokens column shown as it could look after the subagents-capability follow-up (Codex only, verified).';
+  const H = [];
+  H.push(fit([['g','✓ '],['b','Subagent explore finished'],['d',' · '],['','List feature flags'],['d',' · 0:31']], width));
+  H.push(fit([['d','  └ '],['','Found 6 flags in nori-config/src/features.rs; 2 are default-on.']], width));
+  H.push(fit([['d','    '],['','`harness_subagents` and `steering_v2` have no readers outside tests.']], width));
+  H.push(fit([['d','    … 4 more lines · ctrl + o to expand']], width));
+  H.push('');
+  H.push(fit([['r','✕ '],['b','Subagent reviewer failed'],['d',' · '],['','Check the migration order'],['d',' · 0:18']], width));
+  H.push(fit([['d','  └ '],['r','Agent failed.']], width));
+  document.getElementById('history').innerHTML = H.join('\n');
+  document.getElementById('history').style.width = `${width * 0.62}em`;
+}
+document.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => { layout = b.dataset.layout; document.querySelectorAll('[data-layout]').forEach(x=>x.classList.toggle('on', x===b)); render(); });
+document.getElementById('width').oninput = e => { width = +e.target.value; document.getElementById('wlabel').textContent = width; render(); };
+document.getElementById('avail').onchange = e => { availOnly = e.target.checked; render(); };
+document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
+setInterval(() => { frame++; render(); }, 100);
+render();
+</script>
+</body>
+</html>
