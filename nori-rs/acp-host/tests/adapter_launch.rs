@@ -21,6 +21,7 @@ const LAUNCH_ENV: &[&str] = &[
     "NORI_ACP_COMMAND_LOCAL_HELPER",
     "NORI_MANAGED_BY_BUN",
     "NORI_MANAGED_BY_NPM",
+    "PATH",
     "npm_config_cache",
     "TMPDIR",
 ];
@@ -260,6 +261,58 @@ fn unpinned_adapters_keep_latest() {
                 "npx",
                 "--yes",
                 "@agentclientprotocol/claude-agent-acp@latest"
+            ])
+        );
+    });
+}
+
+#[cfg(unix)]
+#[test]
+#[serial]
+fn grok_prefers_global_path_binary_when_unpinned_and_falls_back_to_npx() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let empty_bin = TempDir::new().expect("empty bin");
+    let empty_path = empty_bin.path().to_str().expect("utf-8 path");
+
+    // 1. No `grok` on PATH -> falls back to npx @xai-official/grok@latest.
+    with_launch_env(&[("PATH", empty_path)], || {
+        let config = get_agent_config("grok-build").expect("resolves");
+        assert_eq!(config.command, "npx");
+        assert_eq!(
+            config.args,
+            strings(&["--yes", "@xai-official/grok@latest", "agent", "stdio"])
+        );
+    });
+
+    // 2. `grok` installed on PATH and no version pin -> launches `grok agent stdio` directly.
+    let bin = TempDir::new().expect("temp bin");
+    let grok = bin.path().join("grok");
+    std::fs::write(&grok, "#!/bin/sh\n").expect("write stub");
+    std::fs::set_permissions(&grok, std::fs::Permissions::from_mode(0o755)).expect("chmod stub");
+    let bin_path = bin.path().to_str().expect("utf-8 path");
+
+    with_launch_env(&[("PATH", bin_path)], || {
+        let config = get_agent_config("grok").expect("resolves");
+        assert_eq!(config.command, "grok");
+        assert_eq!(config.args, strings(&["agent", "stdio"]));
+        assert_eq!(config.download_notice, None);
+    });
+
+    // 3. Explicit `[acp_adapters.grok-build] version` overrides the global binary on PATH.
+    with_launch_env(&[("PATH", bin_path)], || {
+        set_adapter_launch_overrides(adapters(&[("grok-build", None, Some("1.0.90"))]))
+            .expect("valid overrides");
+        let config = get_agent_config("grok-build").expect("resolves");
+        assert_eq!(config.command, "npx");
+        assert_eq!(
+            config.args,
+            strings(&[
+                "--yes",
+                "--prefer-offline",
+                "@xai-official/grok@1.0.90",
+                "agent",
+                "stdio",
             ])
         );
     });

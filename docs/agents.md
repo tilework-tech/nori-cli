@@ -38,7 +38,7 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 | `claude-code` | Claude Code | `claude`, `claude-acp`, `claude-4.5` | `<runner> @agentclientprotocol/claude-agent-acp@latest` | Adapter | `@agentclientprotocol/claude-agent-acp` |
 | `codex` | Codex | `codex-acp` | `<runner> @agentclientprotocol/codex-acp@latest` | Adapter | `@agentclientprotocol/codex-acp` |
 | `gemini` | Antigravity | `gemini-acp`, `gemini-2.5-flash`, `antigravity`, `agy` | `agy acp --disable-telemetry` | Native | none |
-| `grok-build` | Grok Build | `grok` | `npx --yes @xai-official/grok@latest agent stdio` | Native | `@xai-official/grok` |
+| `grok-build` | Grok Build | `grok` | `grok agent stdio` on `PATH`, or `npx --yes @xai-official/grok@latest agent stdio` | Native | `@xai-official/grok` |
 | `opencode` | OpenCode | none | `opencode acp` | Native | none |
 | `cursor` | Cursor Agent | `cursor-agent` | `cursor-agent acp`, or `agent acp` when `cursor-agent` is not on `PATH` | Native | none |
 | `hermes` | Hermes Agent | `hermes-agent` | `hermes acp` | Native | none |
@@ -53,8 +53,14 @@ For every flag, see [commands](commands.md). For the host wire rules, see
   2. `NORI_MANAGED_BY_NPM` is set: `npx`.
   3. `bunx` is on `PATH`: `bunx`.
   4. Otherwise: `npx`.
-- Grok Build and Pi always use `npx`. Grok needs npm's postinstall step,
-  which `bunx` skips.
+- **User-owned native-ACP harnesses.** Native-ACP harnesses (`gemini`/`agy`,
+  `grok-build`, `opencode`, `cursor`, `hermes`) run the user's installed binary
+  on `PATH` directly. Among them, `grok-build` also falls back to
+  `npx --yes @xai-official/grok@latest agent stdio` when `grok` is not on
+  `PATH` (or when `[acp_adapters.grok-build] version` is pinned); the rest must
+  be on `PATH` and report their install step on start failure.
+- Grok Build and Pi always use `npx` when fetching from npm. Grok needs npm's
+  postinstall step, which `bunx` skips.
 - With a version pin, `npx` also gets `--prefer-offline`.
 - Pi requires Node.js 22.19 or later. Nori supplies the Pi SDK alongside
   OpenMA and selects it explicitly so the adapter loads it in-process.

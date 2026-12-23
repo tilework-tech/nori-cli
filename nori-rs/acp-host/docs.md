@@ -90,10 +90,13 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 - The spawned agent does not inherit `CODEX_HOME`
   (`acp_connection.rs` removes it), so the Codex agent uses its own home.
 - Adapter pins and `NORI_ACP_COMMAND_*` precedence are user-facing facts owned
-  by [`docs/agents.md`](../../docs/agents.md). For local Pi launches, the
-  [launcher](src/launch/openma.cjs) points OpenMA at the SDK supplied by
-  the [registry](src/registry.rs). OpenMA otherwise skips SDK peers in
-  npm’s execution cache. Managed launches use the deployment’s adapter path.
+  by [`docs/agents.md`](../../docs/agents.md). Native-ACP harnesses (`gemini`,
+  `grok-build`, `opencode`, `cursor`, `hermes`) prefer the user's installed
+  binary on `PATH`; `grok-build` falls back to `npx @xai-official/grok` when
+  `grok` is absent or `[acp_adapters.grok-build] version` is set. For local Pi
+  launches, the [launcher](src/launch/openma.cjs) points OpenMA at the SDK
+  supplied by the [registry](src/registry.rs). OpenMA otherwise skips SDK peers
+  in npm’s execution cache. Managed launches use the deployment’s adapter path.
 - The host wire (endpoints, auth, control roles, client limit, side sessions,
   error codes) is owned by the host contract
   (`nori-monorepo: docs/specs/nori-cli/host-contract.md`). Every `_nori/*`
