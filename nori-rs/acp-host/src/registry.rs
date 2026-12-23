@@ -1039,7 +1039,17 @@ fn default_agent_command(
             return Err(pin_error(agent.display_name()));
         }
         let mut download_notice = None;
-        let (command, args, install_hint) = if agent == AgentKind::Pi
+        let (command, args, install_hint) = if agent == AgentKind::GrokBuild
+            && pin.is_none()
+            && which::which("grok").is_ok()
+        {
+            (
+                "grok",
+                vec!["agent".to_owned(), "stdio".to_owned()],
+                "install Grok Build (`npm install -g @xai-official/grok`) and add `grok` to PATH"
+                    .to_owned(),
+            )
+        } else if agent == AgentKind::Pi
             && pin.is_none()
             && which::which("openma-pi-acp").is_ok()
             && let Some(local_args) =
@@ -1052,7 +1062,8 @@ fn default_agent_command(
                             pi.to_string_lossy().into_owned(),
                         ]
                     })
-                } {
+                }
+        {
             (
                 "openma-pi-acp",
                 local_args,
@@ -1376,6 +1387,11 @@ mod tests {
         ] {
             let config = get_agent_config(alias).unwrap();
             assert_eq!(config.provider_slug, slug);
+            if slug == "grok-build" && which::which("grok").is_ok() {
+                assert_eq!(config.command, "grok");
+                assert_eq!(config.args, extra_args);
+                continue;
+            }
             if slug == "grok-build" {
                 assert_eq!(config.command, "npx");
             }
