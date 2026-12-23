@@ -1056,7 +1056,7 @@ fn default_agent_command(
                 }
             }
             if agent == AgentKind::Pi {
-                let specs = [package, "@earendil-works/pi-coding-agent@1.7.0".to_owned()];
+                let specs = [package, "@earendil-works/pi-coding-agent@1.11.0".to_owned()];
                 download_notice = crate::adapter_launch::download_notice(manager, &specs);
                 args.extend(specs.map(|spec| format!("--package={spec}")));
                 args.extend([
@@ -1111,6 +1111,13 @@ fn default_agent_command(
                 "CODEX_CONFIG".to_string(),
                 codex_config_with_native_goals_disabled(ambient_config.as_deref())?,
             );
+        }
+        if agent == AgentKind::Pi {
+            for key in ["PI_ACP_QUIET_STARTUP", "PI_SKIP_VERSION_CHECK"] {
+                if std::env::var_os(key).is_none() {
+                    env.insert(key.to_string(), "1".to_string());
+                }
+            }
         }
 
         return Ok(AcpAgentConfig {
