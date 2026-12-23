@@ -90,14 +90,15 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 - The spawned agent does not inherit `CODEX_HOME`
   (`acp_connection.rs` removes it), so the Codex agent uses its own home.
 - Adapter pins and `NORI_ACP_COMMAND_*` precedence are user-facing facts owned
-  by [`docs/agents.md`](../../docs/agents.md). For local Pi launches, the
-  [launcher](src/launch/openma.cjs) prefers a compatible user-installed Pi
-  (`PI_ACP_PI_PACKAGE_DIR`, project `node_modules`, or `pi` on `PATH`) and
-  falls back to the bundled SDK supplied by the [registry](src/registry.rs)
-  when none is installed or the local copy is outside OpenMA's peer range.
-  The registry also defaults `PI_ACP_QUIET_STARTUP=1` and
-  `PI_SKIP_VERSION_CHECK=1` for Pi when unset. Managed launches use the
-  deployment's adapter path.
+  by [`docs/agents.md`](../../docs/agents.md). For local Pi launches without a
+  version pin, the [registry](src/registry.rs) runs `openma-pi-acp` directly
+  from `PATH` when a Pi SDK (`pi` on `PATH` or `PI_ACP_PI_PACKAGE_DIR`) is
+  present; otherwise the [launcher](src/launch/openma.cjs) prefers a compatible
+  user-installed Pi (`PI_ACP_PI_PACKAGE_DIR`, project `node_modules`, or `pi`
+  on `PATH`) and falls back to the bundled SDK when none is installed or the
+  local copy is outside OpenMA's peer range. The registry also defaults
+  `PI_ACP_QUIET_STARTUP=1` and `PI_SKIP_VERSION_CHECK=1` for Pi when unset.
+  Managed launches use the deployment's adapter path.
 - The host wire (endpoints, auth, control roles, client limit, side sessions,
   error codes) is owned by the host contract
   (`nori-monorepo: docs/specs/nori-cli/host-contract.md`). Every `_nori/*`

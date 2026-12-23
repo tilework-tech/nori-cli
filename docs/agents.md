@@ -56,7 +56,10 @@ For every flag, see [commands](commands.md). For the host wire rules, see
 - Grok Build and Pi always use `npx`. Grok needs npm's postinstall step,
   which `bunx` skips.
 - With a version pin, `npx` also gets `--prefer-offline`.
-- Pi requires Node.js 22.19 or later. Nori resolves Pi in this order:
+- Pi requires Node.js 22.19 or later. When no `[acp_adapters.pi] version` pin
+  is set and `openma-pi-acp` is on `PATH` (alongside `pi` on `PATH` or
+  `PI_ACP_PI_PACKAGE_DIR`), Nori runs the installed `openma-pi-acp` directly.
+  Otherwise Nori launches OpenMA via `npx` and resolves Pi in this order:
   1. `PI_ACP_PI_PACKAGE_DIR`, when explicitly set.
   2. A compatible `@earendil-works/pi-coding-agent` installation in the project's
      `node_modules` or behind `pi` on `PATH` (matching OpenMA's supported range,

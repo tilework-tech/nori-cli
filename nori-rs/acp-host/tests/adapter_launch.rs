@@ -22,6 +22,8 @@ const LAUNCH_ENV: &[&str] = &[
     "NORI_ACP_COMMAND_PI",
     "NORI_MANAGED_BY_BUN",
     "NORI_MANAGED_BY_NPM",
+    "PATH",
+    "PI_ACP_PI_PACKAGE_DIR",
     "PI_ACP_QUIET_STARTUP",
     "PI_SKIP_VERSION_CHECK",
     "npm_config_cache",
@@ -315,6 +317,73 @@ fn pi_respects_explicit_ambient_quiet_startup_and_version_check_env() {
             assert!(!config.env.contains_key("PI_SKIP_VERSION_CHECK"));
         },
     );
+}
+
+#[cfg(unix)]
+#[test]
+#[serial]
+fn pi_prefers_global_openma_on_path_when_unpinned_and_sdk_is_available() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let bin = TempDir::new().expect("temp bin");
+    let make_exec = |name: &str| {
+        let file = bin.path().join(name);
+        std::fs::write(&file, "#!/bin/sh\n").expect("write stub");
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755))
+            .expect("chmod stub");
+        file
+    };
+    let bin_path = bin.path().to_str().expect("utf-8 path");
+
+    // 1. Only openma-pi-acp on PATH (no pi, no PI_ACP_PI_PACKAGE_DIR) -> falls back to npx.
+    make_exec("openma-pi-acp");
+    with_launch_env(&[("PATH", bin_path)], || {
+        let config = get_agent_config("pi").expect("resolves");
+        assert_eq!(config.command, "npx");
+    });
+
+    // 2. openma-pi-acp on PATH + explicit PI_ACP_PI_PACKAGE_DIR -> runs openma-pi-acp directly.
+    with_launch_env(
+        &[("PATH", bin_path), ("PI_ACP_PI_PACKAGE_DIR", "/custom/pi")],
+        || {
+            let config = get_agent_config("pi").expect("resolves");
+            assert_eq!(config.command, "openma-pi-acp");
+            assert!(config.args.is_empty());
+            assert_eq!(config.download_notice, None);
+        },
+    );
+
+    // 3. Both openma-pi-acp and pi on PATH -> runs openma-pi-acp --pi-package-dir <pi>.
+    let pi_bin = make_exec("pi");
+    with_launch_env(&[("PATH", bin_path)], || {
+        let config = get_agent_config("pi").expect("resolves");
+        assert_eq!(config.command, "openma-pi-acp");
+        assert_eq!(
+            config.args,
+            vec![
+                "--pi-package-dir".to_owned(),
+                pi_bin.to_string_lossy().into_owned(),
+            ]
+        );
+        assert_eq!(config.download_notice, None);
+        assert_eq!(
+            config.env.get("PI_ACP_QUIET_STARTUP").map(String::as_str),
+            Some("1")
+        );
+        assert_eq!(
+            config.env.get("PI_SKIP_VERSION_CHECK").map(String::as_str),
+            Some("1")
+        );
+    });
+
+    // 4. Explicit [acp_adapters.pi] version pin overrides global openma-pi-acp on PATH.
+    with_launch_env(&[("PATH", bin_path)], || {
+        set_adapter_launch_overrides(adapters(&[("pi", None, Some("1.2.0"))]))
+            .expect("valid overrides");
+        let line = command_line("pi");
+        assert_eq!(line[0], "npx");
+        assert!(line.contains(&"--package=@openma/pi-acp@1.2.0".to_string()));
+    });
 }
 
 #[test]

@@ -1039,7 +1039,26 @@ fn default_agent_command(
             return Err(pin_error(agent.display_name()));
         }
         let mut download_notice = None;
-        let (command, args, install_hint) = if let Some(package) = package {
+        let (command, args, install_hint) = if agent == AgentKind::Pi
+            && pin.is_none()
+            && which::which("openma-pi-acp").is_ok()
+            && let Some(local_args) =
+                if std::env::var_os("PI_ACP_PI_PACKAGE_DIR").is_some_and(|v| !v.is_empty()) {
+                    Some(Vec::new())
+                } else {
+                    which::which("pi").ok().map(|pi| {
+                        vec![
+                            "--pi-package-dir".to_owned(),
+                            pi.to_string_lossy().into_owned(),
+                        ]
+                    })
+                } {
+            (
+                "openma-pi-acp",
+                local_args,
+                "install @openma/pi-acp and make `openma-pi-acp` available on PATH".to_owned(),
+            )
+        } else if let Some(package) = package {
             // Grok relies on npm's native-binary postinstall. OpenMA needs a matching Pi SDK.
             let manager = if matches!(agent, AgentKind::GrokBuild | AgentKind::Pi) {
                 PackageManager::Npm
