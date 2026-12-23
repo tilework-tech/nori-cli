@@ -1039,7 +1039,26 @@ fn default_agent_command(
             return Err(pin_error(agent.display_name()));
         }
         let mut download_notice = None;
-        let (command, args, install_hint) = if let Some(package) = package {
+        let (command, args, install_hint) = if agent == AgentKind::Pi
+            && pin.is_none()
+            && which::which("openma-pi-acp").is_ok()
+            && let Some(local_args) =
+                if std::env::var_os("PI_ACP_PI_PACKAGE_DIR").is_some_and(|v| !v.is_empty()) {
+                    Some(Vec::new())
+                } else {
+                    which::which("pi").ok().map(|pi| {
+                        vec![
+                            "--pi-package-dir".to_owned(),
+                            pi.to_string_lossy().into_owned(),
+                        ]
+                    })
+                } {
+            (
+                "openma-pi-acp",
+                local_args,
+                "install @openma/pi-acp and make `openma-pi-acp` available on PATH".to_owned(),
+            )
+        } else if let Some(package) = package {
             // Grok relies on npm's native-binary postinstall. OpenMA needs a matching Pi SDK.
             let manager = if matches!(agent, AgentKind::GrokBuild | AgentKind::Pi) {
                 PackageManager::Npm
@@ -1056,7 +1075,7 @@ fn default_agent_command(
                 }
             }
             if agent == AgentKind::Pi {
-                let specs = [package, "@earendil-works/pi-coding-agent@1.7.0".to_owned()];
+                let specs = [package, "@earendil-works/pi-coding-agent@1.11.0".to_owned()];
                 download_notice = crate::adapter_launch::download_notice(manager, &specs);
                 args.extend(specs.map(|spec| format!("--package={spec}")));
                 args.extend([
@@ -1111,6 +1130,13 @@ fn default_agent_command(
                 "CODEX_CONFIG".to_string(),
                 codex_config_with_native_goals_disabled(ambient_config.as_deref())?,
             );
+        }
+        if agent == AgentKind::Pi {
+            for key in ["PI_ACP_QUIET_STARTUP", "PI_SKIP_VERSION_CHECK"] {
+                if std::env::var_os(key).is_none() {
+                    env.insert(key.to_string(), "1".to_string());
+                }
+            }
         }
 
         return Ok(AcpAgentConfig {

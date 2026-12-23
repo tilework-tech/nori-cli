@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-PINNED = {"@openma/pi-acp": "0.1.9", "@earendil-works/pi-coding-agent": "1.7.0"}
+PINNED = {"@openma/pi-acp": "0.1.9", "@earendil-works/pi-coding-agent": "1.11.0"}
 PREFIX = ["--record", "../staging/.accept/wrapper.json", "--"]
 PROMPT = "Read notes.txt, count its lines in a terminal, and report both."
 ANSWER = "Read token=orchid-42; ran synthetic terminal: 3."
