@@ -1,0 +1,24 @@
+root/a","activityKind":"started"}
+
+• Tool [completed]: Start subagent b (Other)
+  └ Tool: Start subagent b {"agentThreadId":"thread-b","agentPath":"/
+root/b","activityKind":"started"}
+
+• Tool [in progress]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"thread-
+root","receiverThreadIds":[],"agentsStates":
+{},"model":null,"reasoningEffort":null,"status":"inProgress"}
+
+• Tool [completed]: Complete subagent b (Other)
+  └ Tool: Complete subagent b {"agentThreadId":"thread-b","agentPath":"/
+root/b","activityKind":"completed"}
+
+• Negotiating with the garbage collector (1s • esc to interrupt)
+• Codex (fixture replay) subagents · 1 working · 1 done
+  a
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                       ⎇ master
+

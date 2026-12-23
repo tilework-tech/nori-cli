@@ -1,0 +1,20 @@
+• Tool [pending]: Summarize test layout
+(think)
+  └ Tool: Summarize test layout
+{"description":"Summarize test
+layout","subagent_type":"general-
+purpose","prompt":"Summarize how the
+tests are organized."}
+
+• Exploring 1 read · 1 search
+  • Read src/auth.rs
+  • Running ls tests
+
+• Burning VC cash (0s • esc to interrupt
+• Claude Code (fixture replay) subagent…
+  general-purpose  Summarize test layou…
+
+
+〉
+
+  / commands · ! shell          ⎇ master

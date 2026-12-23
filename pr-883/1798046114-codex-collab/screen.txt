@@ -1,0 +1,24 @@
+null,"status":"inProgress"}
+
+• Tool [in progress]: spawnAgent (Other)
+  └ Tool: spawnAgent {"prompt":"Benchmark the
+parser.","senderThreadId":"thread-root","receiverThreadIds":
+["thread-p"],"agentsStates":{"thread-p":
+{"status":"running","message":null}},"model":null,"reasoningEffort":null
+,"status":"inProgress"}
+
+• Tool [completed]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"thread-
+root","receiverThreadIds":["thread-m","thread-p"],"agentsStates":
+{"thread-m":{"status":"completed","message":"No
+drift."},"thread-p":{"status":"errored","message":"bench
+crashed"}},"model":null,"reasoningEffort":null,"status":"completed"}
+
+• Refactoring the refactoring (0s • esc to interrupt)
+✕ Codex (fixture replay) subagents · 1 done · 1 failed
+  Benchmark the parser.
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                       ⎇ master

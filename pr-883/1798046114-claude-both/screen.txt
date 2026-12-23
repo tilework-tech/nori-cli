@@ -1,0 +1,40 @@
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/tmp.MamHxvxM00/demo
+  Agent        Claude
+
+• Claude Code (fixture replay) options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+↳ you delegated to mock-model · inspect the parser · started
+  ctrl + t shows the brief
+
+
+〉split the review into parallel subagents
+
+
+• Test message 1Test message 2
+
+• Tool [pending]: Find auth handlers (think)
+  └ Tool: Find auth handlers {"description":"Find auth handlers","subagent_type":"Explore","prompt":"Find every HTTP
+auth handler and list their files."}
+
+• Tool [pending]: Summarize test layout (think)
+  └ Tool: Summarize test layout {"description":"Summarize test layout","subagent_type":"general-
+purpose","prompt":"Summarize how the tests are organized."}
+
+• Exploring 1 read · 1 search
+  • Read src/auth.rs
+  • Running ls tests
+
+  2 working
+
+• Burning VC cash (4s • esc to interrupt)
+• Claude Code (fixture replay) subagents · 1 working · 1 done
+  general-purpose  Summarize test layout — ls tests
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                                       ⎇ master

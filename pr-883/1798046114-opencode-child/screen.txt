@@ -1,0 +1,24 @@
+Level=Medium (/config to change)
+
+
+〉delegate this to subagents
+
+
+• Test message 1Test message 2
+
+• Tool [completed]: subagent (think)
+  └ Tool: subagent {"agent":"explore","description":"Map the
+router","prompt":"Map the HTTP router."}
+    The subagent is working in the background.
+
+• Exploring 1 read
+  • read Map the router: Read src/router.ts
+
+• Rearranging deck chairs on the Titanic (0s • esc to interrupt)
+• OpenCode (fixture replay) subagents · 1 working
+  explore  Map the router — Read src/router.ts
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                       ⎇ master
