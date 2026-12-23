@@ -481,6 +481,14 @@ impl BottomPane {
         }
     }
 
+    /// Drops the harness subagents of an earlier turn when a new one starts.
+    pub(crate) fn clear_harness_subagents(&mut self) {
+        if !self.harness_subagents.is_empty() {
+            self.harness_subagents.clear();
+            self.request_redraw();
+        }
+    }
+
     /// Folds a parent session update into the harness subagent strip.
     pub(crate) fn observe_harness_update(
         &mut self,

@@ -54,19 +54,25 @@ pub(super) struct ChildReport {
     pub(super) state: ChildState,
 }
 
-/// Classifies `call`, the merged state of one tool call, after an event.
-/// `created` is true for the `tool_call` event that announced it.
+/// What the event being classified said, as opposed to the merged call.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Event {
+    /// The `tool_call` event that announced the call.
+    pub(super) created: bool,
+    /// The event carried `rawInput`, so input-derived states are current.
+    pub(super) fresh_input: bool,
+    /// The call is new or still running.
+    pub(super) live: bool,
+}
+
+/// Classifies `call`, the merged state of one tool call, after `event`.
 /// `remembered_parent` is the subagent an earlier event attributed it to.
 pub(super) fn classify(
     call: &acp::ToolCall,
-    created: bool,
+    event: Event,
     remembered_parent: Option<&str>,
 ) -> Signal {
-    let live = created
-        || matches!(
-            call.status,
-            acp::ToolCallStatus::Pending | acp::ToolCallStatus::InProgress
-        );
+    let live = event.live;
     let meta = call.meta.as_ref();
     if let Some(claude) = meta.and_then(|meta| meta.get("claudeCode")) {
         return classify_claude(call, claude, remembered_parent, live);
@@ -87,7 +93,7 @@ pub(super) fn classify(
         };
     }
     let input = call.raw_input.as_ref();
-    if let Some(signal) = input.and_then(|input| classify_codex(input, created)) {
+    if let Some(signal) = input.and_then(|input| classify_codex(input, event)) {
         return signal;
     }
     if call.kind == acp::ToolKind::Think {
@@ -143,7 +149,7 @@ fn classify_claude(
     }
 }
 
-fn classify_codex(input: &Value, created: bool) -> Option<Signal> {
+fn classify_codex(input: &Value, event: Event) -> Option<Signal> {
     if let (Some(thread), Some(path), Some(kind)) = (
         input.get("agentThreadId").and_then(Value::as_str),
         input.get("agentPath").and_then(Value::as_str),
@@ -157,7 +163,7 @@ fn classify_codex(input: &Value, created: bool) -> Option<Signal> {
         };
         // Each activity is its own tool call; later updates to it repeat the
         // same activity and must not undo a newer one.
-        if !created {
+        if !event.created {
             return Some(Signal::None);
         }
         let name = path.rsplit('/').find(|segment| !segment.is_empty());
@@ -171,6 +177,10 @@ fn classify_codex(input: &Value, created: bool) -> Option<Signal> {
     let states = input.get("agentsStates").and_then(Value::as_object)?;
     let receivers = input.get("receiverThreadIds").and_then(Value::as_array)?;
     input.get("senderThreadId").and_then(Value::as_str)?;
+    // States come from the input; an event without input repeats stale ones.
+    if !event.fresh_input {
+        return Some(Signal::None);
+    }
     let prompt = string_field(Some(input), "prompt");
     let reports = states
         .iter()

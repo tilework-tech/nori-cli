@@ -408,10 +408,13 @@ BottomPane (no view open), top to bottom:
   `BottomPane::observe_harness_update` before normalization, except during
   transcript replay (`replay_source`). Transcript rendering does not change;
   child tool calls render as ordinary cells.
-- The strip keeps its own merged copy of each tool call (reusing
-  `presentation::tool_details::merge_meta`), because later updates can omit
-  the fields that identify a subagent. A child call's owner is remembered
-  from its first tagged event.
+- The strip keeps a merged copy of each tool call announced this turn
+  (reusing `presentation::tool_details::merge_meta`), because later updates
+  can omit the fields that identify a subagent. The copy holds kind, title,
+  status, `rawInput`, `_meta`, and only `rawOutput.metadata`; content is never
+  kept. A finished call that is not a subagent launch is dropped. A child
+  call's owner is remembered from its first tagged event, so its later
+  untagged updates still reach the subagent after its copy is dropped.
 - `detect::classify` reads structured fields only: `_meta`, `rawInput`,
   `rawOutput`, `kind`, and status. Titles and text are never used to detect.
   A call that matches no adapter shape is ignored. The shape table is the
@@ -422,9 +425,17 @@ BottomPane (no view open), top to bottom:
   activity needs a known launch.
 - Invariant: the strip lives for one turn. `BottomPane::hide_status_indicator`
   runs on every turn end (completion, cancel, request failure, session end,
-  proactive or external turn end) and clears the children and the call map,
-  so an unreported child is dropped, never shown as done, and late activity
-  cannot bring it back.
+  proactive or external turn end) and `ChatWidget::start_task_presentation`
+  runs on every turn start; both clear the children and the call map, so an
+  unreported child is dropped, never shown as done, and background activity
+  does not carry into the next turn.
+- Invariant: only a working report from a call announced by `tool_call` in
+  the current turn adds a subagent. Late updates to earlier calls, and done,
+  failed, or cancelled reports, only change subagents already shown. Codex
+  collaboration states are read only from events that carry `rawInput`, so a
+  status-only update cannot replay stale states. Live OpenCode child-session
+  activity can still add a subagent in a later turn, because that activity
+  names its child.
 - State is per `ChatWidget`, so a parked session keeps its own strip. Harness
   subagents are never added to `SessionManager`, the session deck, or host
   lists, and the strip avoids delegated-session marks (`↳`, status glyphs,

@@ -469,3 +469,132 @@ fn composer_stays_usable_while_children_work() {
     assert!(pane.contains("Claude Code subagents"), "{pane}");
     assert!(pane.contains("follow-up"), "{pane}");
 }
+
+fn update_event(update: serde_json::Value) -> nori_protocol::SessionEvent {
+    let line = serde_json::json!({"sessionId": "root", "update": update});
+    fixture_events(&line.to_string()).remove(0)
+}
+
+#[test]
+fn background_activity_does_not_carry_into_a_foreground_prompt() {
+    let (mut chat, _rx, _) = make_chatwidget_for_agent("opencode");
+    let mut events = fixture_events(OPENCODE_CHILD_SESSION);
+    let child_activity = events.split_off(2);
+    send(&mut chat, child_activity);
+    let background = render_bottom_pane(&chat);
+    assert!(
+        background.contains("OpenCode subagents · 1 working"),
+        "{background}"
+    );
+
+    start_prompt(&mut chat);
+
+    let foreground = render_bottom_pane(&chat);
+    assert!(!foreground.contains("subagents"), "{foreground}");
+}
+
+#[test]
+fn late_launch_updates_do_not_revive_ended_children() {
+    let late_updates = [
+        (
+            "claude-code",
+            CLAUDE_PARALLEL,
+            serde_json::json!({
+                "sessionUpdate": "tool_call_update",
+                "toolCallId": "toolu_parent_b",
+                "status": "completed",
+                "rawInput": {"description": "Summarize test layout", "subagent_type": "general-purpose"},
+                "_meta": {"claudeCode": {"toolName": "Agent"}}
+            }),
+        ),
+        (
+            "codex",
+            CODEX_V2_ACTIVITY,
+            serde_json::json!({
+                "sessionUpdate": "tool_call",
+                "toolCallId": "subagent-completed-a",
+                "kind": "other",
+                "title": "Complete subagent a",
+                "status": "in_progress",
+                "rawInput": {"agentThreadId": "thread-a", "agentPath": "/root/a", "activityKind": "completed"}
+            }),
+        ),
+        (
+            "codex",
+            CODEX_V1_COLLAB_RUNNING,
+            serde_json::json!({
+                "sessionUpdate": "tool_call_update",
+                "toolCallId": "call_wait_2",
+                "status": "completed",
+                "rawInput": {"prompt": null, "senderThreadId": "thread-root", "receiverThreadIds": ["thread-m"],
+                    "agentsStates": {"thread-m": {"status": "running", "message": null}}, "status": "completed"}
+            }),
+        ),
+        (
+            "opencode",
+            OPENCODE_TASK,
+            serde_json::json!({
+                "sessionUpdate": "tool_call_update",
+                "toolCallId": "toolu_t1",
+                "status": "completed",
+                "kind": "think",
+                "rawInput": {"description": "Read the config loader", "subagent_type": "explore"}
+            }),
+        ),
+    ];
+    for (agent, fixture, late) in late_updates {
+        let (mut chat, _rx) = parent_running(agent, fixture);
+        complete_prompt(&mut chat, acp::StopReason::EndTurn);
+
+        send(&mut chat, vec![update_event(late)]);
+
+        let pane = render_bottom_pane(&chat);
+        assert!(!pane.contains("subagents"), "{agent}: {pane}");
+    }
+}
+
+#[test]
+fn status_only_updates_do_not_reapply_stale_collab_states() {
+    let (mut chat, _rx) = parent_running("codex", CODEX_V1_COLLAB);
+
+    send(
+        &mut chat,
+        vec![update_event(serde_json::json!({
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_spawn_1",
+            "status": "completed"
+        }))],
+    );
+
+    let strip = render_strip(&chat, 100);
+    assert!(
+        strip.contains("Codex subagents · 1 done · 1 failed"),
+        "{strip}"
+    );
+}
+
+#[test]
+fn untagged_progress_after_a_child_call_completes_still_reaches_its_subagent() {
+    let (mut chat, _rx) = parent_running("claude-code", CLAUDE_BACKGROUND);
+    send(
+        &mut chat,
+        vec![
+            update_event(serde_json::json!({
+                "sessionUpdate": "tool_call_update",
+                "toolCallId": "toolu_child_bg1",
+                "status": "completed",
+                "content": [{"type": "content", "content": {"type": "text", "text": "build output"}}],
+                "_meta": {"claudeCode": {"toolName": "Bash", "parentToolUseId": "toolu_parent_bg"}}
+            })),
+            update_event(serde_json::json!({
+                "sessionUpdate": "tool_call_update",
+                "toolCallId": "toolu_child_bg1",
+                "title": "cargo build --release",
+                "_meta": {"claudeCode": {"toolName": "Bash"}}
+            })),
+        ],
+    );
+
+    let strip = render_strip(&chat, 100);
+    assert!(strip.contains("cargo build --release"), "{strip}");
+}

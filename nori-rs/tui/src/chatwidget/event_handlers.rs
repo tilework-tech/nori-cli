@@ -657,6 +657,7 @@ impl ChatWidget {
 
     fn start_task_presentation(&mut self, owned: bool) {
         self.bottom_pane.clear_ctrl_c_quit_hint();
+        self.bottom_pane.clear_harness_subagents();
         // Owned requests enable task controls; proactive work gets display-only status.
         if owned {
             self.bottom_pane.set_task_running(true);

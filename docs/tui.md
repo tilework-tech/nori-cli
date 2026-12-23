@@ -204,9 +204,10 @@ Claude Code's `Agent` tool), a strip above the prompt summarizes them:
 - The second line shows the most recently active working subagent, or else
   the last one that changed: its type, its task, and its latest activity.
 - Both lines are cut with `…` to the terminal width, never wrapped.
-- The strip clears when the turn ends, however it ends. A subagent whose
-  outcome the agent never reported is dropped, not shown as done. Each
-  session keeps its own strip while parked.
+- The strip clears when the turn ends, however it ends, and when a new turn
+  starts. A subagent whose outcome the agent never reported is dropped, not
+  shown as done, and late updates from an ended turn do not bring it back.
+  Each session keeps its own strip while parked.
 - The subagents' own tool calls still show in the transcript as usual.
 
 Harness subagents are not sessions: they never appear in the session list
