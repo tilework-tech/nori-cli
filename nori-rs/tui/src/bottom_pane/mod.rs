@@ -101,6 +101,8 @@ pub(crate) struct BottomPane {
     clock: crate::answer_guard::Clock,
     /// Notices waiting above the composer; the first is shown.
     notices: crate::history_cell::notice::NoticeSlot,
+    /// Subagents the agent's harness runs during the current turn.
+    harness_subagents: crate::harness_subagents::HarnessSubagentStrip,
 }
 
 pub(crate) struct BottomPaneParams {
@@ -152,6 +154,11 @@ impl BottomPane {
         composer.set_footer_segment_config(footer_segment_config);
         composer.set_footer_layout_config(footer_layout_config);
 
+        let harness_subagents = crate::harness_subagents::HarnessSubagentStrip::new(
+            agent_display_name.clone(),
+            frame_requester.clone(),
+            animations_enabled,
+        );
         let mut pane = Self {
             composer,
             view_stack: Vec::new(),
@@ -171,6 +178,7 @@ impl BottomPane {
             acp_wire_recording_enabled: false,
             clock,
             notices: Default::default(),
+            harness_subagents,
         };
 
         // Set description overrides for the slash command popup so that
@@ -464,10 +472,28 @@ impl BottomPane {
     }
 
     /// Hide the status indicator while leaving task-running state untouched.
+    /// The turn's harness subagents go with it, so this also clears them.
     pub(crate) fn hide_status_indicator(&mut self) {
-        if self.status.take().is_some() {
+        let had_subagents = !self.harness_subagents.is_empty();
+        self.harness_subagents.clear();
+        if self.status.take().is_some() || had_subagents {
             self.request_redraw();
         }
+    }
+
+    /// Folds a parent session update into the harness subagent strip.
+    pub(crate) fn observe_harness_update(
+        &mut self,
+        update: &nori_protocol::acp::v1::SessionUpdate,
+    ) {
+        if self.harness_subagents.observe(update) {
+            self.request_redraw();
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn harness_subagents(&self) -> &crate::harness_subagents::HarnessSubagentStrip {
+        &self.harness_subagents
     }
 
     pub(crate) fn ensure_status_indicator(&mut self) {
@@ -492,6 +518,7 @@ impl BottomPane {
 
     /// Update the agent display name used in approval dialogs and slash command descriptions.
     pub(crate) fn set_agent_display_name(&mut self, name: String) {
+        self.harness_subagents.set_harness(name.clone());
         self.agent_display_name = name;
         self.refresh_agent_command_descriptions();
     }
@@ -1036,6 +1063,9 @@ impl BottomPane {
             flex.push(0, RenderableItem::Borrowed(&self.notices));
             if let Some(status) = &self.status {
                 flex.push(0, RenderableItem::Borrowed(status));
+            }
+            if !self.harness_subagents.is_empty() {
+                flex.push(0, RenderableItem::Borrowed(&self.harness_subagents));
             }
             flex.push(1, RenderableItem::Borrowed(&self.queued_user_messages));
             if self.status.is_some() || !self.queued_user_messages.is_empty() {

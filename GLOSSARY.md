@@ -25,7 +25,7 @@ mode. See `docs/permissions.md`.
 
 **Child session** — A session that the session manager starts for a parent
 session through delegation. It runs one task and returns its result to the
-parent. Also called a delegated child.
+parent. Also called a delegated child. Not a harness subagent.
 
 **Compaction** — Reducing the agent's context on `/compact`. **Native
 compaction** forwards `/compact` to an agent that advertises a `compact`
@@ -92,6 +92,12 @@ an active goal going.
 
 **Harness** — See nori-monorepo `GLOSSARY.md`: the upstream coding-agent
 project. Never use "harness" for the session runtime.
+
+**Harness subagent** — A subagent that the agent's own harness starts inside
+one turn, such as Claude Code's `Agent` tool. Nori only shows it, in a strip
+above the composer, and drops it when the turn ends. It is not a session: it
+is never listed, switched to, or steered. Not a child session. See
+`docs/tui.md`.
 
 **Live session** — A session that is registered with a running session
 manager, with or without a running agent process. Opposite: stored session.

@@ -119,7 +119,51 @@ pub(crate) fn make_cloud_chatwidget_manual() -> (
     )
 }
 
+/// A chat widget whose active agent is `agent_slug`, with static status text
+/// and no animation so its renders are stable.
+pub(crate) fn make_chatwidget_for_agent(
+    agent_slug: &str,
+) -> (
+    ChatWidget,
+    tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
+    tokio::sync::mpsc::UnboundedReceiver<()>,
+) {
+    let config = Config {
+        active_agent: agent_slug.to_string(),
+        animations: false,
+        custom_working_messages: false,
+        ..test_config()
+    };
+    make_chatwidget_with_config(
+        config,
+        nori_config::FooterSegmentConfig::default(),
+        nori_config::FooterLayoutConfig::default(),
+        false,
+        crate::answer_guard::Clock::system(),
+    )
+}
+
 fn make_chatwidget_manual_for_mode(
+    footer_segment_config: nori_config::FooterSegmentConfig,
+    footer_layout_config: nori_config::FooterLayoutConfig,
+    cloud_mode: bool,
+    clock: crate::answer_guard::Clock,
+) -> (
+    ChatWidget,
+    tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
+    tokio::sync::mpsc::UnboundedReceiver<()>,
+) {
+    make_chatwidget_with_config(
+        test_config(),
+        footer_segment_config,
+        footer_layout_config,
+        cloud_mode,
+        clock,
+    )
+}
+
+fn make_chatwidget_with_config(
+    config: Config,
     footer_segment_config: nori_config::FooterSegmentConfig,
     footer_layout_config: nori_config::FooterLayoutConfig,
     cloud_mode: bool,
@@ -131,7 +175,6 @@ fn make_chatwidget_manual_for_mode(
 ) {
     let (event_tx, event_rx) = unbounded_channel();
     let app_event_tx = AppEventSender::new(event_tx);
-    let config = test_config();
     let mut widget = ChatWidget::new(ChatWidgetInit {
         config,
         frame_requester: FrameRequester::test_dummy(),
@@ -174,6 +217,7 @@ mod exit_card;
 mod exit_stats;
 mod explore_details;
 mod goal_host;
+mod harness_subagents;
 mod history_host;
 mod host_agents;
 mod host_config;

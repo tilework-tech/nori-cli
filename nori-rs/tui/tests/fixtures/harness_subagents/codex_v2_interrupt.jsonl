@@ -1,0 +1,4 @@
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"call_start_r","kind":"other","title":"Start subagent reviewer","status":"in_progress","rawInput":{"agentThreadId":"thread-r","agentPath":"/root/reviewer","activityKind":"started"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_start_r","status":"completed"}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"call_interrupt_r","kind":"other","title":"Interrupt subagent reviewer","status":"in_progress","rawInput":{"agentThreadId":"thread-r","agentPath":"/root/reviewer","activityKind":"interrupted"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_interrupt_r","status":"completed"}}

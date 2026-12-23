@@ -286,6 +286,10 @@ attached to that host.
 
 ## Delegation
 
+Subagents that the agent's own harness starts inside a turn are not
+delegation; Nori only displays them
+([harness subagents](tui.md#harness-subagents)).
+
 ### Starting a child session
 
 - The parent's agent calls the `delegate` tool on the `nori-client` MCP

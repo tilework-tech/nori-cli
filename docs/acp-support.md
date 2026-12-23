@@ -122,6 +122,32 @@ any agent whose ACP v1 `initialize` advertises `_meta.steering.supported: true`
 steers, whatever its name or version. Other agents get the follow-up as a
 queued prompt instead.
 
+## Harness subagents
+
+Nori does not handle `subagent_update` and does not advertise the
+`clientCapabilities.subagents` capability, so adapters report their own
+subagents as ordinary tool calls. The terminal app reads those tool calls'
+structured fields (never titles or text) to show the
+[harness subagent strip](tui.md#harness-subagents). Detection is in
+[`harness_subagents/detect.rs`](../nori-rs/tui/src/harness_subagents/detect.rs);
+the sanitized fixtures and their sources are listed in
+[`tui/tests/fixtures/harness_subagents/`](../nori-rs/tui/tests/fixtures/harness_subagents/README.md).
+This adds nothing to the wire and no extension; the host relays these tool
+calls like any other.
+
+| Agent and version | Shape read | Shown | Missing | Evidence |
+| --- | --- | --- | --- | --- |
+| Claude Code, `claude-agent-acp` 0.119.0 and 0.119.2 | `_meta.claudeCode.toolName` `Agent` or `Task` (launch); `_meta.claudeCode.parentToolUseId` (child calls) | Launch, concurrent children, latest child tool title, failed vs cancelled (`nonExecutionKind`); a background agent stays working while its child calls run | Background agents still running at turn end are dropped | Adapter source; no live trace |
+| Codex, `codex-acp` 2.14.1 and 2.17.0 with Codex 0.177.3 | `rawInput.{agentThreadId, agentPath, activityKind}`; collaboration calls `rawInput.{senderThreadId, receiverThreadIds, agentsStates}` | Start, completion, and interrupt per thread; collaboration states and prompts | No task text for subagent activity (Codex encrypts spawn messages); no child activity without the `subagents` capability | Recorded trace for activity; adapter source for collaboration |
+| OpenCode, `opencode-ai` 1.19.6 | `kind: think` with `rawInput.subagent_type` | Task description and status | No child activity (the adapter drops child events) | Source only |
+| OpenCode, `@opencode/cli` 2.6.x | `kind: think` with `rawOutput.metadata.{sessionID, status}`; `_meta["opencode/child-session"]` | Child session title and latest activity | No end event in the default mode, so a child stays working until the turn ends | Source only |
+| Antigravity, `agy` 1.5.13 | none | Ordinary tool rendering | No sanitized trace or documented sample of its subagent tools | – |
+
+Tests: `chatwidget/tests/harness_subagents.rs` in
+[`nori-tui`](../nori-rs/tui/src/chatwidget/tests/harness_subagents.rs)
+replays each fixture; `pty` `harness_subagents` replays the Claude fixture
+through `mock-acp-agent` (`MOCK_AGENT_REPLAY_UPDATES`).
+
 ## Gaps
 
 Open work, most important first. Mismatches between Nori's own specs and its
@@ -139,7 +165,10 @@ code are in [spec-gaps.md](spec-gaps.md).
 5. **Sign-in.** No `logout`, no terminal sign-in, and the host offers no
    `authMethods`.
 6. **Newer stable updates.** Plan operations, subagents, compaction updates,
-   notices, and elicitation are not handled.
+   notices, and elicitation are not handled. Advertising
+   `clientCapabilities.subagents` would give explicit subagent lifecycle
+   updates instead of the tool-call shapes above, but it changes adapter
+   behavior and needs the newer schema crate and host routing.
 7. **Fork on the host.** The host does not advertise or serve `session/fork`.
 8. **Real-adapter coverage.** CI does not run the real adapters, and the
    steering list trails the current adapter releases.

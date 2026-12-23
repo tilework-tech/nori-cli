@@ -10,7 +10,7 @@ pub use nori_protocol::CommandAvailability;
 pub use nori_protocol::ThreadGoal;
 
 pub mod session_runtime;
-mod tool_details;
+pub(crate) mod tool_details;
 
 pub use tool_details::ToolDetails;
 

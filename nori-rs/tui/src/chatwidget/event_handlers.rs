@@ -64,6 +64,10 @@ impl ChatWidget {
                 if self.replay_source.is_none() && self.external_turn.is_none() {
                     self.handle_proactive_session_update(&notification.update);
                 }
+                if self.replay_source.is_none() {
+                    self.bottom_pane
+                        .observe_harness_update(&notification.update);
+                }
                 let events = self
                     .client_event_normalizer
                     .push_session_update(&notification.update);
