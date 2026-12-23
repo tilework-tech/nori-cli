@@ -17,8 +17,8 @@ Run `nori` in your project folder. On first launch, choose an agent, sign in,
 and decide how much it can do without asking.
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/dcdbb70add9862f5f562e90d8bd0a446ca9833d6/assets/nori-chat.gif" width="480"
-  alt="In a sample Nori chat in a nori-cli checkout, a developer asks a demo agent to rewrite the project in Rust. The agent reads nori-rs/Cargo.toml and declines because the project is already a workspace of 36 Rust crates. While it works, the developer queues a follow-up asking what the JavaScript is for. Nori sends it next, and the agent reads nori-cli/bin/nori.js and explains that it is the npm launcher that starts the prebuilt binary.">
+<img src="https://raw.githubusercontent.com/tilework-tech/nori-cli/ee621cd363a25825ea2040a957ba82cd05244671/assets/nori-hero.png"
+  alt="Nori CLI 1.0 running Codex with the 6.3 Astra model in a nori-cli checkout. The prompt asks Codex to show the agent's suggested next prompt as gray ghost text in the composer, accepted with Tab and cleared by typing. The work log shows Codex reading two files and searching the TUI source, then a 15-line diff to key_handling.rs that accepts the suggestion on Tab and clears it on typing, three more edited files with line counts, and cargo test running while the status line reads Verifying Tab accept and typing dismissal.">
 </p>
 
 ## Supported agents
