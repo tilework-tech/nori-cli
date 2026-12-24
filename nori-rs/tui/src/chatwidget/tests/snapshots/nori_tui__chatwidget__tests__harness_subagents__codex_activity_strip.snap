@@ -1,7 +1,6 @@
 ---
 source: tui/src/chatwidget/tests/harness_subagents.rs
-assertion_line: 234
 expression: strip
 ---
-• Codex subagents · 1 working · 1 done
-  a
+Codex subagents · 1 working · 1 done
+• a  0:00

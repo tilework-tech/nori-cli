@@ -1,7 +1,6 @@
 ---
 source: tui/src/chatwidget/tests/harness_subagents.rs
-assertion_line: 412
-expression: medium
+expression: w40
 ---
-• Claude Code subagents · 1 working · 1…
-  general-purpose  Summarize test layou…
+Claude Code subagents · 1 working
+• Explore  Find ACP subagent wiri…  1:12

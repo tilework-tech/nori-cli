@@ -1,0 +1,8 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: "format!(\"{}\\n{}\", failed_cells[0], cancelled_cells[0])"
+---
+✕ general-purpose  Run the migration check · 0:00
+  ▏ Agent failed.
+
+✕ general-purpose  Draft release notes · 0:00 · cancelled

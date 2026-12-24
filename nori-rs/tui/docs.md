@@ -395,9 +395,11 @@ invitation, and feature tips. The star invitation and the tips are shown today.
 
 ## Harness subagents
 
-`harness_subagents/` draws the strip described in
-[`docs/tui.md`](../../docs/tui.md#harness-subagents); per-adapter support is
-in [`docs/acp-support.md`](../../docs/acp-support.md#harness-subagents).
+`harness_subagents/` draws the per-subagent live listing described in
+[`docs/tui.md`](../../docs/tui.md#harness-subagents) and emits
+`SubagentCompletionCell` (`completion_cell.rs`) when a child reaches a
+terminal state; per-adapter support is in
+[`docs/acp-support.md`](../../docs/acp-support.md#harness-subagents).
 
 ```text
 BottomPane (no view open), top to bottom:
@@ -406,48 +408,55 @@ BottomPane (no view open), top to bottom:
 
 - `ChatWidget::handle_acp_event` passes every raw `session/update` to
   `BottomPane::observe_harness_update` before normalization, except during
-  transcript replay (`replay_source`). Transcript rendering does not change;
-  child tool calls render as ordinary cells.
-- The strip keeps a merged copy of each tool call announced this turn
-  (reusing `presentation::tool_details::merge_meta`), because later updates
-  can omit the fields that identify a subagent. The copy holds kind, title,
-  status, `rawInput`, `_meta`, and only `rawOutput.metadata`; content is never
-  kept. A finished call that is not a subagent launch is dropped. A child
-  call's owner is remembered from its first tagged event, so its later
-  untagged updates still reach the subagent after its copy is dropped.
-- `detect::classify` reads structured fields only: `_meta`, `rawInput`,
-  `rawOutput`, `kind`, and status. Titles and text are never used to detect.
-  A call that matches no adapter shape is ignored. The shape table is the
-  module comment in `detect.rs`.
-- Live child activity re-marks a done subagent as working, which keeps a
-  Claude background agent working after its launch call completes. OpenCode
-  2.x announces a child through its activity's child-session title; other
-  activity needs a known launch.
-- Invariant: the strip lives for one turn. `BottomPane::hide_status_indicator`
-  runs on every turn end (completion, cancel, request failure, session end,
-  proactive or external turn end) and `ChatWidget::start_task_presentation`
-  runs on every turn start; both clear the children and the call map, so an
-  unreported child is dropped, never shown as done, and background activity
-  does not carry into the next turn.
+  transcript replay (`replay_source`). Launch and lifecycle tool calls
+  claimed by `harness_subagents` suppress their raw `ClientToolCell` (and
+  discard any pending placeholder cell, such as OpenCode 1.x's initial empty
+  `task` call) so each finished subagent produces exactly one
+  `SubagentCompletionCell` with no duplicate. Child tool calls stay plain
+  transcript cells; child-attributed `AgentMessageChunk` and
+  `AgentThoughtChunk` updates drive the row's live ticker without
+  streaming into the parent's assistant message.
+- The strip keeps a merged copy of each tool call announced that may still
+  report on a subagent (reusing `presentation::tool_details::merge_meta`),
+  holding only kind, title, status, `rawInput`, `_meta`, and
+  `rawOutput.metadata`; content and full output are read on the fly during
+  `classify` and never retained. Finished ordinary calls and completed
+  subagents are dropped immediately. A child call's owner is remembered
+  from its first tagged event so later untagged updates still reach it.
+- `detect::classify` and `detect::classify_chunk` read structured fields
+  only (`_meta`, `rawInput`, `rawOutput`, `kind`, status). Titles and text
+  are never used to detect. The shape table is the module comment in
+  `detect.rs`.
+- Per-child rows stay in stable insertion (start-time) order, display
+  client-measured `m:ss` elapsed time from `BottomPane`'s injected
+  `answer_guard::Clock`, cap at 5 rows (or 4 oldest + `+N more` at 6+),
+  and shed the ticker first, then shorten task, then shorten type on narrow
+  widths.
+- Invariant: `BottomPane::hide_status_indicator` (turn end/cancel/failure)
+  and `ChatWidget::start_task_presentation` (turn start) call
+  `on_turn_boundary`, which silently drops all foreground children whose
+  outcome was unreported (never printing `✓`) while keeping explicitly
+  launched background children (Claude `run_in_background`, OpenCode
+  background) alive until their final update arrives.
 - Invariant: only a working report from a call announced by `tool_call` in
   the current turn adds a subagent. Late updates to earlier calls, and done,
   failed, or cancelled reports, only change subagents already shown. Codex
-  collaboration states are read only from events that carry `rawInput`, so a
-  status-only update cannot replay stale states. Live OpenCode child-session
-  activity can still add a subagent in a later turn, because that activity
-  names its child.
+  collaboration states are read only from events carrying `rawInput`, and a
+  timed-out `wait` whose children are still `"running"` keeps their rows
+  without printing a completion cell. Antigravity `invoke_subagent`'s
+  `"completed"` update means launched, never finished.
 - State is per `ChatWidget`, so a parked session keeps its own strip. Harness
   subagents are never added to `SessionManager`, the session deck, or host
-  lists, and the strip avoids delegated-session marks (`↳`, status glyphs,
-  switch hints).
-- The spinner reuses `exec_cell::spinner` and schedules frames only while a
-  child works and animations are on.
+  lists, and the strip and completion cells avoid delegated-session marks
+  (`↳`, switch hints).
+- Row spinners reuse `exec_cell::spinner` and schedule frames at most every
+  32 ms while a child works and animations are on; the header itself never
+  moves while elapsed time ticks.
 - Fixtures in `tests/fixtures/harness_subagents/` are sanitized
   `session/update` lines; their `README.md` names each adapter version and
-  source. The PTY test replays one through `mock-acp-agent` with
-  `MOCK_AGENT_REPLAY_UPDATES` (a JSONL file of `SessionNotification`s, sent
-  to the current session) and `MOCK_AGENT_REPLAY_HOLD=1` (keep the turn open
-  until cancelled).
+  source. The PTY test replays `claude_parallel.jsonl` through
+  `mock-acp-agent` (`MOCK_AGENT_REPLAY_UPDATES`, `MOCK_AGENT_REPLAY_HOLD=1`)
+  alongside a `/delegate` CLI child session.
 
 ## Tests
 

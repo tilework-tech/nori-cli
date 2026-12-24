@@ -1,7 +1,6 @@
 ---
 source: tui/src/chatwidget/tests/harness_subagents.rs
-assertion_line: 280
-expression: "render_strip(&chat, 100)"
+expression: strip
 ---
-• OpenCode subagents · 1 working · 1 failed
-  explore  Read the config loader
+OpenCode subagents · 1 working · 1 failed
+• explore  Read the config loader  0:18

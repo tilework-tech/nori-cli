@@ -1,7 +1,6 @@
 ---
 source: tui/src/chatwidget/tests/harness_subagents.rs
-assertion_line: 417
-expression: narrow
+expression: w24
 ---
-• Claude Code subagents…
-  general-purpose  Summ…
+Claude Code subagents ·…
+• Explo…  Find AC…  1:12

@@ -64,9 +64,26 @@ impl ChatWidget {
                 if self.replay_source.is_none() && self.external_turn.is_none() {
                     self.handle_proactive_session_update(&notification.update);
                 }
+                let mut suppressed_tool_call = None;
+                let mut suppress_chunk = false;
                 if self.replay_source.is_none() {
-                    self.bottom_pane
+                    let outcome = self
+                        .bottom_pane
                         .observe_harness_update(&notification.update);
+                    if let Some(call_id) = outcome.suppress_tool_call {
+                        self.discard_client_tool_cell(&call_id);
+                        suppressed_tool_call = Some(call_id);
+                    } else if outcome.suppress_chunk {
+                        suppress_chunk = true;
+                    }
+                    for completed in outcome.completed {
+                        self.add_boxed_history(Box::new(
+                            crate::harness_subagents::SubagentCompletionCell::new(completed),
+                        ));
+                    }
+                }
+                if suppress_chunk {
+                    return;
                 }
                 let events = self
                     .client_event_normalizer
@@ -74,6 +91,11 @@ impl ChatWidget {
                 for event in events {
                     if self.replay_source.is_some() {
                         self.handle_replay_client_event(event);
+                    } else if let Some(call_id) = suppressed_tool_call.as_deref()
+                        && let crate::presentation::ClientEvent::ToolSnapshot(snapshot) = &event
+                        && snapshot.call_id == call_id
+                    {
+                        self.session_stats.record_client_tool_snapshot(snapshot);
                     } else {
                         self.handle_client_event(event);
                     }
@@ -1324,6 +1346,22 @@ impl ChatWidget {
         });
         self.bottom_pane.push_approval_request(request);
         self.request_redraw();
+    }
+
+    /// Discards an in-progress raw `ClientToolCell` when a tool call is claimed
+    /// by `harness_subagents` (e.g., an OpenCode `task` whose `subagent_type`
+    /// arrives on its second update) so it never flushes as a duplicate cell.
+    fn discard_client_tool_cell(&mut self, call_id: &str) {
+        self.pending_client_tool_cells
+            .retain(|_, cell| !cell.holds_call(call_id));
+        if self
+            .active_cell
+            .as_ref()
+            .and_then(|c| c.as_any().downcast_ref::<ClientToolCell>())
+            .is_some_and(|cell| cell.call_id() == call_id)
+        {
+            self.active_cell = None;
+        }
     }
 
     /// All ACP tool kinds route through ClientToolCell for native rendering.

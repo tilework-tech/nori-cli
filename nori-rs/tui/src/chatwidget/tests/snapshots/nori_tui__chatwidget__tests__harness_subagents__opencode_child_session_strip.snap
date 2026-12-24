@@ -1,0 +1,6 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: strip
+---
+OpenCode subagents · 1 working
+• explore  Map the router  0:09  Read src/router.ts

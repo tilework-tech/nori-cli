@@ -1,0 +1,6 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: cell
+---
+✓ Explore  Find auth handlers · 1:12
+  ▏ Found 3 handlers.

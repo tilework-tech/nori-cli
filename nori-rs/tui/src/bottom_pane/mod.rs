@@ -158,6 +158,7 @@ impl BottomPane {
             agent_display_name.clone(),
             frame_requester.clone(),
             animations_enabled,
+            clock.clone(),
         );
         let mut pane = Self {
             composer,
@@ -472,19 +473,18 @@ impl BottomPane {
     }
 
     /// Hide the status indicator while leaving task-running state untouched.
-    /// The turn's harness subagents go with it, so this also clears them.
+    /// Foreground harness subagents of this turn drop silently; explicit
+    /// background subagents stay live until their final update arrives.
     pub(crate) fn hide_status_indicator(&mut self) {
-        let had_subagents = !self.harness_subagents.is_empty();
-        self.harness_subagents.clear();
+        let had_subagents = self.harness_subagents.on_turn_boundary();
         if self.status.take().is_some() || had_subagents {
             self.request_redraw();
         }
     }
 
-    /// Drops the harness subagents of an earlier turn when a new one starts.
+    /// Drops foreground harness subagents of an earlier turn when a new one starts.
     pub(crate) fn clear_harness_subagents(&mut self) {
-        if !self.harness_subagents.is_empty() {
-            self.harness_subagents.clear();
+        if self.harness_subagents.on_turn_boundary() {
             self.request_redraw();
         }
     }
@@ -493,10 +493,12 @@ impl BottomPane {
     pub(crate) fn observe_harness_update(
         &mut self,
         update: &nori_protocol::acp::v1::SessionUpdate,
-    ) {
-        if self.harness_subagents.observe(update) {
+    ) -> crate::harness_subagents::ObserveOutcome {
+        let outcome = self.harness_subagents.observe(update);
+        if outcome.changed {
             self.request_redraw();
         }
+        outcome
     }
 
     #[cfg(test)]

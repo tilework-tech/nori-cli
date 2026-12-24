@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: running
+---
+Codex subagents · 2 working
+• Check the schema migrations for drift.  0:24
+• Benchmark the parser.                   0:24

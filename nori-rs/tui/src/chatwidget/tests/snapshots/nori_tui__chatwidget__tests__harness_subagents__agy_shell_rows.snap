@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: strip
+---
+Antigravity subagents · 2 working
+• self      Sleeper A  0:12
+• research  Sleeper B  0:12
