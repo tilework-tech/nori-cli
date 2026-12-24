@@ -57,6 +57,7 @@ mod frame_scheduler;
 mod frames;
 mod get_git_diff;
 mod git_marker;
+mod harness_subagents;
 mod history_cell;
 mod host_client;
 pub mod insert_history;

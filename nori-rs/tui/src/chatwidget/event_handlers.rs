@@ -64,6 +64,10 @@ impl ChatWidget {
                 if self.replay_source.is_none() && self.external_turn.is_none() {
                     self.handle_proactive_session_update(&notification.update);
                 }
+                if self.replay_source.is_none() {
+                    self.bottom_pane
+                        .observe_harness_update(&notification.update);
+                }
                 let events = self
                     .client_event_normalizer
                     .push_session_update(&notification.update);
@@ -653,6 +657,7 @@ impl ChatWidget {
 
     fn start_task_presentation(&mut self, owned: bool) {
         self.bottom_pane.clear_ctrl_c_quit_hint();
+        self.bottom_pane.clear_harness_subagents();
         // Owned requests enable task controls; proactive work gets display-only status.
         if owned {
             self.bottom_pane.set_task_running(true);

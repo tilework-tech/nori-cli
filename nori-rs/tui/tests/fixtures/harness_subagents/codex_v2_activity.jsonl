@@ -1,0 +1,9 @@
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"exec-0001","kind":"execute","title":"echo hello","status":"in_progress","content":[{"type":"terminal","terminalId":"exec-0001"}],"rawInput":{"command":"echo hello","cwd":"/work"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"exec-0001","status":"completed","_meta":{"terminal_exit":{"exit_code":0,"signal":null,"terminal_id":"exec-0001"}}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"call_start_a","kind":"other","title":"Start subagent a","status":"in_progress","rawInput":{"agentThreadId":"thread-a","agentPath":"/root/a","activityKind":"started"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_start_a","status":"completed"}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"call_start_b","kind":"other","title":"Start subagent b","status":"in_progress","rawInput":{"agentThreadId":"thread-b","agentPath":"/root/b","activityKind":"started"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_start_b","status":"completed"}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"call_wait_1","kind":"other","title":"wait","status":"in_progress","rawInput":{"prompt":null,"senderThreadId":"thread-root","receiverThreadIds":[],"agentsStates":{},"model":null,"reasoningEffort":null,"status":"inProgress"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call","toolCallId":"subagent-completed-b","kind":"other","title":"Complete subagent b","status":"in_progress","rawInput":{"agentThreadId":"thread-b","agentPath":"/root/b","activityKind":"completed"}}}
+{"sessionId":"root","update":{"sessionUpdate":"tool_call_update","toolCallId":"subagent-completed-b","status":"completed"}}

@@ -152,7 +152,7 @@ pub(super) fn details_from_tool_call(tool_call: &acp::ToolCall) -> ToolDetails {
 
 /// Deep-merge an update's `_meta` into the stored call, so a report sent in
 /// one update survives later updates that carry other metadata.
-pub(super) fn merge_meta(target: &mut Option<acp::Meta>, update: &acp::Meta) {
+pub(crate) fn merge_meta(target: &mut Option<acp::Meta>, update: &acp::Meta) {
     let target = target.get_or_insert_with(acp::Meta::new);
     for (key, value) in update {
         match (target.get_mut(key), value) {

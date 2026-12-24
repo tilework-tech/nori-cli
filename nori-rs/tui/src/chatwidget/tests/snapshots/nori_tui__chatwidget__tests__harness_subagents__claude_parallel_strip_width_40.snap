@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+assertion_line: 412
+expression: medium
+---
+• Claude Code subagents · 1 working · 1…
+  general-purpose  Summarize test layou…

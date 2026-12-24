@@ -187,6 +187,35 @@ whole block so far. Earlier output stays as printed. When you reopen a
 transcript, including with `/resume-viewonly`, Nori uses the current setting
 for any thoughts in the replay.
 
+## Harness subagents
+
+When the agent's own harness starts subagents during a turn (for example
+Claude Code's `Agent` tool), a strip above the prompt summarizes them:
+
+```text
+• Claude Code subagents · 1 working · 1 done
+  general-purpose  Summarize test layout — ls tests
+```
+
+- The first line names the agent and counts subagents that are working,
+  done, failed, or cancelled. Counts of zero are left out. It starts with
+  the working spinner while any subagent works, then a green `✓` when all
+  are done, a red `✕` when any failed, or a dim `✕` otherwise.
+- The second line shows the most recently active working subagent, or else
+  the last one that changed: its type, its task, and its latest activity.
+- Both lines are cut with `…` to the terminal width, never wrapped.
+- The strip clears when the turn ends, however it ends, and when a new turn
+  starts. A subagent whose outcome the agent never reported is dropped, not
+  shown as done, and late updates from an ended turn do not bring it back.
+  Each session keeps its own strip while parked.
+- The subagents' own tool calls still show in the transcript as usual.
+
+Harness subagents are not sessions: they never appear in the session list
+and cannot be switched to, steered, or closed. Sessions you or the agent
+start with `/delegate` or the `delegate` tool are child sessions
+([turns.md](turns.md#delegation)). Which agents report subagents, and how
+much: [acp-support.md](acp-support.md#harness-subagents).
+
 ## Resume a session
 
 A resume reopens a conversation in a new session. Nori loads or resumes the

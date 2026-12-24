@@ -24,6 +24,7 @@ UI strings keep that word.
 | `app/` | `App`: main `select!` loop (`run_loop.rs`), session deck, session lifecycle and resume, delegation, `host_link.rs` (owned or joined host link), joined session view (`joined_sessions.rs`, `joined_feed.rs`) |
 | `chatwidget/` | `ChatWidget`: one session's view, composer submit, approvals, goals, pickers, queue list and recall (a host session's queue is resumed and reclaimed through the host, `queue_host.rs`; its prompt history is recorded, recalled and searched on the host, `history_host.rs`; its custom prompts are listed from the host and their scripts run there, `prompts_host.rs`; its goal is read when the session comes on screen and changed on the host, `goal_host.rs`; `/compact` asks its host to compact it, `compact_host.rs`; `!` commands run on its host when this terminal is local to it, a remote terminal gets the gray `-32018` hint instead, and every `user_shell` event, live or replayed, shows as a `Ran` command cell with its output, `shell_host.rs`; its `/context` report and footer usage come from the host, `context_host.rs`) |
 | `bottom_pane/` | Composer, footer, popups, approval overlay |
+| `harness_subagents/` | `HarnessSubagentStrip`: the per-turn summary of subagents the agent's harness starts (detection from tool-call fields in `detect.rs`, drawing in `render.rs`) |
 | `presentation/` | Private projection of ACP updates into display items |
 | `history_cell/`, `exec_cell/`, `client_tool_cell.rs`, `markdown*`, `diff_render.rs` | History cells and their rendering |
 | `host_client/` | Client of a `nori host`: connection, reconnect, reply matching; `drive` (WebSocket) and `drive_pipe` (owned host); `AttachOptions`; `HostEndpoint` keeps the local token and presents it on every reconnect; `HostError` carries the JSON-RPC `code`; `HostFeatures` and the host's agent list read from its `initialize` capabilities |
@@ -391,6 +392,62 @@ invitation, and feature tips. The star invitation and the tips are shown today.
   example has `--scene gallery|tips|startup`; the scripts in
   `examples/notice_storybook/` run with `bash` and capture with asciinema and
   agg, because Ghostty Web renders `▎` and `〉` blank.
+
+## Harness subagents
+
+`harness_subagents/` draws the strip described in
+[`docs/tui.md`](../../docs/tui.md#harness-subagents); per-adapter support is
+in [`docs/acp-support.md`](../../docs/acp-support.md#harness-subagents).
+
+```text
+BottomPane (no view open), top to bottom:
+  notices -> status indicator -> harness subagent strip -> queued messages -> composer
+```
+
+- `ChatWidget::handle_acp_event` passes every raw `session/update` to
+  `BottomPane::observe_harness_update` before normalization, except during
+  transcript replay (`replay_source`). Transcript rendering does not change;
+  child tool calls render as ordinary cells.
+- The strip keeps a merged copy of each tool call announced this turn
+  (reusing `presentation::tool_details::merge_meta`), because later updates
+  can omit the fields that identify a subagent. The copy holds kind, title,
+  status, `rawInput`, `_meta`, and only `rawOutput.metadata`; content is never
+  kept. A finished call that is not a subagent launch is dropped. A child
+  call's owner is remembered from its first tagged event, so its later
+  untagged updates still reach the subagent after its copy is dropped.
+- `detect::classify` reads structured fields only: `_meta`, `rawInput`,
+  `rawOutput`, `kind`, and status. Titles and text are never used to detect.
+  A call that matches no adapter shape is ignored. The shape table is the
+  module comment in `detect.rs`.
+- Live child activity re-marks a done subagent as working, which keeps a
+  Claude background agent working after its launch call completes. OpenCode
+  2.x announces a child through its activity's child-session title; other
+  activity needs a known launch.
+- Invariant: the strip lives for one turn. `BottomPane::hide_status_indicator`
+  runs on every turn end (completion, cancel, request failure, session end,
+  proactive or external turn end) and `ChatWidget::start_task_presentation`
+  runs on every turn start; both clear the children and the call map, so an
+  unreported child is dropped, never shown as done, and background activity
+  does not carry into the next turn.
+- Invariant: only a working report from a call announced by `tool_call` in
+  the current turn adds a subagent. Late updates to earlier calls, and done,
+  failed, or cancelled reports, only change subagents already shown. Codex
+  collaboration states are read only from events that carry `rawInput`, so a
+  status-only update cannot replay stale states. Live OpenCode child-session
+  activity can still add a subagent in a later turn, because that activity
+  names its child.
+- State is per `ChatWidget`, so a parked session keeps its own strip. Harness
+  subagents are never added to `SessionManager`, the session deck, or host
+  lists, and the strip avoids delegated-session marks (`↳`, status glyphs,
+  switch hints).
+- The spinner reuses `exec_cell::spinner` and schedules frames only while a
+  child works and animations are on.
+- Fixtures in `tests/fixtures/harness_subagents/` are sanitized
+  `session/update` lines; their `README.md` names each adapter version and
+  source. The PTY test replays one through `mock-acp-agent` with
+  `MOCK_AGENT_REPLAY_UPDATES` (a JSONL file of `SessionNotification`s, sent
+  to the current session) and `MOCK_AGENT_REPLAY_HOLD=1` (keep the turn open
+  until cancelled).
 
 ## Tests
 

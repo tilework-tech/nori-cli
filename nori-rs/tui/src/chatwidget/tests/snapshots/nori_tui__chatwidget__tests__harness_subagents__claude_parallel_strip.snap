@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+assertion_line: 177
+expression: "render_strip(&chat, 100)"
+---
+• Claude Code subagents · 1 working · 1 done
+  general-purpose  Summarize test layout — ls tests

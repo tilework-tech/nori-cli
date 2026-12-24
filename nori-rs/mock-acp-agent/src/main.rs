@@ -1338,6 +1338,27 @@ impl MockAgent {
                 .await?;
         }
 
+        // Replay recorded session updates from a JSONL file of ACP
+        // `session/update` params, re-addressed to this session. With
+        // MOCK_AGENT_REPLAY_HOLD=1, the turn stays open until cancelled.
+        if let Ok(path) = std::env::var("MOCK_AGENT_REPLAY_UPDATES") {
+            let recorded = std::fs::read_to_string(&path)
+                .map_err(|err| acp::Error::internal_error().data(format!("read {path}: {err}")))?;
+            for line in recorded.lines().filter(|line| !line.trim().is_empty()) {
+                let notification: acp::SessionNotification = serde_json::from_str(line)
+                    .map_err(|err| acp::Error::internal_error().data(err.to_string()))?;
+                self.send_update(session_id.clone(), notification.update)
+                    .await?;
+                sleep(Duration::from_millis(40)).await;
+            }
+            if std::env::var("MOCK_AGENT_REPLAY_HOLD").as_deref() == Ok("1") {
+                while !self.cancel_requested() {
+                    sleep(Duration::from_millis(20)).await;
+                }
+                return Ok(acp::PromptResponse::new(acp::StopReason::Cancelled));
+            }
+        }
+
         // Support configurable delay for simulating realistic streaming
         if let Ok(delay_str) = std::env::var("MOCK_AGENT_DELAY_MS")
             && let Ok(delay) = delay_str.parse::<u64>()
