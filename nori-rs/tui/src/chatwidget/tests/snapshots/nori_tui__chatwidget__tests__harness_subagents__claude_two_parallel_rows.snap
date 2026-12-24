@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: strip
+---
+Claude Code subagents · 2 working
+• Explore          Find auth handlers     1:12  Read src/auth.rs
+• general-purpose  Summarize test layout  0:41  thinking…

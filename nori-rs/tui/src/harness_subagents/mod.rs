@@ -1,41 +1,86 @@
-//! The harness subagent strip: one or two lines above the composer that list
-//! the subagents the agent's own harness started during the current turn.
+//! The harness subagent strip: per-subagent live rows under one header per
+//! harness, rendered above the composer.
 //!
 //! Harness subagents are not CLI sessions. The CLI cannot switch to, steer,
 //! or close them, so this module never registers them anywhere; it only
-//! reads the parent session's ACP tool calls. CLI-managed delegated sessions
-//! are shown by `delegation.rs` and the session list instead.
+//! reads the parent session's ACP session updates. CLI-managed delegated
+//! sessions are shown by `delegation.rs` and the session list instead.
 //!
-//! The strip lives for one parent turn. `BottomPane` clears it when the turn's
-//! status indicator goes away, so a child whose outcome the harness never
-//! reported is dropped, not shown as done.
+//! When a subagent reaches a final state (done, failed, or cancelled), its
+//! live row is removed and handed back to `ChatWidget` as a
+//! [`CompletedSubagent`] so a single [`SubagentCompletionCell`] prints in the
+//! transcript. Foreground rows whose outcome was never reported are dropped
+//! silently at turn end; explicit background subagents stay live across turn
+//! boundaries until their final update arrives.
 
+mod completion_cell;
 mod detect;
 mod render;
 
 use std::collections::HashMap;
+use std::collections::HashSet;
+use std::time::Duration;
 use std::time::Instant;
 
+pub(crate) use completion_cell::SubagentCompletionCell;
 use detect::ChildReport;
 use detect::ChildState;
 use detect::Event;
 use detect::Signal;
 use nori_protocol::acp::v1 as acp;
 
+use crate::answer_guard::Clock;
 use crate::tui::FrameRequester;
+
+/// Maximum bytes kept for a single child's live ticker line.
+const MAX_TICKER_BYTES: usize = 256;
+
+/// A subagent that just reached a final state and should print one transcript
+/// completion cell.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CompletedSubagent {
+    pub(crate) label: Option<String>,
+    pub(crate) task: Option<String>,
+    pub(crate) state: ChildState,
+    pub(crate) elapsed: Duration,
+    pub(crate) reply: Option<String>,
+}
+
+/// What [`HarnessSubagentStrip::observe`] produced for `ChatWidget`.
+#[derive(Debug, Default)]
+pub(crate) struct ObserveOutcome {
+    /// Whether the strip's rendered rows changed and need a redraw.
+    pub(crate) changed: bool,
+    /// When `Some(call_id)`, this update belongs to a tracked subagent launch
+    /// or lifecycle tool call whose raw `ClientToolCell` should be suppressed
+    /// so the transcript never shows a duplicate cell.
+    pub(crate) suppress_tool_call: Option<String>,
+    /// When `true`, this update is a child-attributed message/thought chunk
+    /// that drives the live ticker and must not stream into the parent answer.
+    pub(crate) suppress_chunk: bool,
+    /// Subagents that finished on this update and need a completion history cell.
+    pub(crate) completed: Vec<CompletedSubagent>,
+}
 
 pub(crate) struct HarnessSubagentStrip {
     harness: String,
     frame_requester: FrameRequester,
     animations_enabled: bool,
-    started: Option<Instant>,
-    /// Tool calls announced this turn that may still say something about a
-    /// subagent, without their content. Finished ordinary calls are dropped.
+    clock: Clock,
+    /// Tool calls announced that may still report on a subagent, without their
+    /// content or full output. Finished ordinary calls are dropped.
     calls: HashMap<String, acp::ToolCall>,
+    /// Launch/lifecycle tool call IDs whose raw `ClientToolCell` is suppressed.
+    suppressed_calls: HashMap<String, String>,
     /// The subagent each child tool call belongs to, from its first tagged event.
     call_parents: HashMap<String, String>,
+    /// Live working rows, kept in insertion (start-time) order.
     children: Vec<Child>,
-    touches: i32,
+    /// Counts of children settled during the current turn, shown in the header
+    /// while at least one live row remains.
+    settled_done: i32,
+    settled_failed: i32,
+    settled_cancelled: i32,
 }
 
 struct Child {
@@ -43,8 +88,9 @@ struct Child {
     label: Option<String>,
     task: Option<String>,
     activity: Option<String>,
-    state: ChildState,
-    touched: i32,
+    activity_from_chunk: bool,
+    background: bool,
+    started_at: Instant,
 }
 
 impl HarnessSubagentStrip {
@@ -52,16 +98,20 @@ impl HarnessSubagentStrip {
         harness: String,
         frame_requester: FrameRequester,
         animations_enabled: bool,
+        clock: Clock,
     ) -> Self {
         Self {
             harness,
             frame_requester,
             animations_enabled,
-            started: None,
+            clock,
             calls: HashMap::new(),
+            suppressed_calls: HashMap::new(),
             call_parents: HashMap::new(),
             children: Vec::new(),
-            touches: 0,
+            settled_done: 0,
+            settled_failed: 0,
+            settled_cancelled: 0,
         }
     }
 
@@ -78,16 +128,57 @@ impl HarnessSubagentStrip {
         self.children.is_empty()
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.started = None;
-        self.calls.clear();
-        self.call_parents.clear();
-        self.children.clear();
+    /// Drops foreground subagents at a turn boundary while keeping explicit
+    /// background subagents alive until their final update arrives.
+    pub(crate) fn on_turn_boundary(&mut self) -> bool {
+        let had_any = !self.children.is_empty();
+        self.children.retain(|child| child.background);
+        self.settled_done = 0;
+        self.settled_failed = 0;
+        self.settled_cancelled = 0;
+
+        if self.children.is_empty() {
+            self.calls.clear();
+            self.suppressed_calls.clear();
+            self.call_parents.clear();
+        } else {
+            let live_keys: HashSet<&str> = self
+                .children
+                .iter()
+                .map(|child| child.key.as_str())
+                .collect();
+            self.call_parents
+                .retain(|_, parent| live_keys.contains(parent.as_str()));
+            self.suppressed_calls
+                .retain(|_, owner| live_keys.contains(owner.as_str()));
+            let kept_calls: HashSet<String> = self
+                .suppressed_calls
+                .keys()
+                .cloned()
+                .chain(self.call_parents.keys().cloned())
+                .chain(self.children.iter().map(|child| child.key.clone()))
+                .collect();
+            self.calls.retain(|id, _| kept_calls.contains(id));
+        }
+        had_any
     }
 
-    /// Folds one session update in. Returns whether the strip changed.
-    pub(crate) fn observe(&mut self, update: &acp::SessionUpdate) -> bool {
-        let (call_id, announced, call, event) = match update {
+    /// Folds one session update in. Returns redraw status, suppression hint,
+    /// and any subagents that reached a final state.
+    pub(crate) fn observe(&mut self, update: &acp::SessionUpdate) -> ObserveOutcome {
+        match update {
+            acp::SessionUpdate::AgentMessageChunk(chunk) => {
+                return self.observe_chunk(chunk, false);
+            }
+            acp::SessionUpdate::AgentThoughtChunk(chunk) => {
+                return self.observe_chunk(chunk, true);
+            }
+            acp::SessionUpdate::ToolCall(_) | acp::SessionUpdate::ToolCallUpdate(_) => {}
+            _ => return ObserveOutcome::default(),
+        }
+
+        let (call_id, announced, call, event_created, event_fresh_input, event_live) = match update
+        {
             acp::SessionUpdate::ToolCall(tool_call) => {
                 let call =
                     acp::ToolCall::new(tool_call.tool_call_id.clone(), tool_call.title.clone())
@@ -96,12 +187,14 @@ impl HarnessSubagentStrip {
                         .raw_input(tool_call.raw_input.clone())
                         .raw_output(lean_output(tool_call.raw_output.as_ref()))
                         .meta(tool_call.meta.clone());
-                let event = Event {
-                    created: true,
-                    fresh_input: true,
-                    live: true,
-                };
-                (tool_call.tool_call_id.to_string(), true, call, event)
+                (
+                    tool_call.tool_call_id.to_string(),
+                    true,
+                    call,
+                    true,
+                    true,
+                    true,
+                )
             }
             acp::SessionUpdate::ToolCallUpdate(update) => {
                 let call_id = update.tool_call_id.to_string();
@@ -128,74 +221,213 @@ impl HarnessSubagentStrip {
                 } else {
                     fields.status
                 };
-                let event = Event {
-                    created: false,
-                    fresh_input: fields.raw_input.is_some(),
-                    live: matches!(
-                        status,
-                        Some(acp::ToolCallStatus::Pending | acp::ToolCallStatus::InProgress)
-                    ),
-                };
-                (call_id, announced, call, event)
+                let live = matches!(
+                    status,
+                    Some(acp::ToolCallStatus::Pending | acp::ToolCallStatus::InProgress)
+                );
+                (
+                    call_id,
+                    announced,
+                    call,
+                    false,
+                    fields.raw_input.is_some(),
+                    live,
+                )
             }
-            _ => return false,
+            _ => unreachable!("handled above"),
         };
+
+        let (event_content, event_raw_output) = match update {
+            acp::SessionUpdate::ToolCall(tc) => {
+                (Some(tc.content.as_slice()), tc.raw_output.as_ref())
+            }
+            acp::SessionUpdate::ToolCallUpdate(upd) => (
+                upd.fields.content.as_deref(),
+                upd.fields.raw_output.as_ref(),
+            ),
+            _ => (None, None),
+        };
+        let event = Event {
+            created: event_created,
+            fresh_input: event_fresh_input,
+            live: event_live,
+            content: event_content,
+            raw_output: event_raw_output,
+        };
+
         let remembered = self.call_parents.get(&call_id).map(String::as_str);
         let signal = detect::classify(&call, event, remembered);
         let finished = matches!(
             call.status,
             acp::ToolCallStatus::Completed | acp::ToolCallStatus::Failed
         );
-        let keep = match &signal {
-            Signal::Child(_) | Signal::Children(_) => announced,
-            Signal::Activity { .. } | Signal::None => announced && !finished,
+
+        let mut outcome = ObserveOutcome::default();
+        let was_suppressed = self.suppressed_calls.contains_key(&call_id);
+
+        let keep_call = match &signal {
+            Signal::Child(report) => {
+                let keep = announced && !report.state.is_terminal();
+                if keep || report.background {
+                    self.suppressed_calls
+                        .insert(call_id.clone(), report.key.clone());
+                } else if was_suppressed {
+                    self.suppressed_calls.remove(&call_id);
+                }
+                if announced || was_suppressed || self.has_child(&report.key) {
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                }
+                keep || (announced && report.background)
+            }
+            Signal::Children(reports) => {
+                if !reports.is_empty() {
+                    if let Some(first) = reports.first() {
+                        self.suppressed_calls
+                            .insert(call_id.clone(), first.key.clone());
+                    }
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                }
+                announced && !finished
+            }
+            Signal::Activity { .. } => announced && !finished,
+            Signal::None => {
+                if was_suppressed {
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                    if finished {
+                        self.suppressed_calls.remove(&call_id);
+                    }
+                }
+                announced && !finished
+            }
         };
-        if keep {
+
+        if keep_call {
             self.calls.insert(call_id.clone(), call);
         }
+
         match signal {
-            Signal::Child(report) => self.apply(report, announced),
-            Signal::Children(reports) => reports.into_iter().fold(false, |changed, report| {
-                self.apply(report, announced) || changed
-            }),
+            Signal::Child(report) => {
+                if let Some(done) = self.apply(report, announced, &mut outcome.changed) {
+                    outcome.completed.push(done);
+                }
+            }
+            Signal::Children(reports) => {
+                let mut completed_with_order: Vec<(usize, CompletedSubagent)> = Vec::new();
+                for report in reports {
+                    let order = self
+                        .children
+                        .iter()
+                        .position(|c| c.key == report.key)
+                        .unwrap_or(usize::MAX);
+                    if let Some(done) = self.apply(report, announced, &mut outcome.changed) {
+                        completed_with_order.push((order, done));
+                    }
+                }
+                completed_with_order.sort_by_key(|(order, _)| *order);
+                outcome
+                    .completed
+                    .extend(completed_with_order.into_iter().map(|(_, done)| done));
+            }
             Signal::Activity {
                 child,
                 title,
                 live,
                 child_title,
-            } => self.apply_activity(call_id, child, title, live, child_title),
-            Signal::None => false,
+                append_chunk,
+            } => {
+                outcome.changed = self.apply_activity(
+                    Some(call_id),
+                    child,
+                    title,
+                    live,
+                    child_title,
+                    append_chunk,
+                );
+            }
+            Signal::None => {}
+        }
+
+        if self.children.is_empty() {
+            self.settled_done = 0;
+            self.settled_failed = 0;
+            self.settled_cancelled = 0;
+        }
+        outcome
+    }
+
+    fn observe_chunk(&mut self, chunk: &acp::ContentChunk, is_thought: bool) -> ObserveOutcome {
+        let Signal::Activity {
+            child,
+            title,
+            live,
+            child_title,
+            append_chunk,
+        } = detect::classify_chunk(chunk, is_thought)
+        else {
+            return ObserveOutcome::default();
+        };
+        let changed = self.apply_activity(None, child, title, live, child_title, append_chunk);
+        ObserveOutcome {
+            changed,
+            suppress_tool_call: None,
+            suppress_chunk: true,
+            completed: Vec::new(),
         }
     }
 
-    fn touch(&mut self) -> i32 {
-        self.touches += 1;
-        self.touches
+    fn has_child(&self, key: &str) -> bool {
+        self.children.iter().any(|child| child.key == key)
     }
 
     /// Applies a reported state. Only a working report from a call announced
     /// in this turn may add a subagent, so late updates cannot revive one.
-    fn apply(&mut self, report: ChildReport, may_create: bool) -> bool {
-        let known = self.children.iter().any(|child| child.key == report.key);
-        let may_add = may_create && report.state == ChildState::Working;
-        if !(known || may_add) {
-            return false;
-        }
-        let touched = self.touch();
-        self.started.get_or_insert_with(Instant::now);
-        match self
+    fn apply(
+        &mut self,
+        report: ChildReport,
+        may_create: bool,
+        changed: &mut bool,
+    ) -> Option<CompletedSubagent> {
+        let position = self
             .children
-            .iter_mut()
-            .find(|child| child.key == report.key)
-        {
-            Some(child) => {
-                child.state = report.state;
-                child.touched = touched;
+            .iter()
+            .position(|child| child.key == report.key);
+        let may_add = may_create && report.state == ChildState::Working;
+        if position.is_none() && !may_add {
+            return None;
+        }
+        *changed = true;
+        if report.state.is_terminal() {
+            let idx = position?;
+            let child = self.children.remove(idx);
+            let elapsed = completion_cell::elapsed_since(self.clock.now(), child.started_at);
+            self.call_parents.retain(|_, parent| parent != &child.key);
+            self.calls.remove(&child.key);
+            match report.state {
+                ChildState::Done => self.settled_done += 1,
+                ChildState::Failed => self.settled_failed += 1,
+                ChildState::Cancelled => self.settled_cancelled += 1,
+                ChildState::Working => {}
+            }
+            return Some(CompletedSubagent {
+                label: report.label.or(child.label),
+                task: report.task.or(child.task),
+                state: report.state,
+                elapsed,
+                reply: report.reply,
+            });
+        }
+
+        match position {
+            Some(idx) => {
+                let child = &mut self.children[idx];
                 if report.label.is_some() {
                     child.label = report.label;
                 }
                 if report.task.is_some() {
                     child.task = report.task;
+                }
+                if report.background {
+                    child.background = true;
                 }
             }
             None => self.children.push(Child {
@@ -203,42 +435,49 @@ impl HarnessSubagentStrip {
                 label: report.label,
                 task: report.task,
                 activity: None,
-                state: report.state,
-                touched,
+                activity_from_chunk: false,
+                background: report.background,
+                started_at: self.clock.now(),
             }),
         }
-        true
+        None
     }
 
     fn apply_activity(
         &mut self,
-        call_id: String,
+        call_id: Option<String>,
         child_key: String,
         title: String,
         live: bool,
         child_title: Option<String>,
+        append_chunk: bool,
     ) -> bool {
-        let known = self.children.iter().any(|child| child.key == child_key);
-        if !known {
+        if !self.has_child(&child_key) {
             // Only a harness that names its child sessions announces a child
             // through its activity; other activity needs a known launch.
             let Some(task) = child_title else {
                 return false;
             };
-            if !self.apply(
+            let mut created = false;
+            self.apply(
                 ChildReport {
                     key: child_key.clone(),
                     label: None,
                     task: Some(task),
                     state: ChildState::Working,
+                    background: false,
+                    reply: None,
                 },
                 live,
-            ) {
+                &mut created,
+            );
+            if !created {
                 return false;
             }
         }
-        self.call_parents.insert(call_id, child_key.clone());
-        let touched = self.touch();
+        if let Some(call_id) = call_id {
+            self.call_parents.insert(call_id, child_key.clone());
+        }
         let Some(child) = self
             .children
             .iter_mut()
@@ -246,15 +485,57 @@ impl HarnessSubagentStrip {
         else {
             return false;
         };
-        if !title.is_empty() {
-            child.activity = Some(title);
-        }
-        child.touched = touched;
-        if live && child.state == ChildState::Done {
-            child.state = ChildState::Working;
+        if append_chunk {
+            update_chunk_ticker(child, &title);
+        } else if !title.is_empty() {
+            child.activity = Some(cap_ticker(&title));
+            child.activity_from_chunk = false;
         }
         true
     }
+}
+
+fn update_chunk_ticker(child: &mut Child, delta: &str) {
+    // Keep the last non-empty line when a delta contains newlines.
+    if let Some((before_last, last)) = delta.rsplit_once('\n') {
+        let chosen = if !last.trim().is_empty() {
+            last
+        } else {
+            before_last
+                .lines()
+                .rev()
+                .find(|line| !line.trim().is_empty())
+                .unwrap_or("")
+        };
+        if !chosen.trim().is_empty() {
+            child.activity = Some(cap_ticker(chosen));
+            child.activity_from_chunk = true;
+        }
+        return;
+    }
+    if child.activity_from_chunk
+        && let Some(existing) = child.activity.as_mut()
+    {
+        existing.push_str(delta);
+        if existing.len() > MAX_TICKER_BYTES {
+            *existing = cap_ticker(existing);
+        }
+    } else {
+        child.activity = Some(cap_ticker(delta));
+        child.activity_from_chunk = true;
+    }
+}
+
+fn cap_ticker(text: &str) -> String {
+    let single = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if single.len() <= MAX_TICKER_BYTES {
+        return single;
+    }
+    let mut end = MAX_TICKER_BYTES;
+    while !single.is_char_boundary(end) {
+        end -= 1;
+    }
+    single[..end].to_string()
 }
 
 /// Keeps only `rawOutput.metadata`, the one part of a tool's output that
@@ -277,8 +558,12 @@ mod tests {
     /// once each call finishes.
     #[test]
     fn finished_ordinary_tool_calls_are_not_retained() {
-        let mut strip =
-            HarnessSubagentStrip::new("Claude Code".into(), FrameRequester::test_dummy(), false);
+        let mut strip = HarnessSubagentStrip::new(
+            "Claude Code".into(),
+            FrameRequester::test_dummy(),
+            false,
+            Clock::system(),
+        );
         let output = "x".repeat(64 * 1024);
         for n in 0..200 {
             let id = format!("call-{n}");
@@ -293,6 +578,34 @@ mod tests {
             })));
         }
 
+        assert_eq!(strip.tracked_calls(), 0);
+        assert!(strip.is_empty());
+    }
+
+    /// Completed subagents drop their metadata and do not retain their replies
+    /// inside the strip after `observe` returns them.
+    #[test]
+    fn completed_subagents_are_not_retained_in_strip() {
+        let mut strip = HarnessSubagentStrip::new(
+            "Claude Code".into(),
+            FrameRequester::test_dummy(),
+            false,
+            Clock::system(),
+        );
+        let reply = "r".repeat(64 * 1024);
+        strip.observe(&update(serde_json::json!({
+            "sessionUpdate": "tool_call", "toolCallId": "toolu_big", "kind": "think",
+            "title": "Big report", "status": "pending",
+            "rawInput": {"description": "Big report", "subagent_type": "Explore"},
+            "_meta": {"claudeCode": {"toolName": "Agent"}}
+        })));
+        let outcome = strip.observe(&update(serde_json::json!({
+            "sessionUpdate": "tool_call_update", "toolCallId": "toolu_big", "status": "completed",
+            "content": [{"type": "content", "content": {"type": "text", "text": reply}}],
+            "_meta": {"claudeCode": {"toolName": "Agent"}}
+        })));
+
+        assert_eq!(outcome.completed.len(), 1);
         assert_eq!(strip.tracked_calls(), 0);
         assert!(strip.is_empty());
     }

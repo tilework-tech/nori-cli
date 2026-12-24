@@ -1,0 +1,6 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents.rs
+expression: w120
+---
+Claude Code subagents · 1 working
+• Explore  Find ACP subagent wiring  1:12  Read harness/src/runtime.rs

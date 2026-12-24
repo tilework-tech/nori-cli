@@ -1,7 +1,0 @@
----
-source: tui/src/chatwidget/tests/harness_subagents.rs
-assertion_line: 258
-expression: "render_strip(&chat, 100)"
----
-✕ Codex subagents · 1 done · 1 failed
-  Benchmark the parser.

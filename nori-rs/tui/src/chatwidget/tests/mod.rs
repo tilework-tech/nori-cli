@@ -128,6 +128,19 @@ pub(crate) fn make_chatwidget_for_agent(
     tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
     tokio::sync::mpsc::UnboundedReceiver<()>,
 ) {
+    make_chatwidget_for_agent_with_clock(agent_slug, crate::answer_guard::Clock::system())
+}
+
+/// Like [`make_chatwidget_for_agent`], with an injected clock for deterministic
+/// elapsed-time tests.
+pub(crate) fn make_chatwidget_for_agent_with_clock(
+    agent_slug: &str,
+    clock: crate::answer_guard::Clock,
+) -> (
+    ChatWidget,
+    tokio::sync::mpsc::UnboundedReceiver<AppEvent>,
+    tokio::sync::mpsc::UnboundedReceiver<()>,
+) {
     let config = Config {
         active_agent: agent_slug.to_string(),
         animations: false,
@@ -139,7 +152,7 @@ pub(crate) fn make_chatwidget_for_agent(
         nori_config::FooterSegmentConfig::default(),
         nori_config::FooterLayoutConfig::default(),
         false,
-        crate::answer_guard::Clock::system(),
+        clock,
     )
 }
 

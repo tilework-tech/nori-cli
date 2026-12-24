@@ -190,25 +190,40 @@ for any thoughts in the replay.
 ## Harness subagents
 
 When the agent's own harness starts subagents during a turn (for example
-Claude Code's `Agent` tool), a strip above the prompt summarizes them:
+Claude Code's `Agent` tool), a per-subagent listing above the prompt shows
+each running child under one header naming the harness:
 
 ```text
-• Claude Code subagents · 1 working · 1 done
-  general-purpose  Summarize test layout — ls tests
+Claude Code subagents · 2 working · 1 done
+⠋ Explore          Find ACP subagent wiring  1:12  Read harness/src/runtime.rs
+⠙ general-purpose  Draft the migration plan  0:41  thinking…
++2 more
 ```
 
-- The first line names the agent and counts subagents that are working,
-  done, failed, or cancelled. Counts of zero are left out. It starts with
-  the working spinner while any subagent works, then a green `✓` when all
-  are done, a red `✕` when any failed, or a dim `✕` otherwise.
-- The second line shows the most recently active working subagent, or else
-  the last one that changed: its type, its task, and its latest activity.
-- Both lines are cut with `…` to the terminal width, never wrapped.
-- The strip clears when the turn ends, however it ends, and when a new turn
-  starts. A subagent whose outcome the agent never reported is dropped, not
-  shown as done, and late updates from an ended turn do not bring it back.
-  Each session keeps its own strip while parked.
-- The subagents' own tool calls still show in the transcript as usual.
+- The header names the agent and counts subagents that are working, done,
+  failed, or cancelled during the current turn (counts of zero are left
+  out). The harness name appears only in the header, never in individual
+  rows, and the header disappears once no live rows remain.
+- Each live subagent gets one row in start-time order: working spinner,
+  type/role, task, client-measured `m:ss` elapsed time, and a one-line
+  live ticker (latest child message chunk, tool title, or `thinking…`)
+  when width permits.
+- Up to 5 live subagents show every row. At 6 or more, the 4 oldest
+  (longest-running) rows are shown plus a `+N more` line; when a visible
+  row finishes, the next oldest promotes into view.
+- On narrow terminals, the ticker drops first, then the task is shortened,
+  then the type; lines never wrap.
+- When a subagent reaches a final state (done, failed, or cancelled), its
+  live row drops and one completion history cell prints in the transcript
+  with its status icon (`✓`/`✕`), task, elapsed time, and final reply or
+  error (replacing the raw launch tool cell so there is no duplicate).
+- Foreground subagents whose outcome was never reported are removed
+  silently when the turn ends or a new turn starts — never shown as `✓`.
+  Explicit background subagents (Claude `run_in_background`, OpenCode
+  background) stay live across parent turn boundaries until their final
+  update arrives. Each session keeps its own strip while parked.
+- The subagents' own child tool calls still show in the transcript as
+  usual.
 
 Harness subagents are not sessions: they never appear in the session list
 and cannot be switched to, steered, or closed. Sessions you or the agent
