@@ -27,7 +27,7 @@ UI strings keep that word.
 | `harness_subagents/` | `HarnessSubagentStrip`: the per-turn summary of subagents the agent's harness starts (detection from tool-call fields in `detect.rs`, drawing in `render.rs`) |
 | `presentation/` | Private projection of ACP updates into display items |
 | `history_cell/`, `exec_cell/`, `client_tool_cell.rs`, `markdown*`, `diff_render.rs` | History cells and their rendering |
-| `host_client/` | Client of a `nori host`: connection, reconnect, reply matching; `drive` (WebSocket) and `drive_pipe` (owned host); `AttachOptions`; `HostEndpoint` keeps the local token and presents it on every reconnect; `HostError` carries the JSON-RPC `code`; `HostFeatures` and the host's agent list read from its `initialize` capabilities |
+| `host_client/` | Client of a `nori host`: connection, reconnect, reply matching; `drive` (WebSocket) and `drive_pipe` (owned host); `AttachOptions`; `HostEndpoint` keeps the local token and presents it on every reconnect; `HostError` carries the JSON-RPC `code` and `data`; `HostFeatures` and the host's agent list read from its `initialize` capabilities |
 | `program_status/` | OSC 7501 terminal status: `ProgramStatusTracker` (fold over one session's events) and `ProgramStatusReporter` (encode and write) |
 | `nori/` | Nori pickers (agent, config, fork, resume, skillset, hotkey, MCP), onboarding, session header, exit card, update prompt |
 | `resume_picker/`, `session_*.rs`, `viewonly_transcript.rs` | Resume picker, session preview and stats, view-only transcripts |

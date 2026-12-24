@@ -89,46 +89,56 @@ pub(super) fn runs_concurrently(method: &str) -> bool {
 pub(super) struct AcpError {
     pub code: i32,
     pub message: String,
+    /// The `data` of an agent's own error, as the agent sent it.
+    pub data: Option<Value>,
 }
 
 impl AcpError {
-    pub fn invalid_params(message: impl ToString) -> Self {
+    pub fn new(code: i32, message: impl ToString) -> Self {
         Self {
-            code: -32602,
+            code,
             message: message.to_string(),
+            data: None,
         }
+    }
+
+    pub fn invalid_params(message: impl ToString) -> Self {
+        Self::new(-32602, message)
     }
 
     pub fn not_found(message: impl ToString) -> Self {
-        Self {
-            code: -32002,
-            message: message.to_string(),
-        }
+        Self::new(-32002, message)
     }
 
     pub fn internal(error: impl std::fmt::Display) -> Self {
+        Self::new(-32603, error)
+    }
+
+    /// An agent's `error` with its own code and data. `explained` is Nori's
+    /// account of it, which gives the agent's reason.
+    pub fn from_agent(explained: String, error: &acp::Error) -> Self {
         Self {
-            code: -32603,
-            message: error.to_string(),
+            code: i32::from(error.code),
+            message: explained,
+            data: error.data.clone(),
+        }
+    }
+
+    /// Why the agent refused a setting, or else why it cannot change.
+    pub fn refused_setting(error: &anyhow::Error) -> Self {
+        match agent_error(error) {
+            Some(refusal) => Self::from_agent(error.to_string(), refusal),
+            None => Self::invalid_params(format!("{error:#}")),
         }
     }
 }
 
 impl From<anyhow::Error> for AcpError {
-    /// Keep an agent's own ACP error code, such as `-32000` for sign-in.
     fn from(error: anyhow::Error) -> Self {
-        let code = error
-            .chain()
-            .find_map(|cause| {
-                cause
-                    .downcast_ref::<nori_harness::runtime::AgentStartFailed>()
-                    .and_then(|failed| failed.code)
-            })
-            .or_else(|| agent_error(&error).map(|error| i32::from(error.code)))
-            .unwrap_or(-32603);
-        Self {
-            code,
-            message: format!("{error:#}"),
+        let message = format!("{error:#}");
+        match agent_error(&error) {
+            Some(refusal) => Self::from_agent(message, refusal),
+            None => Self::internal(message),
         }
     }
 }
@@ -342,10 +352,7 @@ impl HostService {
                     .await
                     .map(|options| json!({"configOptions": options}))
             }
-            _ => Err(AcpError {
-                code: -32601,
-                message: "method not found".into(),
-            }),
+            _ => Err(AcpError::new(-32601, "method not found")),
         }
     }
 
@@ -383,11 +390,15 @@ impl HostService {
 }
 
 fn error_response(request: &Value, error: AcpError) -> Value {
-    json!({
+    let mut response = json!({
         "jsonrpc":"2.0",
         "id":request["id"],
         "error":{"code":error.code,"message":error.message},
-    })
+    });
+    if let Some(data) = error.data {
+        response["error"]["data"] = data;
+    }
+    response
 }
 
 /// The session a request names.

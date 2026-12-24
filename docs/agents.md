@@ -304,7 +304,11 @@ way, at startup, on a prompt, and on a settings change:
   retry.
 
 With debug logging on for the TUI (`RUST_LOG=nori_tui=debug`), the error is
-followed by the exact JSON the agent sent.
+followed by the JSON the agent sent. For a refused settings change, `message`
+in that JSON is already the reason shown.
+
+A client of `nori host` gets the agent's own `code` and `data`, with a
+`message` that gives the reason.
 
 ## Related
 

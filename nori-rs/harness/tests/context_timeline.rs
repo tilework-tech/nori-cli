@@ -246,6 +246,7 @@ async fn cancellation_and_terminal_failures_close_each_prompt_once() {
         request_id: Some(11.into()),
         message: "connection failed".into(),
         kind: nori_protocol::RequestFailureKind::Fatal,
+        error: None,
     }));
     let ended = SessionEvent::Nori(NoriEvent::SessionEnded(nori_protocol::SessionEnded {
         reason: nori_protocol::SessionEndReason::ConnectionLost,

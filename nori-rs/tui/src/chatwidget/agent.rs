@@ -240,6 +240,7 @@ fn start_managed_session(
                     request_id: None,
                     message: message.clone(),
                     kind: RequestFailureKind::Fatal,
+                    error: None,
                 }),
                 NoriEvent::SessionEnded(SessionEnded {
                     reason: SessionEndReason::SpawnFailed,

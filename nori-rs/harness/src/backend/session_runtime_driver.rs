@@ -1059,6 +1059,7 @@ impl AcpBackend {
                     request_id: Some(request_id.clone()),
                     message,
                     kind: request_failure_kind,
+                    error: agent_error::agent_error(err).cloned(),
                 }),
             )))
             .await;

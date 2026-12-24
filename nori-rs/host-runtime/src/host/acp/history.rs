@@ -35,21 +35,17 @@ impl HostService {
         match method {
             ADD => {
                 if !self.acp.connection(client)?.is_controller() {
-                    return Err(AcpError {
-                        code: -32016,
-                        message: "watcher is read-only; take control before changing a session"
-                            .into(),
-                    });
+                    return Err(AcpError::new(
+                        -32016,
+                        "watcher is read-only; take control before changing a session",
+                    ));
                 }
                 let HistoryAddParams { session_id, text } =
                     serde_json::from_value(params).map_err(AcpError::invalid_params)?;
                 let session = ConversationId::from_string(&session_id)
                     .ok()
                     .filter(|session| self.manager.get(session).is_some())
-                    .ok_or_else(|| AcpError {
-                        code: -32002,
-                        message: "unknown session id".into(),
-                    })?;
+                    .ok_or_else(|| AcpError::new(-32002, "unknown session id"))?;
                 message_history::append_entry(
                     &text,
                     &session,
@@ -99,10 +95,7 @@ impl HostService {
                     entry_count: i64::try_from(entry_count).map_err(AcpError::internal)?,
                 })
             }
-            _ => Err(AcpError {
-                code: -32601,
-                message: "method not found".into(),
-            }),
+            _ => Err(AcpError::new(-32601, "method not found")),
         }
     }
 }

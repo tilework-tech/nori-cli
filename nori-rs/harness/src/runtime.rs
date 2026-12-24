@@ -196,36 +196,24 @@ enum HarnessCommand {
 #[error("{0}")]
 struct HarnessTransportClosed(&'static str);
 
-/// The agent never started, so a command waiting for it cannot run. Carries
-/// the agent's ACP error code when it refused with one, for example
-/// `-32000` (authentication required).
-#[derive(Debug, Clone, thiserror::Error)]
-#[error("{message}")]
-pub struct AgentStartFailed {
-    pub message: String,
-    pub code: Option<i32>,
-}
-
-impl AgentStartFailed {
-    fn new(message: String, error: Option<&anyhow::Error>) -> Self {
-        let code = error
-            .and_then(crate::agent_error::agent_error)
-            .map(|error| i32::from(error.code));
-        Self { message, code }
-    }
-
-    /// Answer commands that arrived while the agent was starting.
-    fn fail_waiting(&self, commands: VecDeque<HarnessCommand>) {
-        for command in commands {
-            match command {
-                HarnessCommand::Prompt { response_tx, .. } => {
-                    let _ = response_tx.send(Err(anyhow::Error::new(self.clone())));
-                }
-                HarnessCommand::FollowUp { response_tx, .. } => {
-                    let _ = response_tx.send(Err(anyhow::Error::new(self.clone())));
-                }
-                _ => {}
+/// Answer commands that waited for an agent that did not start. `error` is the
+/// agent's own, when it refused with one, and `message` explains it.
+fn fail_waiting(message: &str, error: Option<&acp::v1::Error>, commands: VecDeque<HarnessCommand>) {
+    let failure = || match error {
+        Some(error) => {
+            crate::agent_error::AgentError::explained(message.to_owned(), error.clone()).into()
+        }
+        None => anyhow::Error::msg(message.to_owned()),
+    };
+    for command in commands {
+        match command {
+            HarnessCommand::Prompt { response_tx, .. } => {
+                let _ = response_tx.send(Err(failure()));
             }
+            HarnessCommand::FollowUp { response_tx, .. } => {
+                let _ = response_tx.send(Err(failure()));
+            }
+            _ => {}
         }
     }
 }
@@ -1163,11 +1151,15 @@ pub(crate) fn launch_session_from(
                                     request_id: None,
                                     message: message.clone(),
                                     kind: RequestFailureKind::Fatal,
+                                    error: crate::agent_error::agent_error(&e).cloned(),
                                 },
                             )));
                         }
-                        AgentStartFailed::new(message.clone(), Some(&e))
-                            .fail_waiting(std::mem::take(&mut pending_commands));
+                        fail_waiting(
+                            &message,
+                            crate::agent_error::agent_error(&e),
+                            std::mem::take(&mut pending_commands),
+                        );
                         let _ = event_tx.send(SessionEvent::Nori(NoriEvent::SessionEnded(
                             SessionEnded {
                                 reason: SessionEndReason::SpawnFailed,
@@ -1213,10 +1205,10 @@ pub(crate) fn launch_session_from(
                         request_id: None,
                         message: message.clone(),
                         kind: RequestFailureKind::Retryable,
+                        error: None,
                     },
                 )));
-                AgentStartFailed::new(message.clone(), None)
-                    .fail_waiting(std::mem::take(&mut pending_commands));
+                fail_waiting(&message, None, std::mem::take(&mut pending_commands));
                 let _ = event_tx.send(SessionEvent::Nori(NoriEvent::SessionEnded(
                     SessionEnded {
                         reason: SessionEndReason::TimedOut,

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use nori_config::McpServerConfig;
 use nori_harness::ConversationId;
+use nori_harness::agent_error::agent_error_reason;
 use nori_harness::managed_launch::session_folder;
 use nori_harness::permission_mode::PermissionMode;
 use nori_harness::runtime::SessionStart;
@@ -160,10 +161,7 @@ impl HostService {
                 source: SessionSource::User,
             })
             .map_err(|error| match error {
-                StartError::CapacityReached { .. } => AcpError {
-                    code: -32017,
-                    message: error.to_string(),
-                },
+                StartError::CapacityReached { .. } => AcpError::new(-32017, error.to_string()),
                 error => AcpError::internal(error),
             })?;
         let id = session.conversation_id;
@@ -241,16 +239,28 @@ impl HostService {
                     .downcast_ref::<nori_harness::backend::PromptBusy>()
                     .is_some()
                 {
-                    AcpError {
-                        code: -32015,
-                        message: "the session already has an active turn".to_owned(),
-                    }
+                    AcpError::new(-32015, "the session already has an active turn")
                 } else {
                     AcpError::from(error)
                 }
             })?;
+        // The agent's error and Nori's account of it arrive in either order.
+        // The account is the better answer, so give it a moment.
+        let mut refusal: Option<(i64, AcpError)> = None;
         let (seq, result) = loop {
-            let Some(envelope) = events.recv().await else {
+            let next = match refusal.take() {
+                None => events.recv().await,
+                Some((seq, error)) => {
+                    match tokio::time::timeout(Duration::from_secs(1), events.recv()).await {
+                        Ok(next) => {
+                            refusal = Some((seq, error));
+                            next
+                        }
+                        Err(_) => break (seq, Err(error)),
+                    }
+                }
+            };
+            let Some(envelope) = next else {
                 return Err(AcpError::internal("the session stopped reporting events"));
             };
             match envelope.event {
@@ -263,23 +273,22 @@ impl HostService {
                             serde_json::to_value(response).map_err(AcpError::internal)
                         }
                         Ok(_) => Err(AcpError::internal("the agent answered the prompt oddly")),
-                        Err(error) => Err(AcpError {
-                            code: i32::from(error.code),
-                            message: error.message,
-                        }),
+                        Err(error) => {
+                            let reason = agent_error_reason(&error);
+                            refusal = Some((envelope.seq, AcpError::from_agent(reason, &error)));
+                            continue;
+                        }
                     };
                     break (envelope.seq, result);
                 }
                 SessionEvent::Nori(NoriEvent::RequestFailed(failure))
                     if failure.request_id.as_ref() == Some(&request_id) =>
                 {
-                    break (
-                        envelope.seq,
-                        Err(AcpError {
-                            code: -32000,
-                            message: failure.message,
-                        }),
-                    );
+                    let error = match &failure.error {
+                        Some(error) => AcpError::from_agent(failure.message, error),
+                        None => AcpError::internal(failure.message),
+                    };
+                    break (envelope.seq, Err(error));
                 }
                 SessionEvent::Nori(NoriEvent::SessionEnded(ended)) => {
                     break (

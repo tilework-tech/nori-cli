@@ -537,6 +537,7 @@ impl AcpBackend {
                                                 request_id,
                                                 message: message.clone(),
                                                 kind: nori_protocol::RequestFailureKind::Fatal,
+                                                error: None,
                                             },
                                         ),
                                     )))

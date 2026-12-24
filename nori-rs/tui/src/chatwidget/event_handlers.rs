@@ -7,7 +7,7 @@ use crate::ui_types::StepStatus;
 impl ChatWidget {
     /// Print `error`'s payload under the next error shown, while debug
     /// logging is on.
-    pub(crate) fn hold_error_payload(&mut self, error: &nori_protocol::acp::v1::Error) {
+    pub(crate) fn hold_error_payload(&mut self, error: &impl serde::Serialize) {
         if self.show_error_payloads {
             self.held_error_payload = serde_json::to_string_pretty(error).ok();
         }

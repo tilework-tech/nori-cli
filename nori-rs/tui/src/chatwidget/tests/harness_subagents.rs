@@ -898,6 +898,7 @@ fn strip_clears_when_the_parent_turn_fails() {
                 request_id: Some(acp::RequestId::Str("local-prompt".to_string())),
                 message: "ACP prompt failed: Internal error".into(),
                 kind: nori_protocol::RequestFailureKind::Fatal,
+                error: None,
             }),
         )],
     );

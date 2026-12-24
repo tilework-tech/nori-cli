@@ -4123,6 +4123,11 @@ export interface Notice {
   message: string;
 }
 export interface RequestFailure {
+  /**
+   * The error the agent returned, when `message` explains one. Absent for
+   * other failures, and from hosts that predate it.
+   */
+  error?: Error | null;
   kind: RequestFailureKind;
   message: string;
   request_id?: RequestId | null;
