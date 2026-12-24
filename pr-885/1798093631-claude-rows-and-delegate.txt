@@ -1,0 +1,28 @@
+• Claude Code (fixture replay) options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉split this up
+
+
+• Test message 1Test message 2
+
+• Exploring 1 read · 1 search
+  • Read src/auth.rs
+  • Running ls tests
+
+✓ Explore  Find auth handlers · 0:00
+  ▏ Found 3 handlers.
+
+↳ you delegated to fixture-replay · inspect parser · started
+  ctrl + t shows the brief
+
+  2 working
+
+◦ Feeding the hamsters that power the servers (2s • esc to interrupt)
+Claude Code (fixture replay) subagents · 1 working · 1 done
+◦ general-purpose  Summarize test layout  0:02  ls tests
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                               ⎇ main

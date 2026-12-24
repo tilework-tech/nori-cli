@@ -1,0 +1,22 @@
+
+
+  〉nori CLI v0.0.0
+
+  System       ~/org/workspace
+  Agent        Codex (fixture replay)
+
+• Codex (fixture replay) options: Model=Mock Default Model, Thought Level=Medium (/config to change)
+
+
+〉split this up
+
+
+• Negotiating with the garbage collector (1s • esc to interrupt)
+Codex (fixture replay) subagents · 2 working
+• Check the schema migrations for drift.  0:01
+• Benchmark the parser.                   0:01
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                     ⎇ main

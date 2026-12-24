@@ -1,0 +1,26 @@
+  Agent        Antigravity (fixture replay)
+
+• Antigravity (fixture replay) options: Model=Mock Default Model, Thought Level=Medium (/config
+to change)
+
+
+〉split this up
+
+
+• Test message 1Test message 2
+
+• Ran sleep 35 && cat b.txt
+  └ b-output
+
+• Ran sleep 20 && cat a.txt
+  └ a-output
+
+• Pretending to be sentient (1s • esc to interrupt)
+Antigravity (fixture replay) subagents · 2 working
+• self      Sleeper A  0:01
+• research  Sleeper B  0:01
+
+
+〉
+
+  / commands · ! shell · @ files · ? help                                                     ⎇ main
