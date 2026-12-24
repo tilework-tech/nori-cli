@@ -2040,3 +2040,50 @@ fn disconnected_external_turn_releases_the_interrupt_control() {
     assert!(chat.is_normal_backtrack_mode());
     assert!(!render_bottom_pane(&mut chat, 80).contains("Cancel requested"));
 }
+
+/// History after `raw`, the agent's own error, and `explained`, Nori's
+/// account of it, arrive for one prompt in either order.
+fn prompt_error_history(show_payloads: bool, raw_error_first: bool) -> String {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    chat.show_error_payloads = show_payloads;
+    let request_id = nori_protocol::acp::v1::RequestId::Str("prompt".into());
+    let raw = nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Response {
+        request_id: request_id.clone(),
+        response: Err(nori_protocol::acp::v1::Error::new(-32603, "Internal error")
+            .data(serde_json::json!({"details": "No key found", "hints": ["set EXAMPLE_KEY"]}))),
+    });
+    let explained = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::RequestFailed(
+        nori_protocol::RequestFailure {
+            request_id: Some(request_id.clone()),
+            message: "Example couldn't complete the request: No key found".into(),
+            kind: nori_protocol::RequestFailureKind::Fatal,
+        },
+    ));
+    let started = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionPhaseChanged(
+        nori_protocol::SessionPhase::Prompting { request_id },
+    ));
+    let mut events = vec![started, raw, explained];
+    if !raw_error_first {
+        events.swap(1, 2);
+    }
+    for event in events {
+        chat.handle_session_event(chat.session_generation, event);
+    }
+    history_text(&mut rx)
+}
+
+#[test]
+fn debug_logging_quotes_the_agents_payload_under_its_error() {
+    insta::assert_snapshot!("agent_error_payload", prompt_error_history(true, true));
+    assert_eq!(
+        prompt_error_history(true, true),
+        prompt_error_history(true, false)
+    );
+}
+
+#[test]
+fn an_error_has_no_payload_block_without_debug_logging() {
+    let history = prompt_error_history(false, true);
+    assert!(history.contains("No key found"), "{history}");
+    assert!(!history.contains("hints"), "{history}");
+}

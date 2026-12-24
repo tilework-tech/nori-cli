@@ -26,6 +26,7 @@ use std::sync::Mutex;
 use std::sync::PoisonError;
 
 use nori_harness::ConversationId;
+use nori_harness::agent_error::agent_error;
 use nori_harness::remote_agent::HostConnection;
 use nori_protocol::acp::v1 as acp;
 use serde_json::Value;
@@ -122,12 +123,8 @@ impl From<anyhow::Error> for AcpError {
                 cause
                     .downcast_ref::<nori_harness::runtime::AgentStartFailed>()
                     .and_then(|failed| failed.code)
-                    .or_else(|| {
-                        cause
-                            .downcast_ref::<acp::Error>()
-                            .map(|error| i32::from(error.code))
-                    })
             })
+            .or_else(|| agent_error(&error).map(|error| i32::from(error.code)))
             .unwrap_or(-32603);
         Self {
             code,

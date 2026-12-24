@@ -18,13 +18,10 @@ fn classify_candidate_activation_event(
         }) => {
             tracing::warn!(
                 code = i32::from(error.code),
-                message = %error.message,
-                detail = ChatWidget::acp_error_detail(error),
+                reason = %nori_harness::agent_error::agent_error_reason(error),
                 "ACP candidate activation request failed"
             );
-            if let Some(message) = ChatWidget::acp_error_message_with_detail(error) {
-                *activation_error = Some(message);
-            }
+            // The end of the session explains it, once the agent is done.
             CandidateActivationEvent::CapturedError
         }
         nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::RequestFailed(failure)) => {
@@ -761,6 +758,15 @@ impl App {
                         ..
                     }) = self.candidate_agent.as_mut()
                     {
+                        if let nori_protocol::SessionEvent::Acp(
+                            nori_protocol::AcpEvent::Response {
+                                response: Err(error),
+                                ..
+                            },
+                        ) = &event
+                        {
+                            self.chat_widget.hold_error_payload(error);
+                        }
                         match classify_candidate_activation_event(&event, activation_error) {
                             CandidateActivationEvent::Forward => {
                                 widget.handle_session_event(generation, event);
@@ -1406,7 +1412,16 @@ impl App {
                         self.app_event_tx.send(AppEvent::NewSession);
                     }
                 } else {
-                    let reason = error.unwrap_or_else(|| "the agent gave no reason".to_string());
+                    if let Some(error) = error
+                        .as_ref()
+                        .and_then(nori_harness::agent_error::agent_error)
+                    {
+                        self.chat_widget.hold_error_payload(error);
+                    }
+                    let reason = error.map_or_else(
+                        || "the agent gave no reason".to_string(),
+                        |error| error.to_string(),
+                    );
                     self.chat_widget.add_error_message(format!(
                         "Couldn't switch {option_name} to {value_name}: {reason}"
                     ));
@@ -2198,42 +2213,31 @@ mod tests {
     }
 
     #[test]
-    fn candidate_activation_prefers_structured_acp_error_detail() {
-        let request_id = nori_protocol::acp::v1::RequestId::Str("session-new".to_string());
-        let error = nori_protocol::acp::v1::Error::new(-32010, "broker unreachable").data(
-            serde_json::json!({
-                "detail": "connection reset by broker",
-                "trace_id": "internal-only"
-            }),
-        );
-        let mut raw_error = None;
-
+    fn candidate_activation_reports_the_explained_error_once() {
+        let mut activation_error = None;
         let response = nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Response {
-            request_id,
-            response: Err(error),
+            request_id: nori_protocol::acp::v1::RequestId::Str("session-new".to_string()),
+            response: Err(
+                nori_protocol::acp::v1::Error::new(-32010, "broker unreachable")
+                    .data(serde_json::json!({"trace_id": "internal-only"})),
+            ),
         });
-        assert_eq!(
-            classify_candidate_activation_event(&response, &mut raw_error),
-            CandidateActivationEvent::CapturedError
-        );
-        assert_eq!(
-            raw_error.as_deref(),
-            Some("broker unreachable: connection reset by broker")
-        );
-
+        let explained = "Example couldn't reach its backing service: broker unreachable.";
         let ended = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionEnded(
             nori_protocol::SessionEnded {
                 reason: nori_protocol::SessionEndReason::SpawnFailed,
-                message: Some("Failed to create session".to_string()),
+                message: Some(explained.to_string()),
             },
         ));
+
         assert_eq!(
-            classify_candidate_activation_event(&ended, &mut raw_error),
-            CandidateActivationEvent::Ended(
-                "broker unreachable: connection reset by broker".to_string()
-            )
+            [&response, &ended]
+                .map(|event| classify_candidate_activation_event(event, &mut activation_error)),
+            [
+                CandidateActivationEvent::CapturedError,
+                CandidateActivationEvent::Ended(explained.to_string())
+            ]
         );
-        assert_eq!(raw_error, None);
     }
 
     #[test]

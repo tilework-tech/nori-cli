@@ -279,12 +279,32 @@ Nori picks the model for a session in this order:
   session, so the model goes in at spawn.
 - When the agent refuses any other change to the model, effort or another
   option, the terminal that asked shows `Couldn't switch <option> to <value>:
-  <reason>` and the option keeps its current value. The reason is the
-  agent's error message, plus a string it put in the error's `data` (as the
-  whole value or under `details`, `detail`, `message`, `reason` or `error`).
-  A generic message such as "Internal error" is left out, and the reason is
-  shown on one line, cut at 300 characters. With no reason at all, it reads
-  "the agent gave no reason (error <code>)". Nothing is retried.
+  <reason>` and the option keeps its current value. The reason is described
+  under [Errors from an agent](#errors-from-an-agent). Nothing is retried.
+
+## Errors from an agent
+
+ACP fixes an error's `code` and `message` but not the shape of its `data`, and
+agents differ in where they put the reason. Nori handles every agent the same
+way, at startup, on a prompt, and on a settings change:
+
+- **The agent's own words are always shown**: the message, plus the first text
+  in `data` (the whole value, or under `details`, `detail`, `message`,
+  `reason`, `error` or `data`, at any depth). A generic message such as
+  "Internal error" is left out when it is all the message says. If `data` has
+  another shape, it is shown as JSON, cut at 300 characters. With nothing to
+  show, the text reads "the agent gave no reason (error <code>)".
+- **Only the code says what kind of failure it was.** `-32000` means the agent
+  is not signed in, and `-32002` that a session or file was not found. Nori
+  Cloud's own codes cover an unreachable, busy or ended session. Any other
+  code is a generic failure.
+- **The text only adds advice**, after the agent's words: a sign-in hint, a
+  suggestion to use `/compact`, or a note that a server error is usually
+  temporary. A `loop_count` run also uses the text to decide whether to
+  retry.
+
+With debug logging on for the TUI (`RUST_LOG=nori_tui=debug`), the error is
+followed by the exact JSON the agent sent.
 
 ## Related
 

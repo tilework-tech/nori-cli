@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use nori_harness::ConversationId;
+use nori_harness::agent_error::agent_error_reason;
 use nori_harness::remote_agent::HostConnection;
 use nori_harness::session_manager::SessionManager;
 use nori_protocol::AcpEvent;
@@ -126,12 +127,8 @@ impl Forwarder {
                 let message = ended.message.clone();
                 return Some(Err(match self.startup_error.take() {
                     Some(mut error) => {
-                        if let Some(summary) = message {
-                            error.message = if summary.contains(&error.message) {
-                                summary
-                            } else {
-                                format!("{summary}: {}", error.message)
-                            };
+                        if let Some(explained) = message {
+                            error.message = explained;
                         }
                         error
                     }
@@ -149,7 +146,7 @@ impl Forwarder {
                 {
                     self.startup_error = Some(AcpError {
                         code: i32::from(error.code),
-                        message: error.message.clone(),
+                        message: agent_error_reason(error),
                     });
                 }
             }

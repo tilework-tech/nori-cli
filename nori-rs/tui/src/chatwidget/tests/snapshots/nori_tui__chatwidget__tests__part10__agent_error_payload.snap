@@ -1,0 +1,16 @@
+---
+source: tui/src/chatwidget/tests/part10.rs
+expression: "prompt_error_history(true, true)"
+---
+■ Example couldn't complete the request: No key found
+
+  │ {
+  │   "code": -32603,
+  │   "message": "Internal error",
+  │   "data": {
+  │     "details": "No key found",
+  │     "hints": [
+  │       "set EXAMPLE_KEY"
+  │     ]
+  │   }
+  │ }

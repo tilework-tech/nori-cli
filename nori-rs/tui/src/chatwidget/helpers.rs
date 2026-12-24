@@ -121,6 +121,7 @@ impl ChatWidget {
 
     pub(crate) fn add_error_message(&mut self, message: String) {
         self.add_to_history(history_cell::new_error_event(message));
+        self.print_error_payload();
         self.request_redraw();
     }
 

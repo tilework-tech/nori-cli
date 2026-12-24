@@ -64,6 +64,18 @@ A background host keeps the environment of the `nori host` command that
 started it. To change its filter, stop it and start it again with the new
 `RUST_LOG`.
 
+### See what an agent's error contained
+
+With `nori_tui` at `debug`, the TUI prints the agent's JSON-RPC error under
+the message, as a quoted block of JSON:
+
+```bash
+RUST_LOG=warn,nori_tui=debug nori
+```
+
+Debug builds do this by default. The payload is what the agent sent, so check
+it for private data before you share it.
+
 ### UI event log
 
 ```bash

@@ -129,7 +129,7 @@ impl DelegationState {
                         entry.cancelled = response.stop_reason == acp::v1::StopReason::Cancelled;
                     }
                     if let Err(error) = response {
-                        entry.failure = Some(error.to_string());
+                        entry.failure = Some(crate::agent_error::agent_error_reason(error));
                     }
                 }
             }
