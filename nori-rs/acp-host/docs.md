@@ -23,6 +23,7 @@ about sessions, turns, or terminals. Terms follow
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
+| `connection/terminals.rs` | `TerminalRegistry` | Client-side ACP `terminal/*` command execution, UTF-8-safe bounded output buffering, process-group cleanup, and `ToolCallContent::Terminal` output enrichment (opt-in service only; does not restrict or intercept harness-native command execution such as Claude Code or Codex) |
 | `connection/cursors.rs` | `Cursors` | Track session-scoped ACP fork points and their revocation |
 | `connection/auth_status.rs` | `AgentAuthStatus` | Draft ACP `auth/status` query: capability check, 3 s bound, RFD and Claude Agent response shapes |
 | `connection/child_lifecycle.rs` | `AgentProcess`, `ChildHandle`, `StderrTail`, `SHUTDOWN_GRACE` | Exit watcher, process-group sweep, shared stderr tail |

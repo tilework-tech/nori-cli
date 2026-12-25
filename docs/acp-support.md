@@ -81,11 +81,13 @@ its clients unchanged. Test files:
 
 These are requests from the agent to Nori as its client.
 
+> **Scope note:** `fs/*` and `terminal/*` are **opt-in client execution services**, not a sandbox or interception boundary. Whether an agent routes file or shell operations through them depends on how the ACP agent server is implemented. Agents whose harness executes commands directly (such as Claude Code via `claude-agent-acp` and Codex via `codex-acp`) ignore `clientCapabilities.terminal` and run commands inside their own harness/sandbox; only agents that delegate execution to the client (such as remote or custom ACP v1 agents) call `terminal/*`.
+
 | Method               | Spec   | Nori                             | Evidence                                   |
 | -------------------- | ------ | -------------------------------- | ------------------------------------------ |
 | `fs/read_text_file`  | Stable | Yes                              | Not tested                                 |
 | `fs/write_text_file` | Stable | Yes, inside the folder or `/tmp` | `pty` `acp_mode::test_acp_write_text_file` |
-| `terminal/*`         | Stable | No                               | –                                          |
+| `terminal/*`         | Stable | Yes (`create`, `output`, `wait_for_exit`, `kill`, `release`, plus embedded `ToolCallContent::Terminal` output) | `acp_connection_tests::terminal_*`; `pty` `acp_terminal_operations` |
 | `elicitation/*`      | Stable | No                               | –                                          |
 
 MCP servers in `session/new`: as a client, Nori passes stdio servers, and HTTP

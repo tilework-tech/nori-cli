@@ -15,7 +15,8 @@ pub(super) async fn run_prompt_summary(
     use tokio::time::Duration;
     use tokio::time::timeout;
 
-    let mut connection = AcpConnection::spawn(agent, cwd, acp_proxy).await?;
+    let mut connection =
+        AcpConnection::spawn_without_client_services(agent, cwd, acp_proxy).await?;
     let session_id = connection.create_session(cwd, vec![]).await?;
 
     let summarization_prompt = format!(
