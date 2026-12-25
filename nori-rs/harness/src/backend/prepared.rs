@@ -8,7 +8,7 @@ use nori_protocol::acp::v1 as acp;
 use tokio::sync::mpsc;
 
 use super::AcpBackendConfig;
-use super::enhance_agent_error;
+use crate::agent_error;
 use crate::connection::ConnectionEvent;
 use crate::connection::acp_connection::AcpConnection;
 use crate::registry::get_agent_launch_config;
@@ -135,7 +135,7 @@ impl PreparedAgent {
             }
             Err(error) => {
                 return Err(AgentPrepareFailure::new(
-                    enhance_agent_error(error, &agent_config),
+                    agent_error::explain(error, &agent_config),
                     setup_events,
                 ));
             }
@@ -167,7 +167,7 @@ impl PreparedAgent {
                     handle_preparation_event(Some(event), &mut inspection_events).await?;
                 }
                 let mut rows =
-                    list_result.map_err(|error| enhance_agent_error(error, &agent_config))?;
+                    list_result.map_err(|error| agent_error::explain(error, &agent_config))?;
                 if config.nori_home.join("fork-checkpoints").is_dir() {
                     rows.retain(|row| {
                         !super::session_swap::checkpoint_marker(

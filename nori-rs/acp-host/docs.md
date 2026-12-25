@@ -31,7 +31,7 @@ about sessions, turns, or terminals. Terms follow
 | `connection/wire_log.rs` | | ACP wire recording when the ACP proxy config is enabled |
 | `remote/` | `RemoteAcpServer`, `ManagedAgent`, `ManagedClient`, `ManagedReply`, `ManagedSubscription`, `HostConnection`, `SIDE_SESSION_META` | Host transport: WebSocket (`host_wire.rs`), machine socket (`standard_wire.rs`), controller admission (`host_control.rs`), client limit (`client_limit.rs`), client (`client.rs`) |
 | `recovery/` | `Recovery`, `Checkpoint`, `SharedRecovery`, `journal` | Durable control and message correlation for an opted-in managed binding |
-| `error_category.rs` | `categorize_acp_error`, `AcpErrorCategory` | Classify agent errors for display |
+| `agent_error.rs` | `AgentError`, `AgentErrorKind`, `failure_message`, `agent_error_message` | The only reader of agent errors: what the code means, the agent's words, and advice. Other crates must not read `error.data` or match error text themselves |
 | `patch.rs` | `create_patch_with_context` | Unified diff with line context for an agent's edit |
 
 ```text

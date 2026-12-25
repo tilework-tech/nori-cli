@@ -648,6 +648,19 @@ impl MockAgent {
             eprintln!("Mock agent: simulating prompt failure");
             return Err(acp::Error::new(-32001, "Mock prompt failure for testing"));
         }
+        // `mock:prompt-error <error>` in the prompt, or
+        // `MOCK_AGENT_PROMPT_ERROR_JSON`, fails the prompt with that error,
+        // after streaming `MOCK_AGENT_PROMPT_ERROR_TEXT` when it is set.
+        if let Some(error) = last_prompt_text_block(&arguments.prompt)
+            .and_then(|text| parse_error(text.split_once("mock:prompt-error ")?.1))
+            .or_else(|| scripted_error("MOCK_AGENT_PROMPT_ERROR_JSON"))
+        {
+            if let Ok(text) = std::env::var("MOCK_AGENT_PROMPT_ERROR_TEXT") {
+                self.send_text_chunk(arguments.session_id.clone(), &text)
+                    .await?;
+            }
+            return Err(error);
+        }
         if last_prompt_text_block(&arguments.prompt)
             .is_some_and(|text| text.contains("mock:prompt-auth-required"))
         {
@@ -2029,6 +2042,9 @@ fn mock_agent() -> impl ConnectTo<Client> {
                             "Mock model-specific new_session failure for testing",
                         ));
                     }
+                    if let Some(error) = scripted_error("MOCK_AGENT_NEW_SESSION_ERROR_JSON") {
+                        return responder.respond_with_error(error);
+                    }
                     if std::env::var_os("MOCK_AGENT_NEW_SESSION_REQUIRE_AUTH").is_some() {
                         return responder.respond_with_error(acp::Error::auth_required());
                     }
@@ -2405,7 +2421,7 @@ fn mock_agent() -> impl ConnectTo<Client> {
                         return responder.respond_with_error(acp::Error::invalid_params());
                     };
                     if arguments.config_id.to_string() == "model"
-                        && let Some(error) = scripted_config_refusal()
+                        && let Some(error) = scripted_error("MOCK_AGENT_CONFIG_REFUSAL_JSON")
                     {
                         return responder.respond_with_error(error);
                     }
@@ -2589,19 +2605,22 @@ fn with_prompt_usage(response: acp::PromptResponse) -> acp::PromptResponse {
     response.usage(usage)
 }
 
-/// `MOCK_AGENT_CONFIG_REFUSAL_JSON` (`{"code", "message", "data"}`): the error
-/// every model change is refused with.
-fn scripted_config_refusal() -> Option<acp::Error> {
-    let json = std::env::var("MOCK_AGENT_CONFIG_REFUSAL_JSON").ok()?;
-    let refusal: serde_json::Value = serde_json::from_str(&json).ok()?;
-    let code = refusal["code"]
+/// The error in the environment variable `name`, written as
+/// `{"code", "message", "data"}`.
+fn scripted_error(name: &str) -> Option<acp::Error> {
+    parse_error(&std::env::var(name).ok()?)
+}
+
+fn parse_error(json: &str) -> Option<acp::Error> {
+    let error: serde_json::Value = serde_json::from_str(json).ok()?;
+    let code = error["code"]
         .as_i64()
         .and_then(|code| i32::try_from(code).ok())
         .unwrap_or(-32603);
-    let message = refusal["message"].as_str().unwrap_or_default().to_string();
-    let error = acp::Error::new(code, message);
-    Some(match refusal.get("data") {
-        Some(data) => error.data(data.clone()),
-        None => error,
+    let message = error["message"].as_str().unwrap_or_default().to_string();
+    let parsed = acp::Error::new(code, message);
+    Some(match error.get("data") {
+        Some(data) => parsed.data(data.clone()),
+        None => parsed,
     })
 }

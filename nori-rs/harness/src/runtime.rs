@@ -208,12 +208,9 @@ pub struct AgentStartFailed {
 
 impl AgentStartFailed {
     fn new(message: String, error: Option<&anyhow::Error>) -> Self {
-        let code = error.and_then(|error| {
-            error
-                .chain()
-                .find_map(|cause| cause.downcast_ref::<acp::v1::Error>())
-                .map(|error| i32::from(error.code))
-        });
+        let code = error
+            .and_then(crate::agent_error::agent_error)
+            .map(|error| i32::from(error.code));
         Self { message, code }
     }
 

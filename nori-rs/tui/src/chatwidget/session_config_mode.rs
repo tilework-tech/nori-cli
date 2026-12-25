@@ -120,7 +120,7 @@ impl ChatWidget {
                             value_name: value_name.clone(),
                             is_custom_model: false,
                             config_options: None,
-                            error: Some(err.to_string()),
+                            error: Some(err),
                         });
                         if let Some(config_options) = handle.get_session_config().await {
                             app_event_tx.send(AppEvent::AcpModeConfigSnapshot {
@@ -185,7 +185,7 @@ impl ChatWidget {
                         value_name: mode.next_label,
                         is_custom_model: false,
                         config_options: None,
-                        error: Some(err.to_string()),
+                        error: Some(err),
                     });
                 }
             }

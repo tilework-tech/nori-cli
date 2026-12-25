@@ -549,8 +549,12 @@ fn test_agent_candidate_activation_failure_keeps_current_session_promptable() {
         "candidate activation should render one actionable failure:\n{contents}"
     );
     assert!(
-        !contents.contains("Mock model-specific new_session failure for testing"),
-        "detail-less hidden ACP errors should yield to lifecycle guidance:\n{contents}"
+        contents
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("Mock model-specific new_session failure for testing"),
+        "the agent's own reason should be shown:\n{contents}"
     );
     assert!(
         process_exists_and_not_zombie(current_pid),

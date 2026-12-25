@@ -412,13 +412,13 @@ impl AcpBackend {
 
                     // A busy agent is still running the conversation's turn;
                     // replaying the transcript into a new session would fork it.
-                    let agent_busy =
-                        categorize_acp_error_chain(&e).category == AcpErrorCategory::AgentBusy;
+                    let agent_busy = agent_error::agent_error(&e)
+                        .is_some_and(|error| AgentErrorKind::of(error) == AgentErrorKind::Busy);
                     let Some(transcript) = transcript.filter(|_| !agent_busy) else {
                         setup_session_events.extend(drain_setup_session_events(&mut recovered_rx)?);
                         forward_setup_session_events(&backend_event_tx, setup_session_events)
                             .await?;
-                        return Err(enhance_agent_error(e, &agent_config));
+                        return Err(agent_error::explain(e, &agent_config));
                     };
                     warn!("Falling back to client-side transcript replay");
 
@@ -438,7 +438,7 @@ impl AcpBackend {
                                 .extend(drain_setup_session_events(&mut recovered_rx)?);
                             forward_setup_session_events(&backend_event_tx, setup_session_events)
                                 .await?;
-                            return Err(enhance_agent_error(error, &agent_config));
+                            return Err(agent_error::explain(error, &agent_config));
                         }
                     };
 
@@ -506,7 +506,7 @@ impl AcpBackend {
                 Err(error) => {
                     let setup_events = drain_setup_session_events(&mut event_rx)?;
                     forward_setup_session_events(&backend_event_tx, setup_events).await?;
-                    return Err(enhance_agent_error(error, &agent_config));
+                    return Err(agent_error::explain(error, &agent_config));
                 }
             };
             debug!("ACP session resumed via session/resume: {sid}");
@@ -542,7 +542,7 @@ impl AcpBackend {
                 Err(error) => {
                     let setup_events = drain_setup_session_events(&mut event_rx)?;
                     forward_setup_session_events(&backend_event_tx, setup_events).await?;
-                    return Err(enhance_agent_error(error, &agent_config));
+                    return Err(agent_error::explain(error, &agent_config));
                 }
             };
 
@@ -909,15 +909,13 @@ impl AcpBackend {
     /// Close (release) the active session via ACP `session/close`.
     ///
     /// Used by the explicit close action; callers gate on the agent
-    /// advertising `sessionCapabilities.close`. Failures carry the same
-    /// enhanced structured-code-aware message as spawn/resume errors, so the
-    /// agent's error code and `data.detail` reach the user.
+    /// advertising `sessionCapabilities.close`.
     pub async fn close_active_session(&self) -> Result<()> {
         let session_id = self.session_id.read().await.clone();
         self.connection
             .close_session(&session_id.to_string())
             .await
-            .map_err(|e| enhance_agent_error(e, &self.agent_config))?;
+            .map_err(|e| agent_error::explain(e, &self.agent_config))?;
         self.teardown(false, None).await;
         Ok(())
     }

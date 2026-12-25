@@ -334,7 +334,7 @@ async fn advertised_session_list_failure_is_not_treated_as_unsupported() {
         .expect_err("advertised session/list failure must fail preparation");
 
     assert!(
-        format!("{error:#}").contains("Failed to list ACP sessions"),
+        format!("{error:#}").contains("broker unreachable"),
         "the list failure should remain the preparation error: {error:#}"
     );
     assert_eq!(

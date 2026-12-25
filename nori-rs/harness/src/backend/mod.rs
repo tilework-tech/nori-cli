@@ -24,6 +24,8 @@ use tokio::sync::watch;
 use tracing::debug;
 use tracing::warn;
 
+use crate::agent_error;
+use crate::agent_error::AgentErrorKind;
 use crate::connection::DelegatedRequest;
 use crate::connection::acp_connection::AcpConnection;
 use crate::transcript::ContentBlock;
@@ -50,109 +52,6 @@ pub struct PromptBusy;
 #[derive(Debug, thiserror::Error)]
 #[error("queued prompt was withdrawn before it was sent")]
 pub struct PromptWithdrawn;
-
-// =============================================================================
-// Error Categorization
-// =============================================================================
-
-pub use nori_acp_host::AcpErrorCategory;
-pub use nori_acp_host::AcpErrorDetails;
-pub use nori_acp_host::categorize_acp_error;
-pub use nori_acp_host::categorize_acp_error_chain;
-
-/// Generate an enhanced error message with actionable instructions.
-///
-/// Based on the error category, this function produces a user-friendly message
-/// that explains the problem and provides steps to resolve it.
-pub fn enhanced_error_message(
-    category: AcpErrorCategory,
-    original_error: &str,
-    provider_name: &str,
-    auth_hint: &str,
-    display_name: &str,
-    install_hint: &str,
-) -> String {
-    match category {
-        AcpErrorCategory::Authentication => {
-            format!("Authentication required for {provider_name}. {auth_hint}")
-        }
-        AcpErrorCategory::QuotaExceeded => {
-            format!("Rate limit or quota exceeded for {provider_name}: {original_error}")
-        }
-        AcpErrorCategory::ExecutableNotFound => {
-            format!("Could not find the {display_name} CLI. Suggested fix: {install_hint}")
-        }
-        AcpErrorCategory::Initialization => {
-            format!(
-                "Failed to initialize {provider_name}. The agent may be incompatible or experiencing issues. Original error: {original_error}"
-            )
-        }
-        AcpErrorCategory::PromptTooLong => {
-            "Prompt is too long. Try using /compact to reduce context size, or start a new session."
-                .to_string()
-        }
-        AcpErrorCategory::ApiServerError => {
-            "The API returned a server error. This is usually temporary — please try again."
-                .to_string()
-        }
-        AcpErrorCategory::SessionNotFound => format!(
-            "That session no longer exists on {provider_name} — it may have expired or been \
-             closed elsewhere. Pick another session from /resume or start a new one."
-        ),
-        AcpErrorCategory::AgentBusy => format!(
-            "The agent on {provider_name} is still finishing an earlier turn. Wait a moment, then \
-             try again with /resume."
-        ),
-        AcpErrorCategory::SessionNotResumable => format!(
-            "That session can't be reattached on {provider_name}. Start a new session instead."
-        ),
-        AcpErrorCategory::SessionAlreadyActive => format!(
-            "A session is already active on the {provider_name} connection. Close it with /close \
-             before resuming or creating another."
-        ),
-        AcpErrorCategory::NoActiveSession => format!(
-            "No session is active on the {provider_name} connection. Start a new chat with /new."
-        ),
-        AcpErrorCategory::AgentUnreachable => format!(
-            "Could not reach the {provider_name} backing service. Check your network and try \
-             again. Original error: {original_error}"
-        ),
-        AcpErrorCategory::Unknown => original_error.to_string(),
-    }
-}
-
-/// Wrap a local spawn/session error with category-based hints derived from the
-/// agent's config. Shared by every local connection and session-creation
-/// failure path in `spawn()` and `resume_session()`.
-pub fn enhance_agent_error(
-    error: anyhow::Error,
-    config: &crate::registry::AcpAgentConfig,
-) -> anyhow::Error {
-    let details = categorize_acp_error_chain(&error);
-    // An agent-supplied `error.data.detail` (e.g. the exact login command for
-    // this deployment) is more precise than the registry's static auth hint.
-    let auth_hint = details.detail.as_deref().unwrap_or(&config.auth_hint);
-    let mut message = enhanced_error_message(
-        details.category.clone(),
-        &format!("{error}"),
-        &config.provider_info.name,
-        auth_hint,
-        &config.display_name,
-        &config.install_hint,
-    );
-    // For non-auth categories the detail is agent-supplied context (e.g.
-    // "the session is no longer claimed") — keep it verbatim.
-    if details.category != AcpErrorCategory::Authentication
-        && let Some(detail) = details.detail
-    {
-        message = format!("{message} ({detail})");
-    }
-    if message == error.to_string() {
-        error
-    } else {
-        error.context(message)
-    }
-}
 
 /// Configuration for spawning an ACP backend.
 ///
@@ -437,24 +336,3 @@ use hooks::generate_id;
 use hooks::run_prompt_summary;
 use lifecycle_hooks::HookEvent;
 use lifecycle_hooks::HookRun;
-
-#[cfg(test)]
-mod tests {
-    use super::AcpErrorCategory;
-    use super::enhanced_error_message;
-
-    #[test]
-    fn busy_agent_message_asks_for_a_retry_instead_of_a_new_session() {
-        let message = enhanced_error_message(
-            AcpErrorCategory::AgentBusy,
-            "The agent is still finishing a turn that started before this connection.",
-            "Nori Cloud",
-            "",
-            "Nori Cloud",
-            "",
-        );
-
-        assert!(message.contains("try again"), "{message}");
-        assert!(!message.to_lowercase().contains("new session"), "{message}");
-    }
-}

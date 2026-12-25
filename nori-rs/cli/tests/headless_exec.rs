@@ -270,6 +270,33 @@ fn exec_reports_agent_prompt_failures_on_stderr() -> Result<(), Box<dyn std::err
     Ok(())
 }
 
+/// The agents' own setup instructions are often all a user has to go on.
+#[test]
+fn exec_shows_the_reason_an_agent_put_in_its_error_data() -> Result<(), Box<dyn std::error::Error>>
+{
+    let error = r#"{"code":-32603,"message":"Internal error","data":{"details":"No key found. Set EXAMPLE_KEY."}}"#;
+    for stage in [
+        "MOCK_AGENT_PROMPT_ERROR_JSON",
+        "MOCK_AGENT_NEW_SESSION_ERROR_JSON",
+    ] {
+        let nori_home = TempDir::new()?;
+        let output = nori_command(&nori_home)?
+            .env(stage, error)
+            .args(["exec", "hello"])
+            .output()?;
+
+        let stderr = String::from_utf8(output.stderr)?;
+        assert!(!output.status.success(), "{stage}");
+        assert_eq!(
+            stderr.matches("No key found. Set EXAMPLE_KEY.").count(),
+            1,
+            "{stage}: {stderr}"
+        );
+        assert!(!stderr.contains("Internal error"), "{stage}: {stderr}");
+    }
+    Ok(())
+}
+
 #[cfg(unix)]
 mod cursor_startup {
     use super::*;

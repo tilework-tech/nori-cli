@@ -529,7 +529,7 @@ pub(crate) enum AppEvent {
         /// Whether the value came from the free-text custom model input.
         is_custom_model: bool,
         config_options: Option<Vec<SessionConfigOption>>,
-        error: Option<String>,
+        error: Option<anyhow::Error>,
     },
 
     /// Latest raw ACP session config for silently seeding local UI state.

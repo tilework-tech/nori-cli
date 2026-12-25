@@ -863,7 +863,7 @@ impl ChatWidget {
                             value_name: value_name_for_result,
                             is_custom_model,
                             config_options: None,
-                            error: Some(err.to_string()),
+                            error: Some(err),
                         });
                     }
                 }
