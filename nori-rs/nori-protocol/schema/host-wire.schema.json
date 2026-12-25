@@ -6087,6 +6087,17 @@
     },
     "RequestFailure": {
       "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Error"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The error the agent returned, when `message` explains one. Absent for\nother failures, and from hosts that predate it."
+        },
         "kind": {
           "$ref": "#/$defs/RequestFailureKind"
         },

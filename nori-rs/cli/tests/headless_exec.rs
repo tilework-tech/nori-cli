@@ -297,6 +297,32 @@ fn exec_shows_the_reason_an_agent_put_in_its_error_data() -> Result<(), Box<dyn 
     Ok(())
 }
 
+#[test]
+fn exec_prints_what_the_agent_said_before_its_prompt_failed()
+-> Result<(), Box<dyn std::error::Error>> {
+    let nori_home = TempDir::new()?;
+    let output = nori_command(&nori_home)?
+        .env(
+            "MOCK_AGENT_PROMPT_ERROR_TEXT",
+            "Run `example --setup` first.",
+        )
+        .env(
+            "MOCK_AGENT_PROMPT_ERROR_JSON",
+            r#"{"code":-32603,"message":"Internal error","data":"No key found"}"#,
+        )
+        .args(["exec", "hello"])
+        .output()?;
+
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout)?,
+        "Run `example --setup` first.\n"
+    );
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(stderr.contains("No key found"), "{stderr}");
+    Ok(())
+}
+
 #[cfg(unix)]
 mod cursor_startup {
     use super::*;

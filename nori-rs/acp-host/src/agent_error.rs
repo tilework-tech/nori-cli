@@ -94,6 +94,11 @@ impl std::fmt::Display for AgentError {
 impl std::error::Error for AgentError {}
 
 impl AgentError {
+    /// `error`, with `message` as its explanation.
+    pub fn explained(message: String, error: acp::Error) -> Self {
+        Self { message, error }
+    }
+
     /// `error` with only the agent's reason as its text.
     pub(crate) fn reason(error: acp::Error) -> Self {
         Self {
@@ -140,11 +145,7 @@ pub fn explain(error: anyhow::Error, agent: &AcpAgentConfig) -> anyhow::Error {
         | AgentErrorKind::NoActiveSession
         | AgentErrorKind::SessionAlreadyActive => failure_message(&error, agent),
     };
-    AgentError {
-        message,
-        error: refusal.clone(),
-    }
-    .into()
+    AgentError::explained(message, refusal.clone()).into()
 }
 
 /// What to tell the user about a failure at `agent`: an error it returned, or

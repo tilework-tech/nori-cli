@@ -2249,6 +2249,7 @@ mod tests {
                 request_id: None,
                 message: failure_message.to_string(),
                 kind: nori_protocol::RequestFailureKind::Retryable,
+                error: None,
             }),
         );
 

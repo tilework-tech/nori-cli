@@ -162,7 +162,8 @@ The root `--add-dir` also applies.
    private host, because a running host applies its own configuration.
 2. Otherwise it starts a private host inside the process.
 3. It starts one session, sends the prompt, prints the agent's text to stdout
-   with a trailing newline, and closes the session.
+   with a trailing newline, and closes the session. When the prompt fails, it
+   still prints what the agent said before that, then the reason to stderr.
 4. Without `--yolo`, the approval policy is `on-request` and every permission
    request is rejected. A rejected request makes the command fail with
    "permission request was rejected during unattended execution" after the

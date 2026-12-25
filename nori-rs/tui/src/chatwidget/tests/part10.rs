@@ -252,6 +252,7 @@ fn deliver_prompt_failure(
             request_id: Some(request_id),
             message: "classified prompt failure".to_string(),
             kind,
+            error: None,
         }),
     );
     let events = if raw_error_first {
@@ -1508,6 +1509,7 @@ fn failed_prompt_keeps_the_streamed_setup_instruction_before_the_error() {
             request_id: Some(request_id),
             message: "ACP prompt failed: Internal error".into(),
             kind: nori_protocol::RequestFailureKind::Fatal,
+            error: None,
         })),
     ] {
         chat.handle_session_event(chat.session_generation, event);
@@ -1543,6 +1545,7 @@ fn delayed_raw_errors_from_multiple_failed_prompts_are_not_rendered() {
                     request_id: Some(request_id),
                     message: format!("classified failure {index}"),
                     kind: nori_protocol::RequestFailureKind::Fatal,
+                    error: None,
                 },
             )),
         );
@@ -1593,6 +1596,7 @@ fn unrelated_request_failure_does_not_complete_the_active_prompt() {
                 )),
                 message: "unrelated failure".to_string(),
                 kind: nori_protocol::RequestFailureKind::Fatal,
+                error: None,
             },
         )),
     );
@@ -1622,6 +1626,7 @@ fn startup_request_failure_stops_the_connecting_indicator() {
                 request_id: None,
                 message: "Connection timed out. The agent did not respond.".to_string(),
                 kind: nori_protocol::RequestFailureKind::Retryable,
+                error: None,
             },
         )),
     );
@@ -2057,6 +2062,7 @@ fn prompt_error_history(show_payloads: bool, raw_error_first: bool) -> String {
             request_id: Some(request_id.clone()),
             message: "Example couldn't complete the request: No key found".into(),
             kind: nori_protocol::RequestFailureKind::Fatal,
+            error: None,
         },
     ));
     let started = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionPhaseChanged(

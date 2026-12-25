@@ -20,6 +20,7 @@ use nori_protocol::acp::v1 as acp;
 use super::ChatWidget;
 use crate::app_event::AppEvent;
 use crate::host_client::HostCall;
+use crate::host_client::HostError;
 
 /// The host's option for a session's agent, and its category.
 pub(super) const AGENT_OPTION: &str = "agent";
@@ -125,10 +126,7 @@ impl ChatWidget {
             value,
         });
         tokio::spawn(async move {
-            let result = reply
-                .await
-                .map(|result| reported_options(&result))
-                .map_err(|error| error.to_string());
+            let result = reply.await.map(|result| reported_options(&result));
             tx.send(AppEvent::HostSessionConfigSet {
                 session_id,
                 config_id,
@@ -160,7 +158,7 @@ impl ChatWidget {
         config_id: String,
         option_name: String,
         value_name: String,
-        result: Result<Vec<acp::SessionConfigOption>, String>,
+        result: anyhow::Result<Vec<acp::SessionConfigOption>>,
     ) {
         match result {
             Ok(reported) => {
@@ -170,9 +168,21 @@ impl ChatWidget {
                     self.open_joined_config_popup(Some(config_id));
                 }
             }
-            Err(error) => self.add_error_message(format!(
-                "Couldn't switch {option_name} to {value_name}: {error}"
-            )),
+            Err(error) => {
+                if let Some(HostError {
+                    code: Some(code),
+                    message: Some(message),
+                    data: Some(data),
+                }) = error.downcast_ref()
+                {
+                    self.hold_error_payload(&serde_json::json!({
+                        "code": code, "message": message, "data": data,
+                    }));
+                }
+                self.add_error_message(format!(
+                    "Couldn't switch {option_name} to {value_name}: {error}"
+                ));
+            }
         }
     }
 }

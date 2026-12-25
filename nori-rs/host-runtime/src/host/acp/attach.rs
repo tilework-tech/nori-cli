@@ -144,10 +144,8 @@ impl Forwarder {
                 if !self.started
                     && let Err(error) = response
                 {
-                    self.startup_error = Some(AcpError {
-                        code: i32::from(error.code),
-                        message: agent_error_reason(error),
-                    });
+                    self.startup_error =
+                        Some(AcpError::from_agent(agent_error_reason(error), error));
                 }
             }
             SessionEvent::Acp(AcpEvent::Request {

@@ -2,6 +2,8 @@
 //! logging adds the payload it sent.
 #![cfg(target_os = "linux")]
 
+use std::time::Duration;
+use tui_pty_e2e::Key;
 use tui_pty_e2e::SessionConfig;
 use tui_pty_e2e::TIMEOUT;
 use tui_pty_e2e::TIMEOUT_INPUT;
@@ -78,4 +80,31 @@ fn a_refused_new_session_shows_the_agents_reason_once() {
     let screen = session.settled_screen();
     assert_eq!(screen.matches("No key found").count(), 1, "{screen}");
     assert!(!screen.contains("Internal error"), "{screen}");
+}
+
+#[test]
+fn debug_logging_prints_the_payload_of_a_refused_setting() {
+    let mut session = spawn(
+        SessionConfig::new()
+            .with_agent_env("MOCK_AGENT_CONFIG_REFUSAL_JSON", ERROR)
+            .with_agent_env("RUST_LOG", "nori_tui=debug"),
+    );
+
+    session.submit_input("/model").unwrap();
+    session
+        .wait_for_text("Mock Fast Model", TIMEOUT)
+        .expect("the model picker opens");
+    session.send_key(Key::Down).unwrap();
+    session.settle(Duration::from_millis(300));
+    session.send_key(Key::Enter).unwrap();
+
+    session
+        .wait_for_text(
+            "Couldn't switch Model to Mock Fast Model: No key found",
+            TIMEOUT,
+        )
+        .expect("the refusal is shown");
+    session
+        .wait_for_text("set EXAMPLE_KEY", TIMEOUT)
+        .expect("the payload is shown");
 }

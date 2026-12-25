@@ -138,7 +138,7 @@ pub(crate) enum AppEvent {
         config_id: String,
         option_name: String,
         value_name: String,
-        result: Result<Vec<nori_protocol::acp::v1::SessionConfigOption>, String>,
+        result: anyhow::Result<Vec<nori_protocol::acp::v1::SessionConfigOption>>,
     },
 
     /// A joined host refused to change this session's agent.

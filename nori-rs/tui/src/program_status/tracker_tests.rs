@@ -65,6 +65,7 @@ fn failed(id: i64) -> SessionEvent {
         request_id: Some(acp::RequestId::Number(id)),
         message: "synthetic failure".to_string(),
         kind: nori_protocol::RequestFailureKind::Fatal,
+        error: None,
     }))
 }
 
