@@ -68,7 +68,7 @@ pub struct AgentProcess {
 }
 
 /// Configure Unix process-group isolation and Linux parent-death signal on `cmd`.
-pub(super) fn configure_process_group(cmd: &mut tokio::process::Command) {
+pub(crate) fn configure_process_group(cmd: &mut tokio::process::Command) {
     #[cfg(unix)]
     unsafe {
         #[cfg(target_os = "linux")]
@@ -131,7 +131,7 @@ impl AgentProcess {
 impl ChildHandle {
     /// Hand an already-spawned child to the exit-watcher task so its Unix
     /// process group is swept before reaping.
-    pub(super) fn monitor(
+    pub(crate) fn monitor(
         child: tokio::process::Child,
         resource: impl Send + 'static,
     ) -> anyhow::Result<Self> {
@@ -163,6 +163,13 @@ impl ChildHandle {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         (!*retired).then_some(self.pid)
+    }
+
+    /// Becomes `Some(status)` once the child has exited and been reaped.
+    pub(crate) fn exit_receiver(
+        &self,
+    ) -> tokio::sync::watch::Receiver<Option<std::process::ExitStatus>> {
+        self.exit_rx.clone()
     }
 
     pub fn has_exited(&self) -> bool {
