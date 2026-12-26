@@ -138,7 +138,7 @@ pub(crate) enum AppEvent {
         config_id: String,
         option_name: String,
         value_name: String,
-        result: Result<Vec<nori_protocol::acp::v1::SessionConfigOption>, String>,
+        result: anyhow::Result<Vec<nori_protocol::acp::v1::SessionConfigOption>>,
     },
 
     /// A joined host refused to change this session's agent.
@@ -529,7 +529,7 @@ pub(crate) enum AppEvent {
         /// Whether the value came from the free-text custom model input.
         is_custom_model: bool,
         config_options: Option<Vec<SessionConfigOption>>,
-        error: Option<String>,
+        error: Option<anyhow::Error>,
     },
 
     /// Latest raw ACP session config for silently seeding local UI state.

@@ -221,7 +221,6 @@ fn a_failed_initialize_keeps_the_open_face_and_a_usable_composer() {
     )
     .unwrap();
 
-    session.wait_for_composer().unwrap();
     session
         .wait_for_text("No session is active", Duration::from_secs(15))
         .unwrap();

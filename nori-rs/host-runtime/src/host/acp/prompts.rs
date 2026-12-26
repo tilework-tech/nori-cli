@@ -34,10 +34,10 @@ impl HostService {
 
     pub(super) async fn run_prompt(&self, client: i64, params: Value) -> Result<Value, AcpError> {
         if !self.acp.connection(client)?.is_controller() {
-            return Err(AcpError {
-                code: -32016,
-                message: "watcher is read-only; take control before changing a session".into(),
-            });
+            return Err(AcpError::new(
+                -32016,
+                "watcher is read-only; take control before changing a session",
+            ));
         }
         let PromptRunParams {
             session_id,
@@ -65,10 +65,7 @@ impl HostService {
             Some(&cwd),
         )
         .await
-        .map_err(|message| AcpError {
-            code: -32603,
-            message,
-        })?;
+        .map_err(AcpError::internal)?;
         serde_json::to_value(PromptRunResult { stdout }).map_err(AcpError::internal)
     }
 

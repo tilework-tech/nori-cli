@@ -168,6 +168,10 @@ pub(crate) struct ChatWidget {
     proactive_turn_active: bool,
     external_turn: Option<nori_protocol::ExternalTurn>,
     unpaired_prompt_error_ids: HashSet<nori_protocol::acp::v1::RequestId>,
+    /// Debug logging is on for the TUI.
+    show_error_payloads: bool,
+    /// The JSON of an agent error whose message has not been shown yet.
+    held_error_payload: Option<String>,
     completed_client_tool_calls: HashSet<String>,
     /// `!` commands that have started and not yet finished.
     user_shell_runs: shell_host::UserShellRuns,

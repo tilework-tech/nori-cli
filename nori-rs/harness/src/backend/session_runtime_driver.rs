@@ -1028,88 +1028,18 @@ impl AcpBackend {
         prompt_kind: QueuedPromptKind,
         err: &anyhow::Error,
     ) -> crate::normalized::TurnFailure {
+        let message = agent_error::failure_message(err, &self.agent_config);
         let (message, retryable) = match prompt_kind {
             QueuedPromptKind::Compact | QueuedPromptKind::NativeCompact => {
-                (format!("Compact failed: {err}"), false)
+                (format!("Compact failed: {message}"), false)
             }
             QueuedPromptKind::GoalContinuation => {
-                (format!("Goal continuation failed: {err}"), false)
+                (format!("Goal continuation failed: {message}"), false)
             }
-            QueuedPromptKind::User => {
-                let error_string = format!("{err:?}");
-                let AcpErrorDetails {
-                    category,
-                    message: agent_message,
-                    mut detail,
-                } = categorize_acp_error_chain(err);
-                // Prefer the concise structured ACP message. Falling back to
-                // top-level Display avoids dumping structured `data` as JSON.
-                // Preserve clean agent-supplied `data.detail` parenthetically,
-                // mirroring `enhance_agent_error`.
-                let display_error = agent_message.unwrap_or_else(|| format!("{err}"));
-                let retryable = category.is_retryable();
-                warn!(
-                    ?category,
-                    retryable, "ACP user prompt failed: {error_string}"
-                );
-                let message = match category {
-                    AcpErrorCategory::Authentication => {
-                        // An agent-supplied `data.detail` (e.g. the exact login
-                        // command) is more precise than the registry's hint.
-                        let display_name = &self.agent_config.display_name;
-                        let hint = detail
-                            .take()
-                            .unwrap_or_else(|| self.agent_config.auth_hint.clone());
-                        format!("{display_name} is not signed in: {display_error}. {hint}")
-                    }
-                    AcpErrorCategory::QuotaExceeded => {
-                        format!("Rate limit or quota exceeded: {display_error}")
-                    }
-                    AcpErrorCategory::ExecutableNotFound => {
-                        format!("Agent executable not found: {display_error}")
-                    }
-                    AcpErrorCategory::Initialization => {
-                        format!("Agent initialization failed: {display_error}")
-                    }
-                    AcpErrorCategory::PromptTooLong => {
-                        "Prompt is too long. Try using /compact to reduce context size, or start a new session."
-                            .to_string()
-                    }
-                    AcpErrorCategory::ApiServerError => {
-                        "The API returned a server error. This is usually temporary — please try again."
-                            .to_string()
-                    }
-                    AcpErrorCategory::SessionNotFound => format!(
-                        "The session no longer exists on the agent — it may have expired or been closed elsewhere: {display_error}"
-                    ),
-                    AcpErrorCategory::AgentBusy => format!(
-                        "The agent is still finishing an earlier turn — wait a moment and try again: {display_error}"
-                    ),
-                    AcpErrorCategory::SessionNotResumable => format!(
-                        "The session can't be reattached — start a new session instead: {display_error}"
-                    ),
-                    AcpErrorCategory::SessionAlreadyActive => format!(
-                        "A session is already active on the agent connection — close it before switching: {display_error}"
-                    ),
-                    AcpErrorCategory::NoActiveSession => format!(
-                        "No session is active on the agent connection — start a new chat with /new: {display_error}"
-                    ),
-                    AcpErrorCategory::AgentUnreachable => format!(
-                        "The agent's backing service is unreachable — check your network and try again: {display_error}"
-                    ),
-                    AcpErrorCategory::Unknown => format!("ACP prompt failed: {display_error}"),
-                };
-                // The agent-supplied `error.data.detail` is clean, user-facing
-                // context (e.g. "connection reset by broker") — keep it verbatim.
-                let message = match detail {
-                    Some(detail) => format!("{message} ({detail})"),
-                    None => message,
-                };
-                (message, retryable)
-            }
+            QueuedPromptKind::User => (message, agent_error::is_retryable(err)),
         };
+        warn!(retryable, "ACP prompt failed: {err:?}");
 
-        debug!("{message}");
         let (request_failure_kind, turn_failure) = if retryable {
             (
                 nori_protocol::RequestFailureKind::Retryable,
@@ -1129,6 +1059,7 @@ impl AcpBackend {
                     request_id: Some(request_id.clone()),
                     message,
                     kind: request_failure_kind,
+                    error: agent_error::agent_error(err).cloned(),
                 }),
             )))
             .await;

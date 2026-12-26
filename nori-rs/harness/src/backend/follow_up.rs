@@ -159,8 +159,7 @@ impl AcpBackend {
 
         let status = match tokio::time::timeout(STEER_RECEIPT_TIMEOUT, &mut request).await {
             Ok(Ok(Ok(result))) => steering_result(&result),
-            Ok(Ok(Err(error))) => error
-                .downcast_ref::<acp::Error>()
+            Ok(Ok(Err(error))) => nori_acp_host::agent_error::agent_error(&error)
                 .map(|error| crate::follow_up::steering_error(error.code.into()))
                 .unwrap_or(FollowUpStatus::Unknown),
             Ok(Err(_)) => FollowUpStatus::Unknown,

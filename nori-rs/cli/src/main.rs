@@ -679,13 +679,19 @@ async fn run_exec(
         },
     )
     .await?;
-    if let Some(output) = outcome.output {
+    if let Some(output) = outcome
+        .output
+        .filter(|output| outcome.failure.is_none() || !output.is_empty())
+    {
         let mut stdout = std::io::stdout().lock();
         stdout.write_all(output.as_bytes())?;
         if !output.ends_with('\n') {
             stdout.write_all(b"\n")?;
         }
         stdout.flush()?;
+    }
+    if let Some(failure) = outcome.failure {
+        return Err(failure);
     }
     if outcome.permission_denied {
         anyhow::bail!("permission request was rejected during unattended execution");

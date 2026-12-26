@@ -36,6 +36,8 @@ use super::cursors::Cursors;
 use super::terminals::TerminalRegistry;
 use super::wire_log::WireDirection;
 use super::wire_log::WireLogger;
+use crate::agent_error::AgentError;
+use crate::agent_error::agent_error;
 use crate::registry::AcpAgentConfig;
 use nori_config::AcpProxyConfig;
 use nori_protocol::AcpEvent;
@@ -611,8 +613,11 @@ async fn establish_connection(
                         futures::future::pending::<Result<(), acp::Error>>().await
                     }
                     Err(e) => {
-                        let _ =
-                            init_tx.send(Err(anyhow::anyhow!("ACP initialization failed: {e}")));
+                        let _ = init_tx.send(Err(AgentError::during(
+                            "ACP initialization failed",
+                            e.clone(),
+                        )
+                        .into()));
                         Err(e)
                     }
                 }
@@ -943,6 +948,15 @@ impl AcpConnection {
         };
         let mut connection = match init_result {
             Ok(connection) => connection,
+            // The agent answered with a refusal, which explains itself even if
+            // the agent then exits. The SDK reports a lost connection as an
+            // internal error.
+            Err(error)
+                if agent_error(&error)
+                    .is_some_and(|refusal| refusal.code != acp::ErrorCode::InternalError) =>
+            {
+                return Err(error);
+            }
             Err(error) => {
                 // Whichever branch lost the race, a dead child is the real
                 // cause (a handshake error like a broken pipe is just the
@@ -1063,7 +1077,8 @@ impl AcpConnection {
                 response: response.clone().map(acp::AgentResponse::NewSessionResponse),
             })))
             .await;
-        let response = response.context("Failed to create ACP session")?;
+        let response =
+            response.map_err(|error| AgentError::during("Failed to create ACP session", error))?;
 
         if let Some(config_options) = response.config_options
             && let Ok(mut state) = self.session_config_state.write()
@@ -1101,7 +1116,8 @@ impl AcpConnection {
                 })))
                 .await;
         }
-        let response = response.context("Failed to load ACP session")?;
+        let response =
+            response.map_err(|error| AgentError::during("Failed to load ACP session", error))?;
 
         if let Some(config_options) = response.config_options
             && let Ok(mut state) = self.session_config_state.write()
@@ -1140,7 +1156,8 @@ impl AcpConnection {
                     .map(acp::AgentResponse::ResumeSessionResponse),
             })))
             .await;
-        let response = response.context("Failed to resume ACP session")?;
+        let response =
+            response.map_err(|error| AgentError::during("Failed to resume ACP session", error))?;
 
         if let Some(config_options) = response.config_options
             && let Ok(mut state) = self.session_config_state.write()
@@ -1191,7 +1208,7 @@ impl AcpConnection {
             )
             .block_task()
             .await
-            .context("Failed to create ACP checkpoint")?
+            .map_err(|error| AgentError::during("Failed to create ACP checkpoint", error))?
             .session_id;
         anyhow::ensure!(
             child.0.as_ref() != session_id,
@@ -1201,7 +1218,7 @@ impl AcpConnection {
             .send_request(acp::CloseSessionRequest::new(child.clone()))
             .block_task()
             .await
-            .context("Failed to close ACP checkpoint")?;
+            .map_err(|error| AgentError::during("Failed to close ACP checkpoint", error))?;
         Ok(child)
     }
 
@@ -1252,7 +1269,8 @@ impl AcpConnection {
                     .map(acp::AgentResponse::ForkSessionResponse),
             })))
             .await;
-        let response = response.context("Failed to fork ACP session")?;
+        let response =
+            response.map_err(|error| AgentError::during("Failed to fork ACP session", error))?;
 
         if let Some(config_options) = response.config_options
             && let Ok(mut state) = self.session_config_state.write()
@@ -1295,7 +1313,7 @@ impl AcpConnection {
                     .map(acp::AgentResponse::CloseSessionResponse),
             })))
             .await;
-        response.context("Failed to close ACP session")?;
+        response.map_err(|error| AgentError::during("Failed to close ACP session", error))?;
         self.terminals.release_session(session_id);
         let _ = self.event_tx.send(ConnectionEvent::SessionClosed).await;
         Ok(())
@@ -1337,7 +1355,8 @@ impl AcpConnection {
                         .map(acp::AgentResponse::ListSessionsResponse),
                 })))
                 .await;
-            let response = response.context("Failed to list ACP sessions")?;
+            let response = response
+                .map_err(|error| AgentError::during("Failed to list ACP sessions", error))?;
 
             sessions.extend(response.sessions);
 
@@ -1420,15 +1439,17 @@ impl AcpConnection {
                 response: response.clone().map(acp::AgentResponse::PromptResponse),
             })))
             .await;
-        let result = response.context("ACP prompt failed").map(|response| {
-            debug!(
-                target: "acp_event_flow",
-                session_id = %session_id,
-                stop_reason = ?response.stop_reason,
-                "Transport received ACP session/prompt response"
-            );
-            response.stop_reason
-        });
+        let result = response
+            .map_err(|error| AgentError::during("ACP prompt failed", error).into())
+            .map(|response| {
+                debug!(
+                    target: "acp_event_flow",
+                    session_id = %session_id,
+                    stop_reason = ?response.stop_reason,
+                    "Transport received ACP session/prompt response"
+                );
+                response.stop_reason
+            });
         (request_id, result)
     }
 
@@ -1476,7 +1497,7 @@ impl AcpConnection {
             .send_request(request)
             .block_task()
             .await
-            .with_context(|| format!("{method} request failed"))
+            .map_err(|error| AgentError::during(&format!("{method} request failed"), error).into())
     }
 
     /// Take ownership of the ordered ACP event receiver.
@@ -1531,8 +1552,7 @@ impl AcpConnection {
                 })))
                 .await;
         }
-        let response =
-            response.map_err(|error| anyhow::anyhow!(crate::refusal::refusal_reason(&error)))?;
+        let response = response.map_err(AgentError::reason)?;
 
         if let Ok(mut state) = self.session_config_state.write() {
             state.config_options = response.config_options;

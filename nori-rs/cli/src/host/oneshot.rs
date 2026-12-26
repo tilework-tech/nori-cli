@@ -23,6 +23,9 @@ pub(crate) struct Outcome {
     pub(crate) output: Option<String>,
     /// Whether a permission request was rejected.
     pub(crate) permission_denied: bool,
+    /// Why the turn failed, if it did. `output` then holds what the agent
+    /// said before.
+    pub(crate) failure: Option<anyhow::Error>,
 }
 
 impl Outcome {
@@ -246,6 +249,7 @@ async fn prompt(wire: &mut Wire, cwd: &Path, request: &Request) -> anyhow::Resul
     let mut outcome = Outcome {
         output: Some(String::new()),
         permission_denied: false,
+        failure: None,
     };
     let mut reply = String::new();
     let interrupted = interrupted();
@@ -305,7 +309,7 @@ async fn prompt(wire: &mut Wire, cwd: &Path, request: &Request) -> anyhow::Resul
     let closed = wire
         .call("close", "session/close", json!({"sessionId": session}))
         .await;
-    ended?;
+    outcome.failure = ended.err();
     outcome.finish_message(&mut reply);
     if let Err(error) = closed {
         tracing::warn!(%error, "the finished session could not be closed");

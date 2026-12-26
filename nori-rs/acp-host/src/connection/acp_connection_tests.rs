@@ -1171,11 +1171,6 @@ async fn test_spawn_failure_surfaces_child_stderr() {
         err_text.contains("not authenticated"),
         "spawn error must include the child's stderr, got: {err_text}"
     );
-    assert_eq!(
-        crate::categorize_acp_error(&err_text),
-        crate::AcpErrorCategory::Authentication,
-        "the surfaced stderr must drive categorization (auth, not init failure)"
-    );
 }
 
 /// `list_sessions` drains the agent's `session/list` pages without projecting
@@ -1327,7 +1322,7 @@ async fn test_resume_session_reattaches_over_session_resume() {
 /// error code (-32002 resource_not_found) and `data.detail` survive the real
 /// stdio transport and the anyhow chain so callers can show a precise message.
 #[tokio::test]
-async fn test_resume_session_failure_categorizes_as_session_not_found() {
+async fn test_resume_session_failure_keeps_the_agents_code_and_reason() {
     let Some(mut config) = mock_agent_config() else {
         return;
     };
@@ -1353,13 +1348,14 @@ async fn test_resume_session_failure_categorizes_as_session_not_found() {
         .resume_session("gone-session", temp_dir.path(), Vec::new())
         .await
         .expect_err("resume_session should fail when the agent rejects the id");
-    let details = crate::categorize_acp_error_chain(&err);
+    let refusal = crate::agent_error::agent_error(&err).expect("the agent's own error");
     assert_eq!(
-        (details.category, details.detail.as_deref()),
-        (
-            crate::AcpErrorCategory::SessionNotFound,
-            Some("the session is no longer claimed")
-        )
+        crate::agent_error::AgentErrorKind::of(refusal),
+        crate::agent_error::AgentErrorKind::NotFound
+    );
+    assert!(
+        err.to_string().contains("the session is no longer claimed"),
+        "{err}"
     );
 }
 
@@ -1397,7 +1393,7 @@ async fn test_close_session_round_trips() {
 /// actually crosses the process boundary (a no-op `close_session` could not
 /// observe the agent-side error).
 #[tokio::test]
-async fn test_close_session_failure_categorizes_as_session_not_found() {
+async fn test_close_session_failure_keeps_the_agents_code() {
     let Some(mut config) = mock_agent_config() else {
         return;
     };
@@ -1422,9 +1418,10 @@ async fn test_close_session_failure_categorizes_as_session_not_found() {
         .close_session("gone-session")
         .await
         .expect_err("close_session should fail when the agent rejects the id");
+    let refusal = crate::agent_error::agent_error(&err).expect("the agent's own error");
     assert_eq!(
-        crate::categorize_acp_error_chain(&err).category,
-        crate::AcpErrorCategory::SessionNotFound
+        crate::agent_error::AgentErrorKind::of(refusal),
+        crate::agent_error::AgentErrorKind::NotFound
     );
 }
 

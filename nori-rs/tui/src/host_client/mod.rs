@@ -506,6 +506,8 @@ impl HostCall {
 pub(crate) struct HostError {
     pub code: Option<i64>,
     pub message: Option<String>,
+    /// The payload of an agent's error the host passed on.
+    pub data: Option<Value>,
 }
 
 impl std::fmt::Display for HostError {
@@ -618,6 +620,7 @@ impl<T> HostSessionClient<T> {
                         Some(error) => Err(HostError {
                             code: error["code"].as_i64(),
                             message: error["message"].as_str().map(str::to_owned),
+                            data: error.get("data").cloned(),
                         }),
                         None => Ok(message["result"].take()),
                     };

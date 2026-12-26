@@ -708,3 +708,6 @@ mod startup;
 
 #[path = "host_lifecycle/shutdown.rs"]
 mod shutdown;
+
+#[path = "host_lifecycle/agent_errors.rs"]
+mod agent_errors;

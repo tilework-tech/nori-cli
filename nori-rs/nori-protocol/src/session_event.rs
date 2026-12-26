@@ -596,6 +596,10 @@ pub struct RequestFailure {
     pub request_id: Option<RequestId>,
     pub message: String,
     pub kind: RequestFailureKind,
+    /// The error the agent returned, when `message` explains one. Absent for
+    /// other failures, and from hosts that predate it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<acp::v1::Error>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

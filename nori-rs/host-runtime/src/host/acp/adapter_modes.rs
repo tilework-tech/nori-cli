@@ -148,7 +148,7 @@ impl HostService {
                 handle
                     .set_session_config_option(option, value)
                     .await
-                    .map_err(|error| AcpError::invalid_params(format!("{error:#}")))?;
+                    .map_err(|error| AcpError::refused_setting(&error))?;
             }
         }
         self.record_mode(id, mode).await

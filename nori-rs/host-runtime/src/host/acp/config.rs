@@ -277,7 +277,7 @@ impl HostService {
                 handle
                     .set_session_config_option(config_id.to_owned(), value.to_owned())
                     .await
-                    .map_err(|error| AcpError::invalid_params(format!("{error:#}")))?;
+                    .map_err(|error| AcpError::refused_setting(&error))?;
                 self.settings.update(id, |settings| {
                     settings
                         .options

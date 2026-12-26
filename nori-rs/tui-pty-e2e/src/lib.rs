@@ -357,6 +357,13 @@ trust_level = "trusted"
             }
         }
 
+        // Enable debug logging for nori_harness to capture timing information.
+        // A test can set its own filter.
+        cmd.env(
+            "RUST_LOG",
+            "codex_core=info,nori_tui=info,codex_rmcp_client=info,nori_harness=debug,nori_acp_host=debug,nori_host_runtime=debug",
+        );
+
         // Pass through mock agent env vars
         for (key, value) in config.mock_agent_env {
             cmd.env(&key, &value);
@@ -416,12 +423,6 @@ trust_level = "trusted"
         } else {
             cmd.env_remove("NORI_MOCK_INSTRUCTION_FILES");
         }
-
-        // Enable debug logging for nori_harness to capture timing information
-        cmd.env(
-            "RUST_LOG",
-            "codex_core=info,nori_tui=info,codex_rmcp_client=info,nori_harness=debug,nori_acp_host=debug,nori_host_runtime=debug",
-        );
 
         let spawned_at = Instant::now();
         let child = pair.slave.spawn_command(cmd)?;

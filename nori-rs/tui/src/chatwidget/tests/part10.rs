@@ -252,6 +252,7 @@ fn deliver_prompt_failure(
             request_id: Some(request_id),
             message: "classified prompt failure".to_string(),
             kind,
+            error: None,
         }),
     );
     let events = if raw_error_first {
@@ -1508,6 +1509,7 @@ fn failed_prompt_keeps_the_streamed_setup_instruction_before_the_error() {
             request_id: Some(request_id),
             message: "ACP prompt failed: Internal error".into(),
             kind: nori_protocol::RequestFailureKind::Fatal,
+            error: None,
         })),
     ] {
         chat.handle_session_event(chat.session_generation, event);
@@ -1543,6 +1545,7 @@ fn delayed_raw_errors_from_multiple_failed_prompts_are_not_rendered() {
                     request_id: Some(request_id),
                     message: format!("classified failure {index}"),
                     kind: nori_protocol::RequestFailureKind::Fatal,
+                    error: None,
                 },
             )),
         );
@@ -1593,6 +1596,7 @@ fn unrelated_request_failure_does_not_complete_the_active_prompt() {
                 )),
                 message: "unrelated failure".to_string(),
                 kind: nori_protocol::RequestFailureKind::Fatal,
+                error: None,
             },
         )),
     );
@@ -1622,6 +1626,7 @@ fn startup_request_failure_stops_the_connecting_indicator() {
                 request_id: None,
                 message: "Connection timed out. The agent did not respond.".to_string(),
                 kind: nori_protocol::RequestFailureKind::Retryable,
+                error: None,
             },
         )),
     );
@@ -2039,4 +2044,52 @@ fn disconnected_external_turn_releases_the_interrupt_control() {
     assert!(history_text(&mut rx).contains("Session ended. Cancellation was not confirmed."));
     assert!(chat.is_normal_backtrack_mode());
     assert!(!render_bottom_pane(&mut chat, 80).contains("Cancel requested"));
+}
+
+/// History after `raw`, the agent's own error, and `explained`, Nori's
+/// account of it, arrive for one prompt in either order.
+fn prompt_error_history(show_payloads: bool, raw_error_first: bool) -> String {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    chat.show_error_payloads = show_payloads;
+    let request_id = nori_protocol::acp::v1::RequestId::Str("prompt".into());
+    let raw = nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Response {
+        request_id: request_id.clone(),
+        response: Err(nori_protocol::acp::v1::Error::new(-32603, "Internal error")
+            .data(serde_json::json!({"details": "No key found", "hints": ["set EXAMPLE_KEY"]}))),
+    });
+    let explained = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::RequestFailed(
+        nori_protocol::RequestFailure {
+            request_id: Some(request_id.clone()),
+            message: "Example couldn't complete the request: No key found".into(),
+            kind: nori_protocol::RequestFailureKind::Fatal,
+            error: None,
+        },
+    ));
+    let started = nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::SessionPhaseChanged(
+        nori_protocol::SessionPhase::Prompting { request_id },
+    ));
+    let mut events = vec![started, raw, explained];
+    if !raw_error_first {
+        events.swap(1, 2);
+    }
+    for event in events {
+        chat.handle_session_event(chat.session_generation, event);
+    }
+    history_text(&mut rx)
+}
+
+#[test]
+fn debug_logging_quotes_the_agents_payload_under_its_error() {
+    insta::assert_snapshot!("agent_error_payload", prompt_error_history(true, true));
+    assert_eq!(
+        prompt_error_history(true, true),
+        prompt_error_history(true, false)
+    );
+}
+
+#[test]
+fn an_error_has_no_payload_block_without_debug_logging() {
+    let history = prompt_error_history(false, true);
+    assert!(history.contains("No key found"), "{history}");
+    assert!(!history.contains("hints"), "{history}");
 }

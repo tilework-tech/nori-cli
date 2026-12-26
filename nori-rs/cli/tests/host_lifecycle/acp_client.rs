@@ -23,6 +23,7 @@ pub(crate) struct Acp {
 pub(crate) struct RpcError {
     pub(crate) code: i64,
     pub(crate) message: String,
+    pub(crate) data: Value,
 }
 
 impl Acp {
@@ -62,6 +63,7 @@ impl Acp {
             Some(error) => Err(RpcError {
                 code: error["code"].as_i64().unwrap(),
                 message: error["message"].as_str().unwrap_or_default().to_owned(),
+                data: error["data"].clone(),
             }),
             None => Ok(response["result"].clone()),
         }

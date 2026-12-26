@@ -4,29 +4,19 @@ use crate::ui_types::PlanItem;
 use crate::ui_types::PlanUpdate;
 use crate::ui_types::StepStatus;
 
-fn acp_error_detail(error: &nori_protocol::acp::v1::Error) -> Option<&str> {
-    error
-        .data
-        .as_ref()
-        .and_then(|data| data.get("detail"))
-        .and_then(serde_json::Value::as_str)
-        .map(str::trim)
-        .filter(|detail| !detail.is_empty() && *detail != error.message)
-}
-
 impl ChatWidget {
-    pub(crate) fn acp_error_detail(error: &nori_protocol::acp::v1::Error) -> Option<&str> {
-        acp_error_detail(error)
+    /// Print `error`'s payload under the next error shown, while debug
+    /// logging is on.
+    pub(crate) fn hold_error_payload(&mut self, error: &impl serde::Serialize) {
+        if self.show_error_payloads {
+            self.held_error_payload = serde_json::to_string_pretty(error).ok();
+        }
     }
 
-    pub(crate) fn acp_error_message_with_detail(
-        error: &nori_protocol::acp::v1::Error,
-    ) -> Option<String> {
-        acp_error_detail(error).map(|detail| format!("{}: {detail}", error.message))
-    }
-
-    pub(crate) fn acp_error_message(error: &nori_protocol::acp::v1::Error) -> String {
-        Self::acp_error_message_with_detail(error).unwrap_or_else(|| error.message.clone())
+    pub(super) fn print_error_payload(&mut self) {
+        if let Some(payload) = self.held_error_payload.take() {
+            self.add_to_history(history_cell::new_quote_block(payload));
+        }
     }
 
     pub(crate) fn handle_session_event(
@@ -163,21 +153,29 @@ impl ChatWidget {
                 request_id,
                 response: Err(error),
             } => {
-                let message = Self::acp_error_message(&error);
-                tracing::warn!(
-                    code = i32::from(error.code),
-                    message = %error.message,
-                    detail = acp_error_detail(&error),
-                    "ACP request failed"
-                );
+                let reason = nori_harness::agent_error::agent_error_reason(&error);
+                tracing::warn!(code = i32::from(error.code), %reason, "ACP request failed");
+                self.hold_error_payload(&error);
                 if self.owned_prompt_request_id.as_ref() == Some(&request_id) {
-                    if !self.unpaired_prompt_error_ids.remove(&request_id) {
+                    if self.unpaired_prompt_error_ids.remove(&request_id) {
+                        self.print_error_payload();
+                    } else {
                         self.unpaired_prompt_error_ids.insert(request_id);
                     }
-                } else if !self.unpaired_prompt_error_ids.remove(&request_id)
-                    && !self.close_refusal.absorb(&error.message, &message)
-                {
-                    self.on_error(message);
+                } else if self.unpaired_prompt_error_ids.remove(&request_id) {
+                    self.print_error_payload();
+                } else {
+                    let agent = &self.config.active_agent;
+                    let message = nori_harness::agent_error::agent_error_message(
+                        &error,
+                        &nori_harness::get_agent_display_name(agent),
+                        &nori_harness::get_agent_config(agent)
+                            .map(|config| config.auth_hint)
+                            .unwrap_or_default(),
+                    );
+                    if !self.close_refusal.absorb(&reason, &message) {
+                        self.on_error(message);
+                    }
                 }
             }
             nori_protocol::AcpEvent::Response {
@@ -764,8 +762,7 @@ impl ChatWidget {
         // (`handle_client_prompt_completed`), which carries the failure
         // disposition; deciding it here too would race across channels.
         self.finalize_turn();
-        self.add_to_history(history_cell::new_error_event(message));
-        self.request_redraw();
+        self.add_error_message(message);
     }
 
     pub(super) fn on_warning(&mut self, message: impl Into<String>) {

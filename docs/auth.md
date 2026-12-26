@@ -79,8 +79,10 @@ agent supports ACP `auth/status` (Claude Code does). A signed-out agent gets
 a warning in the transcript with its sign-in hint, before the first prompt
 fails. Agents that do not support `auth/status`, or do not answer within 3
 seconds, start without the check. When a prompt fails because the agent is
-not signed in, the error names the agent and gives the same sign-in hint, or
-the agent's own `data.detail` when it sends one.
+not signed in (ACP error `-32000`), the error names the agent and gives its
+own instructions, or the same sign-in hint when it sends none. Many agents
+report this under a generic code instead. Nori then shows the agent's words
+and adds the hint as a suggestion. See [Errors from an agent](agents.md#errors-from-an-agent).
 
 
 ### Use a token provider

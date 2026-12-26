@@ -309,6 +309,7 @@ async fn a_remote_terminal_shows_a_gray_hint_and_runs_nothing() {
     reply.deliver(Err(anyhow::Error::new(crate::host_client::HostError {
         code: Some(-32018),
         message: Some("Remote shell commands are not yet supported.".into()),
+        data: None,
     })));
     let mut errors = Vec::new();
     let mut hints = Vec::new();

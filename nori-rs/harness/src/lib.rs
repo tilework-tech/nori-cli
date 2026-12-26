@@ -19,6 +19,7 @@ pub mod custom_prompts;
 pub use custom_prompts::CustomPrompt;
 pub use custom_prompts::CustomPromptKind;
 pub use custom_prompts::PROMPTS_CMD_PREFIX;
+pub use nori_acp_host::agent_error;
 pub use nori_acp_host::patch;
 pub mod powershell;
 pub mod shell;

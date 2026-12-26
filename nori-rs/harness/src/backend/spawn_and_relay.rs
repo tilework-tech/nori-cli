@@ -209,7 +209,7 @@ impl AcpBackend {
                 if let Err(forward_error) = setup_forward_result {
                     warn!(%forward_error, "failed to forward ACP new-session error response");
                 }
-                return Err(enhance_agent_error(error, &agent_config));
+                return Err(agent_error::explain(error, &agent_config));
             }
         };
 
@@ -537,6 +537,7 @@ impl AcpBackend {
                                                 request_id,
                                                 message: message.clone(),
                                                 kind: nori_protocol::RequestFailureKind::Fatal,
+                                                error: None,
                                             },
                                         ),
                                     )))

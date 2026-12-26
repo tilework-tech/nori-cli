@@ -654,7 +654,7 @@ fn test_cloud_create_new_error_shows_message_and_detail_without_json_noise() {
         cloud_lifecycle_config(&fake).with_agent_env("MOCK_AGENT_FAIL_NEW_SESSION_JSON", "1");
 
     let mut session =
-        TuiSession::spawn_with_config(24, 80, config).expect("Failed to spawn nori cloud");
+        TuiSession::spawn_with_config(24, 120, config).expect("Failed to spawn nori cloud");
 
     session
         .wait_for_text("Start a new session", TIMEOUT)
@@ -925,8 +925,7 @@ fn test_cloud_mode_surfaces_auth_error_from_child_stderr() {
         .wait_for(
             |screen| {
                 let visible_text: String = screen.split_whitespace().collect();
-                visible_text
-                    .contains("AuthenticationrequiredforNoriCloudACP.run:nori-handrolllogin")
+                visible_text.contains("notauthenticated—run:nori-handrolllogin")
             },
             TIMEOUT,
         )

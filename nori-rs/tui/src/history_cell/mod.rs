@@ -512,6 +512,11 @@ pub(crate) fn new_error_event(message: String) -> PlainHistoryCell {
     PlainHistoryCell { lines }
 }
 
+/// `text` as a dim block quoted under the message before it.
+pub(crate) fn new_quote_block(text: String) -> PrefixedWrappedHistoryCell {
+    PrefixedWrappedHistoryCell::new(Text::from(text).dim(), "  │ ".dim(), "  │ ".dim())
+}
+
 /// Render plan steps as styled ratatui lines with checkbox formatting.
 /// Shared by both `PlanUpdateCell` (history) and `PinnedPlanDrawer` (viewport).
 pub(crate) fn render_plan_lines(
