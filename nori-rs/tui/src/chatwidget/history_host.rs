@@ -67,7 +67,8 @@ impl ChatWidget {
             | HarnessAction::Branch(_)
             | HarnessAction::UndoTo(_)
             | HarnessAction::LoadUndoSnapshots
-            | HarnessAction::RunUserShell(_)
+            | HarnessAction::RunUserShell { .. }
+            | HarnessAction::CancelUserShell { .. }
             | HarnessAction::LoadCustomPrompts
             | HarnessAction::LoadGoal
             | HarnessAction::SetGoal { .. }

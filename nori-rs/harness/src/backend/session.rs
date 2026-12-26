@@ -34,6 +34,11 @@ fn retarget_replay_event(
     mut event: nori_protocol::SessionEvent,
     session_id: &acp::SessionId,
 ) -> nori_protocol::SessionEvent {
+    if let nori_protocol::SessionEvent::Acp(update) = &event
+        && let Some(shell) = crate::user_shell::reported_event(update)
+    {
+        return nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::UserShell(shell));
+    }
     if let nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
         acp::AgentNotification::SessionNotification(notification),
     )) = &mut event

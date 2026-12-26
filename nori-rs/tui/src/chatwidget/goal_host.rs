@@ -53,7 +53,8 @@ impl ChatWidget {
             | HarnessAction::Branch(_)
             | HarnessAction::UndoTo(_)
             | HarnessAction::LoadUndoSnapshots
-            | HarnessAction::RunUserShell(_)
+            | HarnessAction::RunUserShell { .. }
+            | HarnessAction::CancelUserShell { .. }
             | HarnessAction::AddHistory(_)
             | HarnessAction::HistoryEntry { .. }
             | HarnessAction::SearchHistory { .. }

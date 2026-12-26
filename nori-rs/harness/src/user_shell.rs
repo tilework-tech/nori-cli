@@ -14,8 +14,10 @@ use std::time::Duration;
 use nori_acp_host::command;
 use nori_acp_host::command::CommandEvent;
 use nori_acp_host::command::OutputStream;
+use nori_protocol::USER_SHELL_META_KEY;
 use nori_protocol::UserShellEvent;
 use nori_protocol::UserShellStream;
+use nori_protocol::acp::v1 as acp;
 use tokio::sync::Notify;
 use tokio::sync::mpsc;
 
@@ -41,6 +43,8 @@ pub(crate) struct ShellCommand {
     pub operation_id: String,
     pub command: String,
     pub cwd: PathBuf,
+    /// Never share the command or its output with the agent.
+    pub private: bool,
     /// Leave out the variables a managed host sets for itself.
     pub managed_host: bool,
 }
@@ -53,6 +57,22 @@ pub(crate) enum Started {
     },
     /// This operation was started before. Nothing ran.
     Repeated,
+}
+
+/// The [`UserShellEvent`] a managed host reports for a session, if `event`
+/// carries one.
+pub(crate) fn reported_event(event: &nori_protocol::AcpEvent) -> Option<UserShellEvent> {
+    let nori_protocol::AcpEvent::Notification(acp::AgentNotification::SessionNotification(
+        notification,
+    )) = event
+    else {
+        return None;
+    };
+    let acp::SessionUpdate::SessionInfoUpdate(update) = &notification.update else {
+        return None;
+    };
+    let event = update.meta.as_ref()?.get(USER_SHELL_META_KEY)?;
+    serde_json::from_value(event.clone()).ok()
 }
 
 /// The commands of one session. Dropping it kills the ones still running.
@@ -122,6 +142,7 @@ impl UserShells {
             operation_id: request.operation_id.clone(),
             command: request.command,
             cwd: request.cwd,
+            private: request.private,
         };
         let (events_tx, events) = mpsc::channel(16);
         let state = Arc::clone(&self.state);
@@ -345,6 +366,7 @@ mod tests {
             operation_id: id.to_owned(),
             command: command.to_owned(),
             cwd: std::env::temp_dir(),
+            private: false,
             managed_host: false,
         }
     }
@@ -396,6 +418,7 @@ mod tests {
                 operation_id: "op".into(),
                 command: "pwd; echo problem >&2; exit 3".into(),
                 cwd: cwd.clone(),
+                private: false,
             }
         );
         let (output, code) = finish(events).await;

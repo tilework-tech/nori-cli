@@ -534,6 +534,9 @@ pub enum UserShellEvent {
         operation_id: String,
         command: String,
         cwd: PathBuf,
+        /// The agent is never told about this command (`!!`).
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        private: bool,
     },
     Output {
         operation_id: String,

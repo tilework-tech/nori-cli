@@ -133,8 +133,11 @@ enum HarnessCommand {
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     RunUserShell {
-        command: String,
-        operation_id: Option<String>,
+        request: UserShellRequest,
+        response_tx: oneshot::Sender<anyhow::Result<()>>,
+    },
+    AgentShell {
+        request: AgentShellRequest,
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     CancelUserShell {
@@ -221,6 +224,22 @@ fn fail_waiting(message: &str, error: Option<&acp::v1::Error>, commands: VecDequ
             _ => {}
         }
     }
+}
+
+/// A `!` command to run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserShellRequest {
+    pub command: String,
+    /// Names the command in its events. An ID used before runs nothing.
+    pub operation_id: Option<String>,
+    /// Never share the command or its output with the agent (`!!`).
+    pub private: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentShellRequest {
+    Run(UserShellRequest),
+    Cancel { operation_id: String },
 }
 
 /// Typed handle for controlling one Nori harness session.
@@ -676,16 +695,20 @@ impl HarnessHandle {
             .await
     }
 
-    /// Run a `!` command. `operation_id` names it in its events; an ID that
-    /// was used before runs nothing.
-    pub async fn run_user_shell(
-        &self,
-        command: String,
-        operation_id: Option<String>,
-    ) -> anyhow::Result<()> {
+    /// Run a `!` command on this machine, in the session's folder.
+    pub async fn run_user_shell(&self, request: UserShellRequest) -> anyhow::Result<()> {
         self.request(|response_tx| HarnessCommand::RunUserShell {
-            command,
-            operation_id,
+            request,
+            response_tx,
+        })
+        .await
+    }
+
+    /// Have the agent's side run or stop a `!` command, for a session whose
+    /// agent runs on another machine. An error carries the agent's own code.
+    pub async fn agent_shell(&self, request: AgentShellRequest) -> anyhow::Result<()> {
+        self.request(|response_tx| HarnessCommand::AgentShell {
+            request,
             response_tx,
         })
         .await
@@ -1410,12 +1433,21 @@ pub(crate) fn launch_session_from(
                         let _ = response_tx.send(backend_for_agent.undo_to(index).await);
                     }
                     HarnessCommand::RunUserShell {
-                        command,
-                        operation_id,
+                        request,
                         response_tx,
                     } => {
-                        let started = backend_for_agent.run_user_shell(command, operation_id);
-                        let _ = response_tx.send(started.await);
+                        let _ = response_tx.send(backend_for_agent.run_user_shell(request).await);
+                    }
+                    HarnessCommand::AgentShell {
+                        request,
+                        response_tx,
+                    } => {
+                        // The far side may first have to wake its machine;
+                        // prompts and cancels must not wait for that.
+                        let backend = backend_for_agent.clone();
+                        tokio::spawn(async move {
+                            let _ = response_tx.send(backend.agent_shell(request).await);
+                        });
                     }
                     HarnessCommand::CancelUserShell {
                         operation_id,

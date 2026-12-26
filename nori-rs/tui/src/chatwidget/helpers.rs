@@ -401,7 +401,8 @@ impl ChatWidget {
                 | HarnessAction::Branch(_)
                 | HarnessAction::UndoTo(_)
                 | HarnessAction::LoadUndoSnapshots
-                | HarnessAction::RunUserShell(_)
+                | HarnessAction::RunUserShell { .. }
+                | HarnessAction::CancelUserShell { .. }
                 | HarnessAction::SetGoal { .. }
                 | HarnessAction::SetGoalStatus(_)
                 | HarnessAction::ClearGoal
@@ -418,7 +419,8 @@ impl ChatWidget {
                 | HarnessAction::Branch(_)
                 | HarnessAction::UndoTo(_)
                 | HarnessAction::LoadUndoSnapshots
-                | HarnessAction::RunUserShell(_)
+                | HarnessAction::RunUserShell { .. }
+                | HarnessAction::CancelUserShell { .. }
                 | HarnessAction::AddHistory(_)
                 | HarnessAction::HistoryEntry { .. }
                 | HarnessAction::SearchHistory { .. }
@@ -473,7 +475,18 @@ impl ChatWidget {
                     }
                     Err(error) => Err(error),
                 },
-                HarnessAction::RunUserShell(command) => handle.run_user_shell(command, None).await,
+                HarnessAction::RunUserShell { command, private } => {
+                    handle
+                        .run_user_shell(nori_harness::runtime::UserShellRequest {
+                            command,
+                            operation_id: None,
+                            private,
+                        })
+                        .await
+                }
+                HarnessAction::CancelUserShell { operation_id } => {
+                    handle.cancel_user_shell(Some(operation_id)).await
+                }
                 HarnessAction::AddHistory(text) => handle.add_history(text).await,
                 HarnessAction::HistoryEntry { log_id, offset } => {
                     match handle.history_entry(log_id, offset).await {

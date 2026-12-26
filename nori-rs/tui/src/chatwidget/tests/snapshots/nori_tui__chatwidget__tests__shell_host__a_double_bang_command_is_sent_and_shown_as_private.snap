@@ -1,0 +1,5 @@
+---
+source: tui/src/chatwidget/tests/shell_host.rs
+expression: transcript(&mut rx)
+---
+• Ran env  (not shared with the agent)
