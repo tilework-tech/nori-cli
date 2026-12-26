@@ -80,6 +80,11 @@ impl ManagedSessionAdditions {
         self
     }
 
+    /// In the binding's own home, which a restarted host gets again.
+    pub(crate) fn shell_folder(&self) -> PathBuf {
+        self.nori_home.join("user-shell")
+    }
+
     pub async fn prepare_mcp(
         &self,
         initialize_result: &Value,

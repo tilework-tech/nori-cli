@@ -1,6 +1,8 @@
 //! The user's `!` commands: run on this machine, in a session's folder, as
 //! this process's user, with no sandbox, no approval and no agent involved.
 
+pub(crate) mod agent_context;
+
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::VecDeque;

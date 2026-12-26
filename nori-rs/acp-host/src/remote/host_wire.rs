@@ -28,8 +28,6 @@ use super::managed::ManagedSubscription;
 use super::managed::managed_event;
 use super::managed_wire::send_frame;
 
-/// Runs a `!` command on the host, so only local clients may call it.
-
 struct HostState<M> {
     host: Arc<M>,
     lanes: super::standard_wire::Lanes,

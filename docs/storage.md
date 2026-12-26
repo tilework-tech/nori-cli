@@ -29,7 +29,8 @@ $NORI_HOME/
 ├── browser-profile/               persistent Chrome profile
 ├── token-providers/               Pi agent profiles
 ├── .pi-launches/                  Pi agent launch folders
-└── hosted-sessions/               managed host launches
+├── hosted-sessions/               managed host launches
+└── user-shell/                    `!` output the agent has not seen yet
 ```
 
 ## Files and folders
@@ -58,6 +59,7 @@ $NORI_HOME/
 | `token-providers/<name>-pi-acp/sessions/` | `0700` | Pi agent launches bound to a token provider | Permanent; the Pi agent's own session history. |
 | `.pi-launches/` | `0700` | Pi agent launches bound to a token provider | One folder per launch, holding `models.json` and `settings.json` (`0600`), with a `.lease` lock file and a `.lock` file. A later launch deletes a folder once no process holds its lease. |
 | `hosted-sessions/` | | The launcher, not Nori | Default `[host] bindings_root` of a managed host. It must exist; Nori does not create it. |
+| `user-shell/<sha256 of the ACP session ID>.json` | `0600` | A managed host, when a `!` command finishes | Until the agent gets it with the next message. Lives in the binding's home, so a restarted host finds it. |
 
 Nori writes nothing to the Codex home (`~/.codex`) except for the Codex
 agent: the TUI's Codex sign-in writes the credentials that agent reads.

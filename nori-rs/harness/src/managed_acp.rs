@@ -26,6 +26,7 @@ use tokio_util::codec::LinesCodec;
 
 use crate::backend::managed_additions::ManagedMcp;
 use crate::backend::managed_additions::ManagedSessionAdditions;
+use crate::user_shell::agent_context::Delivery;
 
 pub use nori_acp_host::remote::StandardAcpConnection;
 use nori_protocol::SHELL_CANCEL_METHOD;
@@ -52,6 +53,8 @@ struct Request {
     method: String,
     sid: Option<String>,
     mcp: Option<ManagedMcp>,
+    /// Context this message took to the agent.
+    delivery: Option<Delivery>,
 }
 
 struct Relay {
@@ -266,8 +269,25 @@ impl Relay {
             }
             self.prepare_prompt(sid, &mut message["params"], id).await?;
         }
+        let delivery = match &sid {
+            Some(sid)
+                if matches!(
+                    method.as_str(),
+                    "session/prompt" | user_shell::STEERING_METHOD
+                ) =>
+            {
+                self.shells.share(sid, &mut message["params"])
+            }
+            _ => None,
+        };
         if let Some(id) = id {
-            self.requests.insert(id, Request { method, sid, mcp });
+            let request = Request {
+                method,
+                sid,
+                mcp,
+                delivery,
+            };
+            self.requests.insert(id, request);
         }
         self.native.write(writer, message)?;
         Ok(())
@@ -318,12 +338,14 @@ impl Relay {
         writer: &mpsc::Sender<Value>,
     ) -> Result<()> {
         self.prepare_prompt(sid, &mut params, &id).await?;
+        let delivery = self.shells.share(sid, &mut params);
         self.requests.insert(
             id.clone(),
             Request {
                 method: "session/prompt".into(),
                 sid: Some(sid.into()),
                 mcp: None,
+                delivery,
             },
         );
         self.native.write(
@@ -365,7 +387,9 @@ impl Relay {
             if message["method"] == "session/update"
                 && let Some(sid) = message["params"]["sessionId"].as_str().map(str::to_owned)
             {
-                user_shell::drop_forged_events(&mut message);
+                if !user_shell::clean_update(&mut message) {
+                    return Ok(());
+                }
                 let sid = sid.as_str();
                 if self.requests.values().any(|request| {
                     request.method == "session/load" && request.sid.as_deref() == Some(sid)
@@ -375,10 +399,15 @@ impl Relay {
                 self.additions.update(sid, &message["params"]).await?;
             }
         } else {
-            let request = self
+            let mut request = self
                 .requests
                 .remove(&message["id"])
                 .context("unsolicited adapter response")?;
+            if let (Some(sid), Some(delivery)) = (&request.sid, request.delivery.take())
+                && !user_shell::took_message(&request.method, &message)
+            {
+                self.shells.keep(sid, delivery);
+            }
             let sid = request.sid.as_deref();
             if request.method == "session/close"
                 && sid.is_some_and(|sid| self.native.knows_parent(sid))
@@ -531,7 +560,8 @@ fn start(
             Ok(())
         };
         let relay = async {
-            let (shells, mut shell_events) = user_shell::SessionShells::channel();
+            let (shells, mut shell_events) =
+                user_shell::SessionShells::channel(additions.shell_folder());
             let mut state = Relay {
                 cwd,
                 native,

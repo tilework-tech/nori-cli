@@ -1,35 +1,82 @@
 //! `_nori/session/shell` and `_nori/session/shell/cancel` on a managed
 //! binding. The host runs the command itself, in the binding's folder. The
-//! agent is neither asked nor told. Every client of the session sees the
+//! agent is not asked. Every client of the session sees the
 //! command, its output and its exit code as `nori/userShell` `_meta` on
-//! `session_info_update`, which opens no turn.
+//! `session_info_update`, which opens no turn. The agent hears about it with
+//! the user's next message.
 
 use super::*;
 use crate::user_shell::ShellCommand;
 use crate::user_shell::Started;
 use crate::user_shell::UserShells;
+use crate::user_shell::agent_context::AgentContext;
+use crate::user_shell::agent_context::Delivery;
+use crate::user_shell::agent_context::without_context;
 use nori_protocol::ShellCancelParams;
 use nori_protocol::ShellParams;
 use nori_protocol::USER_SHELL_META_KEY;
 use nori_protocol::UserShellEvent;
+use sha2::Digest;
+use sha2::Sha256;
+
+pub(super) const STEERING_METHOD: &str = "_session/steering";
 
 pub(super) type SessionShellEvent = (String, UserShellEvent);
 
+#[derive(Default)]
+struct SessionShell {
+    commands: UserShells,
+    /// What the agent still has to be told about them.
+    context: AgentContext,
+}
+
 pub(super) struct SessionShells {
-    /// The commands of every open session.
-    sessions: HashMap<String, UserShells>,
+    /// The shells of every open session.
+    sessions: HashMap<String, SessionShell>,
+    /// Where output the agent has not been told about outlives this host.
+    folder: PathBuf,
     events: mpsc::Sender<SessionShellEvent>,
 }
 
 impl SessionShells {
-    pub(super) fn channel() -> (Self, mpsc::Receiver<SessionShellEvent>) {
+    pub(super) fn channel(folder: PathBuf) -> (Self, mpsc::Receiver<SessionShellEvent>) {
         let (events, receiver) = mpsc::channel(64);
-        let sessions = HashMap::new();
-        (Self { sessions, events }, receiver)
+        let shells = Self {
+            sessions: HashMap::new(),
+            folder,
+            events,
+        };
+        (shells, receiver)
     }
 
     pub(super) fn opened(&mut self, sid: &str) {
-        self.sessions.entry(sid.to_owned()).or_default();
+        if !self.sessions.contains_key(sid) {
+            // Hashed, because an agent may put anything in a session ID.
+            let name = format!("{:x}.json", Sha256::digest(sid));
+            let shell = SessionShell {
+                commands: UserShells::default(),
+                context: AgentContext::stored(self.folder.join(name)),
+            };
+            self.sessions.insert(sid.to_owned(), shell);
+        }
+    }
+
+    /// Add what the agent has not been told yet to a message for it.
+    pub(super) fn share(&mut self, sid: &str, params: &mut Value) -> Option<Delivery> {
+        let texts = params["prompt"]
+            .as_array()?
+            .iter()
+            .filter_map(|block| block["text"].as_str());
+        let delivery = self.sessions.get_mut(sid)?.context.take(texts)?;
+        delivery.append_to(&mut params["prompt"]);
+        Some(delivery)
+    }
+
+    /// The agent did not take the message that carried `delivery`.
+    pub(super) fn keep(&mut self, sid: &str, delivery: Delivery) {
+        if let Some(shell) = self.sessions.get_mut(sid) {
+            shell.context.restore(delivery);
+        }
     }
 
     /// Stops the session's running commands.
@@ -38,13 +85,33 @@ impl SessionShells {
     }
 }
 
-/// Only the host reports the user's commands.
-pub(super) fn drop_forged_events(message: &mut Value) {
+/// Takes out of an agent's update what only the host may say, and the context
+/// the host added to a user's message. False when nothing is left to pass on.
+pub(super) fn clean_update(message: &mut Value) -> bool {
+    let update = &mut message["params"]["update"];
+    if update["sessionUpdate"] == "user_message_chunk"
+        && let Some(text) = update["content"]["text"].as_str()
+    {
+        match without_context(text) {
+            Some(text) => update["content"]["text"] = json!(text),
+            None => return false,
+        }
+    }
     if let Some(meta) = message
         .pointer_mut("/params/update/_meta")
         .and_then(Value::as_object_mut)
     {
         meta.remove(USER_SHELL_META_KEY);
+    }
+    true
+}
+
+/// Whether the agent took the message it is answering.
+pub(super) fn took_message(method: &str, reply: &Value) -> bool {
+    match method {
+        _ if reply.get("error").is_some() => false,
+        STEERING_METHOD => reply["result"]["outcome"] == "injected",
+        _ => true,
     }
 }
 
@@ -86,6 +153,7 @@ impl Relay {
             .get(&sid)
             .ok_or_else(|| (-32002, "unknown session".to_owned()))?;
         let started = shells
+            .commands
             .start(ShellCommand {
                 operation_id: params
                     .operation_id
@@ -119,7 +187,7 @@ impl Relay {
         let reply = match serde_json::from_value::<ShellCancelParams>(params) {
             Ok(params) => match self.shells.sessions.get(&params.session_id) {
                 Some(shells) => {
-                    shells.cancel(params.operation_id.as_deref());
+                    shells.commands.cancel(params.operation_id.as_deref());
                     json!({"jsonrpc":"2.0","id":id,"result":{}})
                 }
                 None => refusal(id, -32002, "unknown session"),
@@ -130,7 +198,10 @@ impl Relay {
         Ok(())
     }
 
-    pub(super) async fn shell_event(&self, (sid, event): SessionShellEvent) -> Result<()> {
+    pub(super) async fn shell_event(&mut self, (sid, event): SessionShellEvent) -> Result<()> {
+        if let Some(shell) = self.shells.sessions.get_mut(&sid) {
+            shell.context.observe(&event);
+        }
         self.notify(
             &sid,
             json!({"sessionUpdate":"session_info_update","_meta":{(USER_SHELL_META_KEY):event}}),

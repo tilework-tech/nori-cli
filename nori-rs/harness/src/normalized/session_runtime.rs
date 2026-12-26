@@ -235,6 +235,9 @@ pub struct QueuedPrompt {
     /// into the composer before it is sent. Holds the one-shot context the
     /// prompt consumed when it was queued, so a reclaim can return it.
     pub reclaim: Option<Box<ReclaimRestore>>,
+    /// The user's `!` commands this prompt tells the agent about. They go
+    /// with the next prompt if this one never reaches the agent.
+    pub(crate) shell_output: Option<crate::user_shell::agent_context::Delivery>,
 }
 
 /// One-shot backend context a queued prompt consumed at submission.
