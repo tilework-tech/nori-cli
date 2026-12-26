@@ -58,6 +58,7 @@ fn run(chat: &mut ChatWidget, id: &str, command: &str, stdout: &str, stderr: &st
             operation_id: id.into(),
             command: command.into(),
             cwd: PathBuf::from("/srv/lantern"),
+            private: false,
         },
     );
     for (stream, text) in [
@@ -104,6 +105,7 @@ async fn a_bang_command_runs_on_the_host_in_the_session_on_screen() {
             HostCall::Shell {
                 session_id,
                 command,
+                private: false,
             } => (session_id, command),
             other => panic!("unexpected {other:?}"),
         })
@@ -142,8 +144,8 @@ async fn a_refused_bang_command_goes_back_to_the_prompt() {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
         loop {
             match rx.recv().await {
-                Some(AppEvent::UserShellRefused { command, .. }) => {
-                    chat.on_user_shell_refused(command);
+                Some(AppEvent::UserShellRefused { line, .. }) => {
+                    chat.on_user_shell_refused(line);
                     return;
                 }
                 Some(AppEvent::HarnessActionFailed(message)) => refusals.push(message),
@@ -284,7 +286,7 @@ async fn a_bang_command_on_an_older_joined_host_is_refused_and_kept() {
     while let Ok(event) = rx.try_recv() {
         match event {
             AppEvent::HarnessAction(action) => chat.submit_harness_action(action),
-            AppEvent::UserShellRefused { command, .. } => chat.on_user_shell_refused(command),
+            AppEvent::UserShellRefused { line, .. } => chat.on_user_shell_refused(line),
             AppEvent::HarnessActionFailed(message) => refusals.push(message),
             AppEvent::HostRequest { call, .. } => panic!("sent {call:?} to the host"),
             _ => {}
@@ -319,8 +321,8 @@ async fn a_remote_terminal_shows_a_gray_hint_and_runs_nothing() {
                 Some(AppEvent::InsertHistoryCell(cell)) => hints.push(cell.display_lines(80)),
                 Some(AppEvent::HarnessActionFailed(message)) => errors.push(message),
                 Some(AppEvent::HarnessAction(action)) => panic!("ran {action:?} in process"),
-                Some(AppEvent::UserShellRefused { command, .. }) => {
-                    chat.on_user_shell_refused(command);
+                Some(AppEvent::UserShellRefused { line, .. }) => {
+                    chat.on_user_shell_refused(line);
                     return;
                 }
                 Some(_) => {}
@@ -367,7 +369,7 @@ async fn a_remote_joined_terminal_shows_the_gray_hint_without_asking_the_host() 
     while let Ok(event) = rx.try_recv() {
         match event {
             AppEvent::HarnessAction(action) => chat.submit_harness_action(action),
-            AppEvent::UserShellRefused { command, .. } => chat.on_user_shell_refused(command),
+            AppEvent::UserShellRefused { line, .. } => chat.on_user_shell_refused(line),
             AppEvent::HarnessActionFailed(message) => errors.push(message),
             AppEvent::InsertHistoryCell(cell) => {
                 hints.push(lines_to_single_string(&cell.display_lines(80)))
@@ -383,5 +385,90 @@ async fn a_remote_joined_terminal_shows_the_gray_hint_without_asking_the_host() 
             Vec::<String>::new(),
             vec!["• Remote shell commands are not yet supported.\n".to_string()]
         )
+    );
+}
+
+fn started(chat: &mut ChatWidget, id: &str, command: &str, private: bool) {
+    shell_event(
+        chat,
+        UserShellEvent::Started {
+            operation_id: id.into(),
+            command: command.into(),
+            cwd: PathBuf::from("/srv/lantern"),
+            private,
+        },
+    );
+}
+
+#[tokio::test]
+async fn a_running_command_shows_its_output_so_far() {
+    let (mut chat, _rx, _op_rx) = make_chatwidget_manual();
+    started(&mut chat, "op", "make test", false);
+    for chunk in ["first ok\n", "second ok\n"] {
+        shell_event(
+            &mut chat,
+            UserShellEvent::Output {
+                operation_id: "op".into(),
+                stream: UserShellStream::Stdout,
+                chunk: chunk.as_bytes().to_vec(),
+            },
+        );
+    }
+    let running = chat
+        .active_cell
+        .as_ref()
+        .map(|cell| lines_to_single_string(&cell.display_lines(80)));
+    assert_snapshot!(running.unwrap_or_default());
+}
+
+#[tokio::test]
+async fn a_double_bang_command_is_sent_and_shown_as_private() {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    let session = host_session(&mut chat);
+
+    chat.submit_user_message("!!env".to_string().into());
+    let calls: Vec<HostCall> = host_requests(&mut chat, &mut rx)
+        .into_iter()
+        .map(|(call, _)| call)
+        .collect();
+    assert!(
+        matches!(&calls[..], [HostCall::Shell { session_id, command, private: true }]
+            if *session_id == session && command == "env"),
+        "{calls:?}"
+    );
+
+    started(&mut chat, "op", "env", true);
+    shell_event(
+        &mut chat,
+        UserShellEvent::Finished {
+            operation_id: "op".into(),
+            exit_code: 0,
+        },
+    );
+    assert_snapshot!(transcript(&mut rx));
+}
+
+#[tokio::test]
+async fn ctrl_c_stops_a_running_command_once_before_it_quits() {
+    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+    let session = host_session(&mut chat);
+    started(&mut chat, "op", "sleep 60", false);
+
+    chat.on_ctrl_c();
+    let calls: Vec<HostCall> = host_requests(&mut chat, &mut rx)
+        .into_iter()
+        .map(|(call, _)| call)
+        .collect();
+    assert!(
+        matches!(&calls[..], [HostCall::CancelShell { session_id, operation_id }]
+            if *session_id == session && operation_id == "op"),
+        "{calls:?}"
+    );
+    assert!(!chat.exiting);
+
+    chat.on_ctrl_c();
+    assert!(
+        chat.exiting,
+        "a command that will not stop cannot trap the user"
     );
 }

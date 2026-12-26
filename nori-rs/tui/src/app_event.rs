@@ -57,7 +57,15 @@ pub(crate) enum HarnessAction {
     Branch(Option<usize>),
     UndoTo(i64),
     LoadUndoSnapshots,
-    RunUserShell(String),
+    /// Run a `!` command, or a `!!` one the agent is not told about.
+    RunUserShell {
+        command: String,
+        private: bool,
+    },
+    /// Stop a running `!` command.
+    CancelUserShell {
+        operation_id: String,
+    },
     AddHistory(String),
     HistoryEntry {
         log_id: i64,
@@ -254,7 +262,8 @@ pub(crate) enum AppEvent {
     /// The host refused a `!` command; it goes back to that widget's prompt.
     UserShellRefused {
         generation: SessionGeneration,
-        command: String,
+        /// What was typed, with its `!` or `!!`.
+        line: String,
     },
     /// A host session's goal, for whichever widget shows that session.
     /// `asked` when the user asked to see it, rather than the widget

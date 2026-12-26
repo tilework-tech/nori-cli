@@ -950,14 +950,11 @@ impl App {
             } => self
                 .chat_widget
                 .on_history_entry_loaded(log_id, offset, entry),
-            AppEvent::UserShellRefused {
-                generation,
-                command,
-            } => {
+            AppEvent::UserShellRefused { generation, line } => {
                 if self.chat_widget.session_generation() == generation {
-                    self.chat_widget.on_user_shell_refused(command);
+                    self.chat_widget.on_user_shell_refused(line);
                 } else if let Some(parked) = self.session_deck.parked_mut(generation) {
-                    parked.widget.on_user_shell_refused(command);
+                    parked.widget.on_user_shell_refused(line);
                 }
             }
             AppEvent::QueuedPromptReclaimed {

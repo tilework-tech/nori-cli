@@ -89,7 +89,11 @@ async fn moving_changes_directory_without_forking_the_visible_chat() {
     );
     session
         .handle
-        .run_user_shell("echo checkout > moved.txt".to_owned(), None)
+        .run_user_shell(nori_harness::runtime::UserShellRequest {
+            command: "echo checkout > moved.txt".to_owned(),
+            operation_id: None,
+            private: false,
+        })
         .await
         .expect("shell");
     tokio::time::timeout(Duration::from_secs(10), async {

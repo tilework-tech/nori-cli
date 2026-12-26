@@ -496,6 +496,9 @@ pub struct ShellParams {
     /// an earlier one's ID runs nothing. The host picks one when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation_id: Option<String>,
+    /// Never share the command or its output with the agent (`!!`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub private: bool,
 }
 
 /// Params of `_nori/session/shell/cancel`. A command that already finished

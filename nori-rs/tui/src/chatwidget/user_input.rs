@@ -138,19 +138,28 @@ impl ChatWidget {
 
         // Local shell input is never a reason to claim an ACP session.
         if let Some(stripped) = text.strip_prefix('!') {
-            let cmd = stripped.trim();
+            let (cmd, private) = match stripped.strip_prefix('!') {
+                Some(command) => (command.trim(), true),
+                None => (stripped.trim(), false),
+            };
             if cmd.is_empty() {
+                let title = if self.cloud_mode {
+                    CLOUD_SHELL_COMMAND_HELP_TITLE
+                } else {
+                    USER_SHELL_COMMAND_HELP_TITLE
+                };
                 self.app_event_tx.send(AppEvent::InsertHistoryCell(Box::new(
                     history_cell::new_info_event(
-                        USER_SHELL_COMMAND_HELP_TITLE.to_string(),
+                        title.to_string(),
                         Some(USER_SHELL_COMMAND_HELP_HINT.to_string()),
                     ),
                 )));
                 return;
             }
-            self.submit_harness_action(crate::app_event::HarnessAction::RunUserShell(
-                cmd.to_string(),
-            ));
+            self.submit_harness_action(crate::app_event::HarnessAction::RunUserShell {
+                command: cmd.to_string(),
+                private,
+            });
             return;
         }
 

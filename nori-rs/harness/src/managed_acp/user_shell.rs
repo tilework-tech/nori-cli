@@ -92,6 +92,7 @@ impl Relay {
                     .unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
                 command: command.to_owned(),
                 cwd: self.cwd.clone(),
+                private: params.private,
                 managed_host: true,
             })
             .map_err(|error| (-32000, error.to_string()))?;

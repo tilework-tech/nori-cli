@@ -105,8 +105,11 @@ use nori_config::AskForApproval;
 use nori_config::SandboxPolicy;
 
 const USER_SHELL_COMMAND_HELP_TITLE: &str = "Prefix a command with ! to run it locally";
+const CLOUD_SHELL_COMMAND_HELP_TITLE: &str =
+    "Prefix a command with ! to run it on the cloud machine";
 const DEFAULT_PROJECT_DOC_FILENAME: &str = "AGENTS.md";
-const USER_SHELL_COMMAND_HELP_HINT: &str = "Example: !ls";
+const USER_SHELL_COMMAND_HELP_HINT: &str =
+    "Example: !ls. The agent sees the output with your next message; use !! to keep it private.";
 /// Shown when an action needs the in-process session registry this terminal lacks.
 pub(crate) const NEEDS_OWN_HOST_MESSAGE: &str =
     "This needs a session running in this terminal's own host.";
