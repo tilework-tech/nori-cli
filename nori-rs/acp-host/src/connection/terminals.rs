@@ -20,7 +20,6 @@
 use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::OnceLock;
@@ -29,15 +28,13 @@ use std::time::Instant;
 
 use nori_protocol::AcpEvent;
 use nori_protocol::acp::v1 as acp;
-use tokio::io::AsyncRead;
-use tokio::io::AsyncReadExt;
 use tokio::sync::mpsc;
 use tokio::sync::watch;
-use tracing::debug;
 
 use super::ConnectionEvent;
 use super::child_lifecycle::ChildHandle;
-use super::child_lifecycle::configure_process_group;
+use crate::command;
+use crate::command::CommandEvent;
 
 /// Default output buffer cap when `CreateTerminalRequest::output_byte_limit` is omitted.
 const DEFAULT_OUTPUT_BYTE_LIMIT: usize = 1024 * 1024;
@@ -53,9 +50,6 @@ const MAX_RELEASED_SNAPSHOTS: usize = 64;
 
 /// Minimum interval between live synthetic `tool_call_update` emissions per terminal.
 const STREAM_FLUSH_INTERVAL: Duration = Duration::from_millis(100);
-
-/// Chunk size used when draining piped stdout/stderr.
-const READ_CHUNK_BYTES: usize = 8192;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ToolAttachment {
@@ -324,77 +318,44 @@ impl TerminalRegistry {
             cmd.args(&request.args);
             cmd
         };
-        cmd.current_dir(&cwd)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
+        cmd.current_dir(&cwd);
         for var in &request.env {
             cmd.env(&var.name, &var.value);
         }
-        configure_process_group(&mut cmd);
-
-        let mut child = cmd.spawn().map_err(|err| {
+        let (handle, mut events) = command::spawn(cmd).map_err(|err| {
             acp::Error::internal_error().data(format!(
                 "Failed to spawn terminal command '{}': {err}",
                 request.command
             ))
-        })?;
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
-        let handle = ChildHandle::monitor(child, ()).map_err(|err| {
-            acp::Error::internal_error().data(format!("Failed to monitor terminal process: {err}"))
         })?;
 
         let terminal_id = acp::TerminalId::new(format!("term_{}", uuid::Uuid::new_v4().simple()));
         let output = Arc::new(Mutex::new(OutputBuffer::new(output_byte_limit)));
         let (exit_tx, exit_rx) = watch::channel(None);
 
-        let stdout_task = stdout.map(|reader| {
-            tokio::spawn(drain_stream(
-                reader,
-                Arc::clone(&output),
-                Arc::clone(&self.state),
-                terminal_id.clone(),
-                self.event_tx.clone(),
-            ))
-        });
-        let stderr_task = stderr.map(|reader| {
-            tokio::spawn(drain_stream(
-                reader,
-                Arc::clone(&output),
-                Arc::clone(&self.state),
-                terminal_id.clone(),
-                self.event_tx.clone(),
-            ))
-        });
-
-        let mut process_exit_rx = handle.exit_rx.clone();
-        let output_for_exit = Arc::clone(&output);
-        let state_for_exit = Arc::clone(&self.state);
-        let id_for_exit = terminal_id.clone();
-        let event_tx_for_exit = self.event_tx.clone();
+        let task_output = Arc::clone(&output);
+        let state = Arc::clone(&self.state);
+        let id = terminal_id.clone();
+        let event_tx = self.event_tx.clone();
         tokio::spawn(async move {
-            let _ = process_exit_rx.wait_for(Option::is_some).await;
-            if let Some(task) = stdout_task {
-                let _ = task.await;
+            while let Some(event) = events.recv().await {
+                match event {
+                    CommandEvent::Output { bytes, .. } => {
+                        task_output
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .push(&bytes);
+                        flush_attachments(&task_output, &state, &id, &event_tx, false).await;
+                    }
+                    CommandEvent::Exited(status) => {
+                        // Flush final embedded tool-call output before publishing exit
+                        // status so `wait_for_exit` callers always observe drained
+                        // output first.
+                        flush_attachments(&task_output, &state, &id, &event_tx, true).await;
+                        exit_tx.send_replace(Some(to_terminal_exit_status(status)));
+                    }
+                }
             }
-            if let Some(task) = stderr_task {
-                let _ = task.await;
-            }
-            // Flush final embedded tool-call output before publishing exit status
-            // so `wait_for_exit` callers always observe drained output first.
-            flush_attachments(
-                &output_for_exit,
-                &state_for_exit,
-                &id_for_exit,
-                &event_tx_for_exit,
-                true,
-            )
-            .await;
-
-            let raw_status = *process_exit_rx.borrow();
-            exit_tx.send_replace(Some(to_terminal_exit_status(raw_status)));
         });
 
         let entry = Arc::new(TerminalEntry {
@@ -648,32 +609,6 @@ fn shell_command(line: &str) -> tokio::process::Command {
     // get the C runtime's argument quoting.
     cmd.arg("/C").raw_arg(line);
     cmd
-}
-
-async fn drain_stream<R: AsyncRead + Unpin>(
-    mut reader: R,
-    output: Arc<Mutex<OutputBuffer>>,
-    state: Arc<Mutex<RegistryState>>,
-    terminal_id: acp::TerminalId,
-    event_tx: mpsc::Sender<ConnectionEvent>,
-) {
-    let mut buf = [0u8; READ_CHUNK_BYTES];
-    loop {
-        match reader.read(&mut buf).await {
-            Ok(0) => break,
-            Ok(n) => {
-                output
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .push(&buf[..n]);
-                flush_attachments(&output, &state, &terminal_id, &event_tx, false).await;
-            }
-            Err(err) => {
-                debug!("Terminal {terminal_id} stream read ended with error: {err}");
-                break;
-            }
-        }
-    }
 }
 
 async fn flush_attachments(
