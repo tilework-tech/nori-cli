@@ -1,4 +1,6 @@
 use super::*;
+use crate::runtime::AgentShellRequest;
+use crate::runtime::UserShellRequest;
 use crate::user_shell::ShellCommand;
 use crate::user_shell::Started;
 
@@ -169,15 +171,50 @@ impl AcpBackend {
         Ok(())
     }
 
-    pub(crate) async fn run_user_shell(
-        &self,
-        command: String,
-        operation_id: Option<String>,
-    ) -> Result<()> {
+    /// Asks the agent's side to run or stop a `!` command there.
+    pub(crate) async fn agent_shell(&self, request: AgentShellRequest) -> Result<()> {
+        let session_id = self.session_id.read().await.to_string();
+        let (method, params) = match request {
+            AgentShellRequest::Run(UserShellRequest {
+                command,
+                operation_id,
+                private,
+            }) => (
+                nori_protocol::SHELL_METHOD,
+                serde_json::to_value(nori_protocol::ShellParams {
+                    session_id,
+                    command,
+                    // Named here, so a request that a broken connection
+                    // delivers twice still runs once.
+                    operation_id: Some(operation_id.unwrap_or_else(generate_id)),
+                    private,
+                })?,
+            ),
+            AgentShellRequest::Cancel { operation_id } => (
+                nori_protocol::SHELL_CANCEL_METHOD,
+                serde_json::to_value(nori_protocol::ShellCancelParams {
+                    session_id,
+                    operation_id: Some(operation_id),
+                })?,
+            ),
+        };
+        self.connection
+            .send_ext_request(method, params)
+            .await
+            .map(|_| ())
+    }
+
+    pub(crate) async fn run_user_shell(&self, request: UserShellRequest) -> Result<()> {
+        let UserShellRequest {
+            command,
+            operation_id,
+            private,
+        } = request;
         let started = self.user_shells.start(ShellCommand {
             operation_id: operation_id.unwrap_or_else(generate_id),
             command,
             cwd: self.cwd().clone(),
+            private,
             managed_host: false,
         })?;
         let Started::Running {
@@ -187,19 +224,23 @@ impl AcpBackend {
         else {
             return Ok(());
         };
-        let backend_event_tx = self.backend_event_tx.clone();
+        let backend = self.clone();
         tokio::spawn(async move {
-            let mut event = Some(started);
-            while let Some(current) = event {
-                let _ = backend_event_tx
-                    .send(BackendEvent::Public(SessionEvent::Nori(
-                        nori_protocol::NoriEvent::UserShell(current),
-                    )))
-                    .await;
-                event = events.recv().await;
+            backend.publish_user_shell(started).await;
+            while let Some(event) = events.recv().await {
+                backend.publish_user_shell(event).await;
             }
         });
         Ok(())
+    }
+
+    pub(super) async fn publish_user_shell(&self, event: nori_protocol::UserShellEvent) {
+        let _ = self
+            .backend_event_tx
+            .send(BackendEvent::Public(SessionEvent::Nori(
+                nori_protocol::NoriEvent::UserShell(event),
+            )))
+            .await;
     }
 
     pub(crate) fn set_approval_policy(&self, policy: nori_config::AskForApproval) {

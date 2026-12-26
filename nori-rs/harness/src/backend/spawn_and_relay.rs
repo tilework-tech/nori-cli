@@ -450,6 +450,11 @@ impl AcpBackend {
                         }
                         Some(crate::connection::ConnectionEvent::Acp(event)) => {
                             backend.wait_for_prompt_phase().await;
+                            if let Some(event) = crate::user_shell::reported_event(&event) {
+                                suppress_next_session_update = true;
+                                backend.publish_user_shell(event).await;
+                                continue;
+                            }
                             suppress_next_session_update = if let Some(chunk) =
                                 user_message_chunk(&event)
                             {
@@ -593,6 +598,13 @@ impl AcpBackend {
                             while let Some(event) = event_rx.recv().await {
                                 match event {
                                     crate::connection::ConnectionEvent::Acp(event) => {
+                                        if let Some(event) =
+                                            crate::user_shell::reported_event(&event)
+                                        {
+                                            suppress_next_session_update = true;
+                                            backend.publish_user_shell(event).await;
+                                            continue;
+                                        }
                                         suppress_next_session_update = if let Some(chunk) =
                                             user_message_chunk(&event)
                                         {

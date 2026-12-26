@@ -979,6 +979,9 @@ impl ChatWidget {
             self.submit_harness_action(crate::app_event::HarnessAction::Cancel);
             return;
         }
+        if self.stop_user_shell() {
+            return;
+        }
 
         self.begin_exit();
     }

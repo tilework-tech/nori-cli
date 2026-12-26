@@ -295,6 +295,12 @@ pub(crate) enum HostCall {
     Shell {
         session_id: String,
         command: String,
+        private: bool,
+    },
+    /// Stop a running `!` command. Only a controller may.
+    CancelShell {
+        session_id: String,
+        operation_id: String,
     },
 }
 
@@ -490,12 +496,24 @@ impl HostCall {
             Self::Shell {
                 session_id,
                 command,
+                private,
             } => (
                 nori_protocol::SHELL_METHOD,
                 json!(nori_protocol::ShellParams {
                     session_id,
                     command,
                     operation_id: None,
+                    private,
+                }),
+            ),
+            Self::CancelShell {
+                session_id,
+                operation_id,
+            } => (
+                nori_protocol::SHELL_CANCEL_METHOD,
+                json!(nori_protocol::ShellCancelParams {
+                    session_id,
+                    operation_id: Some(operation_id),
                 }),
             ),
         }

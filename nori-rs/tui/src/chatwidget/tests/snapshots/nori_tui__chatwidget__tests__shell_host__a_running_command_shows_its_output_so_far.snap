@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/shell_host.rs
+expression: running.unwrap_or_default()
+---
+• Running make test
+  └ first ok
+    second ok
