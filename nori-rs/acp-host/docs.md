@@ -23,6 +23,7 @@ about sessions, turns, or terminals. Terms follow
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
+| `command.rs` | `spawn` | Runs one command in its own process group, streams its output, and reports its exit. Shared by ACP `terminal/*` and the user's `!` commands |
 | `connection/terminals.rs` | `TerminalRegistry` | Client-side ACP `terminal/*` command execution, UTF-8-safe bounded output buffering, process-group cleanup, and `ToolCallContent::Terminal` output enrichment (opt-in service only; does not restrict or intercept harness-native command execution such as Claude Code or Codex) |
 | `connection/cursors.rs` | `Cursors` | Track session-scoped ACP fork points and their revocation |
 | `connection/auth_status.rs` | `AgentAuthStatus` | Draft ACP `auth/status` query: capability check, 3 s bound, RFD and Claude Agent response shapes |
@@ -120,7 +121,7 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   relayed from anywhere. A wrong local token connects as remote, not `401`.
   Peer addresses cannot decide this, as the host listens only on `127.0.0.1`
   and tunnels and relays arrive from there too.
-- Only local clients may run `_nori/session/shell`. For a remote client
+- Only local clients may run `_nori/session/shell` or its `cancel`. For a remote client
   `host_wire.rs` sets `capabilities.nori_sessions.shell` to `false` in its
   `initialize` reply and answers the method with `-32018`
   (`nori_protocol::REMOTE_SHELL_UNSUPPORTED`) after controller admission

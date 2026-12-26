@@ -226,12 +226,22 @@ impl AcpBackend {
         };
         let backend = self.clone();
         tokio::spawn(async move {
-            backend.publish_user_shell(started).await;
-            while let Some(event) = events.recv().await {
+            let mut next = Some(started);
+            while let Some(event) = next {
+                backend.shell_context().observe(&event);
                 backend.publish_user_shell(event).await;
+                next = events.recv().await;
             }
         });
         Ok(())
+    }
+
+    pub(super) fn shell_context(
+        &self,
+    ) -> std::sync::MutexGuard<'_, crate::user_shell::agent_context::AgentContext> {
+        self.shell_context
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub(super) async fn publish_user_shell(&self, event: nori_protocol::UserShellEvent) {
@@ -353,6 +363,7 @@ impl AcpBackend {
                                 "/compact",
                             ))],
                             display_text: None,
+                            shell_output: None,
                             reclaim: None,
                         },
                     ),
@@ -376,6 +387,7 @@ impl AcpBackend {
                             SUMMARIZATION_PROMPT,
                         ))],
                         display_text: None,
+                        shell_output: None,
                         reclaim: None,
                     },
                 ),

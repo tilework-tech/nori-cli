@@ -598,6 +598,10 @@ export type UserShellEvent =
       command: string;
       cwd: string;
       operation_id: string;
+      /**
+       * The agent is never told about this command (`!!`).
+       */
+      private?: boolean;
       state: "started";
     }
   | {
@@ -4598,6 +4602,10 @@ export interface ShellParams {
    * an earlier one's ID runs nothing. The host picks one when absent.
    */
   operationId?: string | null;
+  /**
+   * Never share the command or its output with the agent (`!!`).
+   */
+  private?: boolean;
   sessionId: string;
 }
 /**

@@ -187,6 +187,11 @@ impl AcpBackend {
             }
         }
 
+        let shell_output = self.shell_context().take([prompt_text.as_str()]);
+        if let Some(delivery) = &shell_output {
+            final_content.push(delivery.block());
+        }
+
         let (phase_before_submit, active_request_id_before_submit, queue_len_before_submit) = {
             let driver = self.session_driver.lock().await;
             (
@@ -217,6 +222,7 @@ impl AcpBackend {
             original_content,
             content: final_content,
             display_text: Some(prompt_text_for_hooks),
+            shell_output,
             reclaim: local_user_prompt.then_some(Box::new(
                 crate::normalized::session_runtime::ReclaimRestore {
                     hook_context: inherited_hook_context,

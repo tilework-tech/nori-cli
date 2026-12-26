@@ -7786,6 +7786,10 @@
             "null"
           ]
         },
+        "private": {
+          "description": "Never share the command or its output with the agent (`!!`).",
+          "type": "boolean"
+        },
         "sessionId": {
           "type": "string"
         }
@@ -8756,6 +8760,10 @@
             },
             "operation_id": {
               "type": "string"
+            },
+            "private": {
+              "description": "The agent is never told about this command (`!!`).",
+              "type": "boolean"
             },
             "state": {
               "const": "started",

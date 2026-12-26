@@ -88,6 +88,9 @@ impl AcpBackend {
                     .get_or_insert(summary);
             }
         }
+        if let Some(delivery) = prompt.shell_output.clone() {
+            self.shell_context().restore(delivery);
+        }
         if let Some(response_tx) = self
             .pending_prompt_submissions
             .lock()

@@ -1,4 +1,5 @@
 use super::*;
+use crate::user_shell::agent_context::without_context;
 
 /// Build the session's MCP server list (CLI-configured servers plus the
 /// nori-client goal server when the agent advertises HTTP MCP) and commit
@@ -33,19 +34,26 @@ async fn session_mcp_servers(
 fn retarget_replay_event(
     mut event: nori_protocol::SessionEvent,
     session_id: &acp::SessionId,
-) -> nori_protocol::SessionEvent {
+) -> Option<nori_protocol::SessionEvent> {
     if let nori_protocol::SessionEvent::Acp(update) = &event
         && let Some(shell) = crate::user_shell::reported_event(update)
     {
-        return nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::UserShell(shell));
+        return Some(nori_protocol::SessionEvent::Nori(
+            nori_protocol::NoriEvent::UserShell(shell),
+        ));
     }
     if let nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
         acp::AgentNotification::SessionNotification(notification),
     )) = &mut event
     {
         notification.session_id = session_id.clone();
+        if let acp::SessionUpdate::UserMessageChunk(chunk) = &mut notification.update
+            && let acp::ContentBlock::Text(text) = &mut chunk.content
+        {
+            text.text = without_context(&text.text)?;
+        }
     }
-    event
+    Some(event)
 }
 
 struct ReplayBatch {
@@ -751,6 +759,7 @@ impl AcpBackend {
             session_driver: Arc::clone(&session_driver),
             follow_ups: Default::default(),
             user_shells: Default::default(),
+            shell_context: Default::default(),
             mcp_servers: config.mcp_servers.clone(),
             mcp_oauth_credentials_store_mode: config.mcp_oauth_credentials_store_mode,
             is_shutting_down: Arc::new(AtomicBool::new(false)),
@@ -841,13 +850,13 @@ impl AcpBackend {
                         }),
                     )))
                     .await;
-                for event in events {
+                for event in events
+                    .into_iter()
+                    .filter_map(|event| retarget_replay_event(event, &replay_session_id))
+                {
                     let _ = relay_backend
                         .backend_event_tx
-                        .send(BackendEvent::Public(retarget_replay_event(
-                            event,
-                            &replay_session_id,
-                        )))
+                        .send(BackendEvent::Public(event))
                         .await;
                 }
                 let _ = relay_backend

@@ -172,6 +172,14 @@ No setting turns bypass on by default.
   grants nothing new. The host listens only on `127.0.0.1`, so the peer
   address cannot tell a tunnel or relay from a local client; the token can.
   See [tui](tui.md#composer-features).
+- **User shell commands on a managed host** (`!` in `nori cloud`). They run the
+  same way, on the session machine. The host's only peer there is the broker,
+  which lets a person run one if they may prompt the conversation. Prompting
+  already lets them have the agent run any command.
+- **Command output reaches the agent.** The command and its output go to the
+  agent, and so to its model provider, with the user's next message. `!!`
+  leaves them out. Unsent output on a managed host is kept in the binding's
+  home, `.nori/cli/user-shell/`, readable only by that user, until it is sent.
 - On a session machine, the machine is the isolation boundary
   (nori-sessions).
 
