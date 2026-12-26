@@ -29,7 +29,6 @@ use super::managed::managed_event;
 use super::managed_wire::send_frame;
 
 /// Runs a `!` command on the host, so only local clients may call it.
-const SHELL: &str = "_nori/session/shell";
 
 struct HostState<M> {
     host: Arc<M>,
@@ -531,7 +530,10 @@ where
                                 match admitted {
                                     HostRequest::Reply(reply) => reply,
                                     HostRequest::Forward(request)
-                                        if request["method"] == SHELL && !transport.local() =>
+                                        if !transport.local()
+                                            && [nori_protocol::SHELL_METHOD, nori_protocol::SHELL_CANCEL_METHOD]
+                                                .iter()
+                                                .any(|method| request["method"] == *method) =>
                                     {
                                         failure(
                                             request["id"].clone(),

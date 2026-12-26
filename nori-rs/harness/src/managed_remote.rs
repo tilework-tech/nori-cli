@@ -8,6 +8,8 @@ use futures::future::BoxFuture;
 use nori_acp_host::remote::ManagedAgent;
 use nori_acp_host::remote::ManagedReply;
 use nori_acp_host::remote::ManagedSubscription;
+use nori_protocol::SHELL_CANCEL_METHOD;
+use nori_protocol::SHELL_METHOD;
 use nori_protocol::acp::v1 as acp;
 use serde::Deserialize;
 use serde_json::Value;
@@ -395,8 +397,11 @@ impl ManagedRemoteHost {
             compact::COMPACT if self.authenticated_controller => {
                 self.compact(params).await.map(|result| (result, None))
             }
-            shell::SHELL if self.authenticated_controller => {
+            SHELL_METHOD if self.authenticated_controller => {
                 self.shell(params).await.map(|result| (result, None))
+            }
+            SHELL_CANCEL_METHOD if self.authenticated_controller => {
+                self.cancel_shell(params).await.map(|result| (result, None))
             }
             goal::GET | goal::SET if self.authenticated_controller => {
                 self.goal(method, params).await.map(|result| (result, None))

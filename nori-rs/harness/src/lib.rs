@@ -24,6 +24,7 @@ pub use nori_acp_host::patch;
 pub mod powershell;
 pub mod shell;
 mod user_notification;
+mod user_shell;
 pub use nori_acp_host::connection;
 pub use user_notification::UserNotification;
 pub use user_notification::UserNotifier;

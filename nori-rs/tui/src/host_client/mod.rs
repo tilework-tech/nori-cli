@@ -491,10 +491,11 @@ impl HostCall {
                 session_id,
                 command,
             } => (
-                "_nori/session/shell",
+                nori_protocol::SHELL_METHOD,
                 json!(nori_protocol::ShellParams {
                     session_id,
-                    command
+                    command,
+                    operation_id: None,
                 }),
             ),
         }

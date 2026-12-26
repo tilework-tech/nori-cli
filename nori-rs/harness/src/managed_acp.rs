@@ -2,6 +2,7 @@
 
 mod follow_ups;
 mod native;
+mod user_shell;
 
 pub use native::NativeForks;
 
@@ -27,6 +28,8 @@ use crate::backend::managed_additions::ManagedMcp;
 use crate::backend::managed_additions::ManagedSessionAdditions;
 
 pub use nori_acp_host::remote::StandardAcpConnection;
+use nori_protocol::SHELL_CANCEL_METHOD;
+use nori_protocol::SHELL_METHOD;
 mod side_sessions;
 pub use side_sessions::route_side_sessions;
 
@@ -54,6 +57,7 @@ struct Request {
 struct Relay {
     cwd: PathBuf,
     follow_ups: follow_ups::FollowUps,
+    shells: user_shell::SessionShells,
     native: native::Native,
     initialize: Option<Value>,
     requests: HashMap<Value, Request>,
@@ -118,6 +122,11 @@ impl Relay {
             return id
                 .is_none()
                 .then_some((-32600, "follow_up requires a request id"));
+        }
+        if matches!(method, SHELL_METHOD | SHELL_CANCEL_METHOD) {
+            return id
+                .is_none()
+                .then_some((-32600, "shell commands require a request id"));
         }
         if method.starts_with("_nori/") {
             return Some((-32601, "host control is unavailable on a scoped connection"));
@@ -211,6 +220,16 @@ impl Relay {
         if method == crate::follow_up_rpc::METHOD {
             return self
                 .submit_follow_up(&message["id"], message["params"].clone(), writer)
+                .await;
+        }
+        if method == SHELL_METHOD {
+            return self
+                .user_shell(&message["id"], message["params"].clone())
+                .await;
+        }
+        if method == SHELL_CANCEL_METHOD {
+            return self
+                .cancel_user_shell(&message["id"], message["params"].clone())
                 .await;
         }
         let mut mcp = None;
@@ -344,8 +363,10 @@ impl Relay {
                 );
             }
             if message["method"] == "session/update"
-                && let Some(sid) = message["params"]["sessionId"].as_str()
+                && let Some(sid) = message["params"]["sessionId"].as_str().map(str::to_owned)
             {
+                user_shell::drop_forged_events(&mut message);
+                let sid = sid.as_str();
                 if self.requests.values().any(|request| {
                     request.method == "session/load" && request.sid.as_deref() == Some(sid)
                 }) {
@@ -388,10 +409,12 @@ impl Relay {
                         }
                         self.follow_ups.closing(resolved, false);
                         self.native.observed(resolved);
+                        self.shells.opened(resolved);
                         self.additions.opened(resolved, request.mcp).await?;
                     }
                     "session/close" => {
                         if let Some(sid) = sid {
+                            self.shells.closed(sid);
                             self.closed_follow_ups(sid).await?;
                             self.native.parent_closed(sid, writer)?;
                             self.additions.closed(sid).await?;
@@ -508,6 +531,7 @@ fn start(
             Ok(())
         };
         let relay = async {
+            let (shells, mut shell_events) = user_shell::SessionShells::channel();
             let mut state = Relay {
                 cwd,
                 native,
@@ -516,6 +540,7 @@ fn start(
                 status,
                 output,
                 follow_ups: Default::default(),
+                shells,
                 initialize: None,
                 requests: HashMap::new(),
                 agent_requests: HashSet::new(),
@@ -536,6 +561,7 @@ fn start(
                     Some(cmd) = commands.recv(), if !state.native.deferred() => {
                         state.native.command(cmd, state.initialize.as_ref().unwrap_or(&Value::Null), &state.cwd, &state.requests, &to_agent)?;
                     },
+                    Some(event) = shell_events.recv() => state.shell_event(event).await?,
                     line = lines.next() => match line {
                         Some(line) => state.agent(serde_json::from_str(&line?)?, &to_agent).await?,
                         None => break,
@@ -557,3 +583,5 @@ fn start(
 mod follow_up_tests;
 #[cfg(test)]
 mod native_tests;
+#[cfg(all(test, unix))]
+mod user_shell_tests;
