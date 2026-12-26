@@ -15,6 +15,7 @@ mod cursors;
 pub use child_lifecycle::AgentProcess;
 pub use child_lifecycle::ChildHandle;
 pub use child_lifecycle::StderrTail;
+pub(crate) use child_lifecycle::configure_process_group;
 pub mod mcp;
 mod terminals;
 mod wire_log;

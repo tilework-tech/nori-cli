@@ -5,6 +5,7 @@
 
 mod adapter_launch;
 pub mod agent_error;
+pub mod command;
 pub mod connection;
 pub mod launch;
 pub mod patch;
