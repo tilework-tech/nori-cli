@@ -224,7 +224,9 @@ impl AgentContext {
         for command in delivery.commands.into_iter().rev() {
             match self.find(&command.operation_id) {
                 Some(running) => running.mentioned = false,
-                None => self.commands.push_front(command),
+                None if command.exit_code.is_some() => self.commands.push_front(command),
+                // It finished since, and another message told the result.
+                None => {}
             }
         }
         self.save();
@@ -273,7 +275,7 @@ fn is_slash_command(message: &str) -> bool {
 /// `text` without the context this module added. `None` when nothing else is
 /// left.
 pub(crate) fn without_context(text: &str) -> Option<String> {
-    let Some(start) = text.find(OPEN) else {
+    let Some(start) = text.find(&format!("{OPEN}\n{INTRODUCTION}")) else {
         return Some(text.to_owned());
     };
     let end = text[start..]
@@ -392,6 +394,28 @@ mod tests {
     }
 
     #[test]
+    fn two_undelivered_messages_give_a_command_back_once_and_finished() {
+        for newest_first in [true, false] {
+            let mut context = AgentContext::default();
+            start(&mut context, "a", "make", false);
+            let running = context.take(["one"]).expect("mentioned");
+            finish(&mut context, "a", 0);
+            let finished = context.take(["two"]).expect("told");
+            let mut deliveries = vec![running, finished];
+            if newest_first {
+                deliveries.reverse();
+            }
+            for delivery in deliveries {
+                context.restore(delivery);
+            }
+            let told = text(&mut context).expect("told again");
+            assert_eq!(told.matches("$ make").count(), 1, "{told}");
+            assert!(told.contains("exit code: 0"), "{told}");
+            assert_eq!(text(&mut context), None);
+        }
+    }
+
+    #[test]
     fn long_output_is_cut_in_the_middle_and_old_output_is_left_out() {
         let mut context = AgentContext::default();
         for id in 0..6 {
@@ -456,5 +480,7 @@ mod tests {
             Some("fix that".to_string())
         );
         assert_eq!(without_context(&added), None);
+        let typed = format!("what does {OPEN} mean?");
+        assert_eq!(without_context(&typed), Some(typed.clone()));
     }
 }

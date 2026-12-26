@@ -386,6 +386,13 @@ impl ManagedAgent for HostService {
             options.recording,
             options.client_mcp,
         );
+        // On a shared host these commands would run beside every other
+        // binding, on the machine the broker itself runs on.
+        let additions = if launches.is_dedicated() {
+            additions.with_user_shell(launch.shell_environment())
+        } else {
+            additions
+        };
         let additions = if let Some(recovery) = &self.recovery
             && let Some(writers) = recovery.writers(binding_id, generation).await
         {

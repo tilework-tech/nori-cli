@@ -2,7 +2,12 @@
 //! this process's user, with no sandbox, no approval and no agent involved.
 
 pub(crate) mod agent_context;
+mod report;
 
+pub(crate) use report::Reporter;
+pub(crate) use report::reported_event;
+
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::VecDeque;
@@ -16,10 +21,8 @@ use std::time::Duration;
 use nori_acp_host::command;
 use nori_acp_host::command::CommandEvent;
 use nori_acp_host::command::OutputStream;
-use nori_protocol::USER_SHELL_META_KEY;
 use nori_protocol::UserShellEvent;
 use nori_protocol::UserShellStream;
-use nori_protocol::acp::v1 as acp;
 use tokio::sync::Notify;
 use tokio::sync::mpsc;
 
@@ -34,10 +37,6 @@ const FLUSH_INTERVAL: Duration = Duration::from_millis(250);
 const HEAD_BYTES: usize = 96 * 1024;
 const TAIL_BYTES: usize = 32 * 1024;
 
-/// Variables a host sets for itself, which would point `nori` commands the
-/// user runs at that host's private home.
-const HOST_VARIABLES: [&str; 2] = ["NORI_HOME", "NORI_HOST_STARTED_BY"];
-
 const EXIT_TIMED_OUT: i32 = 124;
 const EXIT_CANCELLED: i32 = 130;
 
@@ -47,8 +46,8 @@ pub(crate) struct ShellCommand {
     pub cwd: PathBuf,
     /// Never share the command or its output with the agent.
     pub private: bool,
-    /// Leave out the variables a managed host sets for itself.
-    pub managed_host: bool,
+    /// Exactly this environment instead of this process's own.
+    pub environment: Option<BTreeMap<String, String>>,
 }
 
 pub(crate) enum Started {
@@ -59,22 +58,6 @@ pub(crate) enum Started {
     },
     /// This operation was started before. Nothing ran.
     Repeated,
-}
-
-/// The [`UserShellEvent`] a managed host reports for a session, if `event`
-/// carries one.
-pub(crate) fn reported_event(event: &nori_protocol::AcpEvent) -> Option<UserShellEvent> {
-    let nori_protocol::AcpEvent::Notification(acp::AgentNotification::SessionNotification(
-        notification,
-    )) = event
-    else {
-        return None;
-    };
-    let acp::SessionUpdate::SessionInfoUpdate(update) = &notification.update else {
-        return None;
-    };
-    let event = update.meta.as_ref()?.get(USER_SHELL_META_KEY)?;
-    serde_json::from_value(event.clone()).ok()
 }
 
 /// The commands of one session. Dropping it kills the ones still running.
@@ -132,13 +115,15 @@ impl UserShells {
                 .insert(request.operation_id.clone(), Arc::clone(&cancel));
         }
 
-        let argv = shell_argv(&request.command);
+        let shell = match &request.environment {
+            Some(environment) => environment.get("SHELL").cloned(),
+            None => std::env::var("SHELL").ok(),
+        };
+        let argv = shell_argv(&request.command, shell);
         let mut command = tokio::process::Command::new(&argv[0]);
         command.args(&argv[1..]).current_dir(&request.cwd);
-        if request.managed_host {
-            for name in HOST_VARIABLES {
-                command.env_remove(name);
-            }
+        if let Some(environment) = &request.environment {
+            command.env_clear().envs(environment);
         }
         let started = UserShellEvent::Started {
             operation_id: request.operation_id.clone(),
@@ -345,14 +330,13 @@ fn append(chunks: &mut Chunks, stream: UserShellStream, bytes: &[u8]) {
 }
 
 #[cfg(windows)]
-fn shell_argv(command: &str) -> Vec<String> {
+fn shell_argv(command: &str, _shell: Option<String>) -> Vec<String> {
     vec!["cmd".to_string(), "/C".to_string(), command.to_string()]
 }
 
 #[cfg(not(windows))]
-fn shell_argv(command: &str) -> Vec<String> {
-    let shell = std::env::var("SHELL")
-        .ok()
+fn shell_argv(command: &str, shell: Option<String>) -> Vec<String> {
+    let shell = shell
         .filter(|shell| !shell.trim().is_empty())
         .unwrap_or_else(|| "/bin/sh".to_string());
     vec![shell, "-lc".to_string(), command.to_string()]
@@ -369,7 +353,7 @@ mod tests {
             command: command.to_owned(),
             cwd: std::env::temp_dir(),
             private: false,
-            managed_host: false,
+            environment: None,
         }
     }
 

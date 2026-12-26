@@ -133,6 +133,8 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   `_nori/session/shell` to the agent connection. It must never use
   `run_user_shell`, which runs on this computer. `nori/userShell` updates that
   come back are published as `NoriEvent::UserShell`, live and on replay.
+  `user_shell/report.rs` owns that shape, which carries text rather than bytes
+  because the broker stores and replays it.
 - `managed_remote/shell.rs` runs every `_nori/session/shell` it receives. The
   transport (`nori-rs/acp-host/docs.md`) refuses it first for watchers and
   for clients not on the host's machine, so only a local controller's call

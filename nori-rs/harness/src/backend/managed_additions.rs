@@ -1,5 +1,6 @@
 //! Optional harness services for an admitted binding's standard ACP sessions.
 
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -53,6 +54,7 @@ pub struct ManagedSessionAdditions {
     record: bool,
     inject_mcp: bool,
     barrier: Option<ManagedRecorderBarrier>,
+    user_shell: Option<BTreeMap<String, String>>,
     sessions: HashMap<String, SessionServices>,
 }
 
@@ -72,12 +74,23 @@ impl ManagedSessionAdditions {
             inject_mcp,
             sessions: HashMap::new(),
             barrier: None,
+            user_shell: None,
         }
     }
 
     pub fn with_barrier(mut self, barrier: ManagedRecorderBarrier) -> Self {
         self.barrier = Some(barrier);
         self
+    }
+
+    /// Let the user run `!` commands, in this environment.
+    pub fn with_user_shell(mut self, environment: BTreeMap<String, String>) -> Self {
+        self.user_shell = Some(environment);
+        self
+    }
+
+    pub(crate) fn user_shell(&self) -> Option<BTreeMap<String, String>> {
+        self.user_shell.clone()
     }
 
     /// In the binding's own home, which a restarted host gets again.

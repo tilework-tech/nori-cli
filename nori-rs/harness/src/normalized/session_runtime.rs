@@ -217,7 +217,7 @@ pub enum QueuedPromptKind {
 }
 
 /// A user prompt waiting to be sent to ACP.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct QueuedPrompt {
     /// A follow-up remains scoped to the session that owned its expected turn.
     pub target_session: Option<acp::SessionId>,

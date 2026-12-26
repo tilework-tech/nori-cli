@@ -215,7 +215,7 @@ impl AcpBackend {
             command,
             cwd: self.cwd().clone(),
             private,
-            managed_host: false,
+            environment: None,
         })?;
         let Started::Running {
             started,
@@ -224,12 +224,21 @@ impl AcpBackend {
         else {
             return Ok(());
         };
-        let backend = self.clone();
+        // Holds no backend, so a session that ends takes its commands along.
+        let context = Arc::clone(&self.shell_context);
+        let backend_event_tx = self.backend_event_tx.clone();
         tokio::spawn(async move {
             let mut next = Some(started);
             while let Some(event) = next {
-                backend.shell_context().observe(&event);
-                backend.publish_user_shell(event).await;
+                context
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .observe(&event);
+                let _ = backend_event_tx
+                    .send(BackendEvent::Public(SessionEvent::Nori(
+                        nori_protocol::NoriEvent::UserShell(event),
+                    )))
+                    .await;
                 next = events.recv().await;
             }
         });

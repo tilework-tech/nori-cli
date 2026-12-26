@@ -102,7 +102,7 @@ pub enum SideEffect {
     /// Resolve a pending permission request as cancelled.
     ResolvePermissionCancelled { request_id: String },
     /// Reject a prompt instead of adding it to the queue.
-    RejectPromptBusy { event_id: String },
+    RejectPromptBusy { prompt: Box<QueuedPrompt> },
 }
 
 /// The output of a single reduction step.
@@ -144,7 +144,7 @@ pub fn reduce(
                 start_prompt(runtime, prompt, &mut out);
             } else {
                 out.side_effects.push(SideEffect::RejectPromptBusy {
-                    event_id: prompt.event_id,
+                    prompt: Box::new(prompt),
                 });
             }
         }

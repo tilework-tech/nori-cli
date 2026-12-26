@@ -126,7 +126,7 @@ impl Relay {
                 .is_none()
                 .then_some((-32600, "follow_up requires a request id"));
         }
-        if matches!(method, SHELL_METHOD | SHELL_CANCEL_METHOD) {
+        if matches!(method, SHELL_METHOD | SHELL_CANCEL_METHOD) && self.shells.offered() {
             return id
                 .is_none()
                 .then_some((-32600, "shell commands require a request id"));
@@ -560,8 +560,7 @@ fn start(
             Ok(())
         };
         let relay = async {
-            let (shells, mut shell_events) =
-                user_shell::SessionShells::channel(additions.shell_folder());
+            let (shells, mut shell_events) = user_shell::SessionShells::channel(&additions);
             let mut state = Relay {
                 cwd,
                 native,

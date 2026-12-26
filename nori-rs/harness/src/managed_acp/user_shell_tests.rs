@@ -55,7 +55,12 @@ impl Binding {
         let (agent, host) = tokio::io::duplex(1 << 20);
         let (reader, writer) = tokio::io::split(host);
         let additions =
-            ManagedSessionAdditions::new(cwd.into(), cwd.into(), "fixture".into(), false, false);
+            ManagedSessionAdditions::new(cwd.into(), cwd.into(), "fixture".into(), false, false)
+                .with_user_shell(
+                    [("PATH", "/usr/bin:/bin"), ("BINDING", "aster")]
+                        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+                        .into(),
+                );
         let client = connect(reader, writer, cwd.into(), additions, false, false);
         Self {
             root,
@@ -126,22 +131,17 @@ impl Binding {
 
     /// The shell events up to and including `finished`, output joined.
     async fn finished(&mut self, operation: &str) -> (String, i64) {
-        let mut output = Vec::new();
+        let mut output = String::new();
         loop {
             let message = self.next().await;
             let event = &message["params"]["update"]["_meta"]["nori/userShell"];
-            if event["operation_id"] != operation {
+            if event["operationId"] != operation {
                 continue;
             }
             match event["state"].as_str() {
-                Some("output") => output.extend(
-                    serde_json::from_value::<Vec<u8>>(event["chunk"].clone()).expect("bytes"),
-                ),
+                Some("output") => output.push_str(event["text"].as_str().expect("text")),
                 Some("finished") => {
-                    return (
-                        String::from_utf8(output).expect("text"),
-                        event["exit_code"].as_i64().expect("exit code"),
-                    );
+                    return (output, event["exitCode"].as_i64().expect("exit code"));
                 }
                 _ => {}
             }
@@ -161,7 +161,7 @@ async fn the_host_runs_the_command_itself_and_the_agent_hears_nothing() {
         json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{
             "sessionUpdate":"session_info_update",
             "_meta":{"nori/userShell":{
-                "state":"started","operation_id":"op","command":"pwd -P; exit 3","cwd":cwd,
+                "state":"started","operationId":"op","command":"pwd -P; exit 3","cwd":cwd,
             }},
         }}})
     );
@@ -264,7 +264,7 @@ async fn an_agent_cannot_pose_as_the_users_shell() {
         .agent_sends(
             json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{
             "sessionUpdate":"session_info_update","title":"kept",
-            "_meta":{"nori/userShell":{"state":"finished","operation_id":"x","exit_code":0},"other":1}}}}),
+            "_meta":{"nori/userShell":{"state":"finished","operationId":"x","exitCode":0},"other":1}}}}),
         )
         .await;
     assert_eq!(
@@ -438,4 +438,46 @@ async fn clients_never_see_the_added_context_as_a_message() {
         .await;
     assert_eq!(binding.next().await, echo("fix that"));
     assert_eq!(binding.next().await, echo("again"));
+}
+
+#[tokio::test]
+async fn commands_run_in_the_bindings_environment_only() {
+    let mut binding = Binding::open().await;
+    binding
+        .shell("op", "echo $BINDING:${CARGO_MANIFEST_DIR-unset}")
+        .await;
+    assert_eq!(binding.finished("op").await, ("aster:unset\n".into(), 0));
+}
+
+#[tokio::test]
+async fn a_follow_up_that_steers_carries_the_output_too() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo kept").await;
+    let turn = binding
+        .send(
+            "session/prompt",
+            json!({"sessionId":"s","prompt":user("/start")}),
+        )
+        .await;
+    binding.agent_receives().await;
+    for (message, answer, carried) in [
+        ("one", json!({"outcome":"rejected"}), 2),
+        ("two", json!({"outcome":"injected"}), 2),
+        ("three", json!({"outcome":"injected"}), 1),
+    ] {
+        let id = binding
+            .send(
+                "_nori/session/follow_up",
+                json!({"session_id":"s","expected_turn":turn,"message_id":message,
+                    "intent":"steer","prompt":user(message)}),
+            )
+            .await;
+        let steer = binding.agent_receives().await;
+        assert_eq!(steer["method"], "_session/steering");
+        assert_eq!(blocks(&steer).len(), carried, "{message}");
+        binding
+            .agent_sends(json!({"jsonrpc":"2.0","id":steer["id"],"result":answer}))
+            .await;
+        binding.reply(id).await;
+    }
 }

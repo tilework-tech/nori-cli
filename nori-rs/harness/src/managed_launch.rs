@@ -347,6 +347,22 @@ pub struct LaunchConnection {
     pub stdout: ChildStdout,
 }
 
+impl LaunchConnection {
+    /// The environment the binding's agent was started with, for the user's
+    /// own `!` commands.
+    pub fn shell_environment(&self) -> BTreeMap<String, String> {
+        let mut environment = self.spec.env.clone();
+        for (name, path) in [
+            ("HOME", self.home.clone()),
+            ("CODEX_HOME", self.home.join(".codex")),
+            ("NORI_HOME", self.home.join(".nori/cli")),
+        ] {
+            environment.insert(name.to_owned(), path.display().to_string());
+        }
+        environment
+    }
+}
+
 struct Launch {
     conversation_id: ConversationId,
     generation: i64,
@@ -700,6 +716,11 @@ impl ManagedLaunches {
             .take()
             .context("no available adapter connection")?;
         Ok(launch.connection(stdin, stdout))
+    }
+
+    /// Whether this host serves one conversation on a machine of its own.
+    pub fn is_dedicated(&self) -> bool {
+        matches!(self.layout, Layout::Dedicated(_))
     }
 
     pub fn side_sessions_enabled(&self) -> bool {

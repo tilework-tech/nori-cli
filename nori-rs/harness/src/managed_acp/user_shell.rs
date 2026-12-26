@@ -5,7 +5,10 @@
 //! `session_info_update`, which opens no turn. The agent hears about it with
 //! the user's next message.
 
+use std::collections::BTreeMap;
+
 use super::*;
+use crate::user_shell::Reporter;
 use crate::user_shell::ShellCommand;
 use crate::user_shell::Started;
 use crate::user_shell::UserShells;
@@ -35,18 +38,29 @@ pub(super) struct SessionShells {
     sessions: HashMap<String, SessionShell>,
     /// Where output the agent has not been told about outlives this host.
     folder: PathBuf,
+    /// What the commands run with. `None` when this host runs none.
+    environment: Option<BTreeMap<String, String>>,
+    reporter: Reporter,
     events: mpsc::Sender<SessionShellEvent>,
 }
 
 impl SessionShells {
-    pub(super) fn channel(folder: PathBuf) -> (Self, mpsc::Receiver<SessionShellEvent>) {
+    pub(super) fn channel(
+        additions: &ManagedSessionAdditions,
+    ) -> (Self, mpsc::Receiver<SessionShellEvent>) {
         let (events, receiver) = mpsc::channel(64);
         let shells = Self {
             sessions: HashMap::new(),
-            folder,
+            folder: additions.shell_folder(),
+            environment: additions.user_shell(),
+            reporter: Reporter::default(),
             events,
         };
         (shells, receiver)
+    }
+
+    pub(super) fn offered(&self) -> bool {
+        self.environment.is_some()
     }
 
     pub(super) fn opened(&mut self, sid: &str) {
@@ -161,7 +175,7 @@ impl Relay {
                 command: command.to_owned(),
                 cwd: self.cwd.clone(),
                 private: params.private,
-                managed_host: true,
+                environment: self.shells.environment.clone(),
             })
             .map_err(|error| (-32000, error.to_string()))?;
         let Started::Running {
@@ -202,10 +216,13 @@ impl Relay {
         if let Some(shell) = self.shells.sessions.get_mut(&sid) {
             shell.context.observe(&event);
         }
-        self.notify(
-            &sid,
-            json!({"sessionUpdate":"session_info_update","_meta":{(USER_SHELL_META_KEY):event}}),
-        )
-        .await
+        for report in self.shells.reporter.reports(event) {
+            self.notify(
+                &sid,
+                json!({"sessionUpdate":"session_info_update","_meta":{(USER_SHELL_META_KEY):report}}),
+            )
+            .await?;
+        }
+        Ok(())
     }
 }

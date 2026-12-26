@@ -853,6 +853,9 @@ impl AcpBackend {
                         .as_ref()
                         .is_some_and(|target| target != &session_id)
                     {
+                        if let Some(delivery) = shell_output {
+                            backend.shell_context().restore(delivery);
+                        }
                         let error =
                             anyhow::anyhow!("Queued follow-up belongs to a previous session");
                         let failure = backend
@@ -1011,12 +1014,15 @@ impl AcpBackend {
                 });
                 *self.cancel_timeout_abort.lock().await = Some(watchdog.abort_handle());
             }
-            SideEffect::RejectPromptBusy { event_id } => {
+            SideEffect::RejectPromptBusy { prompt } => {
+                if let Some(delivery) = prompt.shell_output {
+                    self.shell_context().restore(delivery);
+                }
                 if let Some(response_tx) = self
                     .pending_prompt_submissions
                     .lock()
                     .await
-                    .remove(&event_id)
+                    .remove(&prompt.event_id)
                 {
                     let _ = response_tx.send(Err(super::PromptBusy.into()));
                 }

@@ -516,6 +516,7 @@ impl AcpBackend {
                             status,
                             stderr_tail,
                         }) => {
+                            backend.user_shells.cancel(None);
                             backend.wait_for_prompt_phase().await;
                             if !backend.is_shutting_down.load(Ordering::Relaxed) {
                                 backend.flush_session_events().await;

@@ -712,9 +712,10 @@ prompt does not answer it. When several requests wait, the newest shows first.
   hint above, and on a local host too old for `!` it says "not available on this
   host yet". Either way the line goes back to the prompt and never reaches the
   agent.
-- **On a managed host** the same two methods are served to the binding's own
-  connection, whose peer is the broker that already checked the caller. Events
-  arrive as `_meta["nori/userShell"]` on `session_info_update`.
+- **On a managed host** with a dedicated binding, the same two methods are
+  served to that binding's connection, whose peer is the broker that already
+  checked the caller. Events arrive as `_meta["nori/userShell"]` on
+  `session_info_update`. A shared host answers `-32601`.
 - **Paste:** a paste over 1000 characters shows as
   `[Pasted Content N chars]` and expands on send. A pasted image path becomes
   an attachment.

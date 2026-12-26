@@ -173,7 +173,10 @@ No setting turns bypass on by default.
   address cannot tell a tunnel or relay from a local client; the token can.
   See [tui](tui.md#composer-features).
 - **User shell commands on a managed host** (`!` in `nori cloud`). They run the
-  same way, on the session machine. The host's only peer there is the broker,
+  same way, on the session machine, in the environment the agent was started
+  with. Only a host with a dedicated binding runs them. A shared host, as on a
+  self-hosted broker, refuses them, because they would run on the broker's own
+  machine. The host's only peer is the broker,
   which lets a person run one if they may prompt the conversation. Prompting
   already lets them have the agent run any command.
 - **Command output reaches the agent.** The command and its output go to the

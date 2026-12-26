@@ -49,6 +49,8 @@ struct Turn {
     can_drain: bool,
     permissions: HashSet<Value>,
     steer: Option<(Value, String)>,
+    /// Context the steer in flight carries.
+    delivery: Option<crate::user_shell::agent_context::Delivery>,
     deadline: Option<tokio::time::Instant>,
     closing: bool,
     queue: VecDeque<String>,
@@ -243,10 +245,11 @@ impl Relay {
                         "sessionId":sid,"turn_id":turn.owner,"message_id":key,"sender":SENDER,"prompt":msg.params.prompt
                     }})).await?;
                 }
+                let mut params = steering_params(sid, &json!(msg.params.prompt));
+                turn.delivery = self.shells.share(sid, &mut params);
                 self.native.write(
                     writer,
-                    json!({"jsonrpc":"2.0","method":"_session/steering","id":id,
-                    "params":steering_params(sid,&json!(msg.params.prompt))}),
+                    json!({"jsonrpc":"2.0","method":"_session/steering","id":id,"params":params}),
                 )?;
                 turn.steer = Some((id, key.clone()));
                 turn.deadline = Some(tokio::time::Instant::now() + RECEIPT_TIMEOUT);
@@ -294,6 +297,7 @@ impl Relay {
         };
         turn.deadline = None;
         let (_, key) = turn.steer.take().context("missing steer request")?;
+        let delivery = turn.delivery.take();
         let sid = sid.clone();
         let msg = self
             .follow_ups
@@ -317,6 +321,13 @@ impl Relay {
             FollowUpStatus::IdleQueued | FollowUpStatus::UnsupportedQueued
         ) {
             turn.queue.retain(|queued| queued != &key);
+        }
+        if !matches!(
+            msg.status,
+            FollowUpStatus::Injected | FollowUpStatus::Unknown
+        ) && let Some(delivery) = delivery
+        {
+            self.shells.keep(&sid, delivery);
         }
         if let Some(id) = msg.reply_to.take() {
             self.output
