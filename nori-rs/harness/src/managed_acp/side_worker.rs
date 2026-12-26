@@ -616,4 +616,37 @@ mod tests {
             );
         }
     }
+
+    #[tokio::test]
+    async fn side_session_never_advertises_terminal_or_fs_capabilities() {
+        let (input, mut requests) = mpsc::channel(4);
+        let (responses, output) = mpsc::channel(4);
+        responses
+            .try_send(json!({"id":0,"result":{"protocolVersion":1}}))
+            .unwrap();
+        responses
+            .try_send(json!({"id":0,"result":{"sessionId":"side"}}))
+            .unwrap();
+        drop(responses);
+
+        open(
+            &mut fixture_connection(input, output),
+            json!({
+                "protocolVersion": 1,
+                "clientCapabilities": {
+                    "terminal": true,
+                    "fs": { "readTextFile": true, "writeTextFile": true }
+                }
+            }),
+            Path::new("/work"),
+            None,
+            false,
+        )
+        .await
+        .unwrap();
+
+        let init_frame = requests.recv().await.expect("initialize frame");
+        assert_eq!(init_frame["method"], "initialize");
+        assert_eq!(init_frame["params"]["clientCapabilities"], json!({}));
+    }
 }

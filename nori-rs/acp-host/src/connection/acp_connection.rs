@@ -33,6 +33,7 @@ use super::child_lifecycle::ChildHandle;
 use super::child_lifecycle::SHUTDOWN_GRACE;
 use super::child_lifecycle::StderrTail;
 use super::cursors::Cursors;
+use super::terminals::TerminalRegistry;
 use super::wire_log::WireDirection;
 use super::wire_log::WireLogger;
 use crate::agent_error::AgentError;
@@ -79,6 +80,12 @@ fn schema_request_id(id: serde_json::Value) -> RequestId {
 pub struct AcpConnection {
     /// File callbacks follow a move only once the replacement session is ready.
     worktree: std::sync::Arc<std::sync::OnceLock<std::path::PathBuf>>,
+    /// Client-side ACP `terminal/*` processes owned by this connection.
+    ///
+    /// Note: This only manages commands delegated via ACP `terminal/*` requests
+    /// and does **not** restrict or intercept shell execution in agents whose
+    /// harness executes commands directly (such as Claude Code or Codex).
+    terminals: std::sync::Arc<TerminalRegistry>,
     cursors: std::sync::Arc<Cursors>,
     /// Connection context for sending requests to the agent.
     cx: ConnectionTo<Agent>,
@@ -136,6 +143,7 @@ async fn establish_connection(
     event_tx: mpsc::Sender<ConnectionEvent>,
     event_rx: mpsc::Receiver<ConnectionEvent>,
     initialize_event_tx: Option<mpsc::Sender<AcpEvent>>,
+    enable_client_services: bool,
 ) -> Result<AcpConnection> {
     let cursors = std::sync::Arc::new(Cursors::default());
     let cursor_updates = cursors.clone();
@@ -147,6 +155,17 @@ async fn establish_connection(
         std::sync::Arc::new(std::sync::RwLock::new(AcpSessionConfigState::new()));
     let session_config_state_for_notifications = session_config_state.clone();
     let worktree = std::sync::Arc::new(std::sync::OnceLock::<std::path::PathBuf>::new());
+    let terminals = std::sync::Arc::new(TerminalRegistry::new(
+        cwd.to_path_buf(),
+        worktree.clone(),
+        event_tx.clone(),
+    ));
+    let terminals_for_notifications = std::sync::Arc::clone(&terminals);
+    let terminals_for_create = std::sync::Arc::clone(&terminals);
+    let terminals_for_output = std::sync::Arc::clone(&terminals);
+    let terminals_for_wait = std::sync::Arc::clone(&terminals);
+    let terminals_for_kill = std::sync::Arc::clone(&terminals);
+    let terminals_for_release = std::sync::Arc::clone(&terminals);
     let write_worktree = worktree.clone();
     let read_worktree = worktree.clone();
     let write_cwd = cwd.to_path_buf();
@@ -187,7 +206,8 @@ async fn establish_connection(
                 {
                     let event_tx = event_tx_for_notifications;
                     let session_config_state = session_config_state_for_notifications;
-                    async move |notification: acp::SessionNotification, _connection| {
+                    let terminals = terminals_for_notifications;
+                    async move |mut notification: acp::SessionNotification, _connection| {
                         let session_id = notification.session_id.to_string();
                         debug!(
                             target: "acp_event_flow",
@@ -195,6 +215,7 @@ async fn establish_connection(
                             update_kind = super::session_update_kind(&notification.update),
                             "Transport received ACP session/update notification"
                         );
+                        terminals.enrich_notification(&mut notification);
                         if let acp::SessionUpdate::ConfigOptionUpdate(update) = &notification.update
                             && let Ok(mut state) = session_config_state.write()
                         {
@@ -281,6 +302,10 @@ async fn establish_connection(
                         acp::WriteTextFileResponse,
                     >,
                                 _connection: ConnectionTo<Agent>| {
+                        if !enable_client_services {
+                            responder.respond_with_error(acp::Error::method_not_found())?;
+                            return Ok(());
+                        }
                         let cwd = write_worktree.get().unwrap_or(&initial);
                         let path = &request.path;
                         let resolved_path = if path.is_relative() {
@@ -355,6 +380,10 @@ async fn establish_connection(
                         acp::ReadTextFileResponse,
                     >,
                                 _connection: ConnectionTo<Agent>| {
+                        if !enable_client_services {
+                            responder.respond_with_error(acp::Error::method_not_found())?;
+                            return Ok(());
+                        }
                         let cwd = read_worktree.get().unwrap_or(&initial);
                         let resolved_path = if request.path.is_relative() {
                             cwd.join(&request.path)
@@ -372,6 +401,113 @@ async fn establish_connection(
                                 )?;
                             }
                         }
+                        Ok(())
+                    }
+                },
+                agent_client_protocol::on_receive_request!(),
+            )
+            .on_receive_request(
+                {
+                    let terminals = terminals_for_create;
+                    async move |request: acp::CreateTerminalRequest,
+                                responder: agent_client_protocol::Responder<
+                        acp::CreateTerminalResponse,
+                    >,
+                                _connection: ConnectionTo<Agent>| {
+                        let result = if enable_client_services {
+                            terminals.create(request)
+                        } else {
+                            Err(acp::Error::method_not_found())
+                        };
+                        responder.respond_with_result(result)?;
+                        Ok(())
+                    }
+                },
+                agent_client_protocol::on_receive_request!(),
+            )
+            .on_receive_request(
+                {
+                    let terminals = terminals_for_output;
+                    async move |request: acp::TerminalOutputRequest,
+                                responder: agent_client_protocol::Responder<
+                        acp::TerminalOutputResponse,
+                    >,
+                                _connection: ConnectionTo<Agent>| {
+                        let result = if enable_client_services {
+                            terminals.output(&request)
+                        } else {
+                            Err(acp::Error::method_not_found())
+                        };
+                        responder.respond_with_result(result)?;
+                        Ok(())
+                    }
+                },
+                agent_client_protocol::on_receive_request!(),
+            )
+            .on_receive_request(
+                {
+                    let terminals = terminals_for_wait;
+                    async move |request: acp::WaitForTerminalExitRequest,
+                                responder: agent_client_protocol::Responder<
+                        acp::WaitForTerminalExitResponse,
+                    >,
+                                connection: ConnectionTo<Agent>| {
+                        if !enable_client_services {
+                            responder.respond_with_error(acp::Error::method_not_found())?;
+                            return Ok(());
+                        }
+                        let entry = match terminals.get(&request.session_id, &request.terminal_id) {
+                            Ok(entry) => entry,
+                            Err(error) => {
+                                responder.respond_with_error(error)?;
+                                return Ok(());
+                            }
+                        };
+                        // Spawn so waiting on a long-running command never blocks the
+                        // ACP dispatch loop from handling concurrent output/kill/release.
+                        connection.spawn(async move {
+                            let status = entry.wait_for_exit().await;
+                            responder.respond(acp::WaitForTerminalExitResponse::new(status))?;
+                            Ok(())
+                        })?;
+                        Ok(())
+                    }
+                },
+                agent_client_protocol::on_receive_request!(),
+            )
+            .on_receive_request(
+                {
+                    let terminals = terminals_for_kill;
+                    async move |request: acp::KillTerminalRequest,
+                                responder: agent_client_protocol::Responder<
+                        acp::KillTerminalResponse,
+                    >,
+                                _connection: ConnectionTo<Agent>| {
+                        let result = if enable_client_services {
+                            terminals.kill(&request)
+                        } else {
+                            Err(acp::Error::method_not_found())
+                        };
+                        responder.respond_with_result(result)?;
+                        Ok(())
+                    }
+                },
+                agent_client_protocol::on_receive_request!(),
+            )
+            .on_receive_request(
+                {
+                    let terminals = terminals_for_release;
+                    async move |request: acp::ReleaseTerminalRequest,
+                                responder: agent_client_protocol::Responder<
+                        acp::ReleaseTerminalResponse,
+                    >,
+                                _connection: ConnectionTo<Agent>| {
+                        let result = if enable_client_services {
+                            terminals.release(&request)
+                        } else {
+                            Err(acp::Error::method_not_found())
+                        };
+                        responder.respond_with_result(result)?;
                         Ok(())
                     }
                 },
@@ -401,13 +537,23 @@ async fn establish_connection(
                 agent_client_protocol::on_receive_dispatch!(),
             )
             .connect_with(transport, |connection: ConnectionTo<Agent>| async move {
+                // Advertising `terminal: true` (and `fs/*`) is an opt-in client
+                // execution service, not a sandbox or shell-interception boundary.
+                // Agents whose harness runs commands directly (such as Claude Code
+                // and Codex) ignore this capability; only agents that delegate
+                // execution to the client call `terminal/*`.
+                let client_capabilities = if enable_client_services {
+                    acp::ClientCapabilities::new()
+                        .fs(acp::FileSystemCapabilities::new()
+                            .read_text_file(true)
+                            .write_text_file(true))
+                        .terminal(true)
+                } else {
+                    acp::ClientCapabilities::new()
+                };
                 let mut params = serde_json::to_value(
                     acp::InitializeRequest::new(ProtocolVersion::LATEST)
-                        .client_capabilities(
-                            acp::ClientCapabilities::new().fs(acp::FileSystemCapabilities::new()
-                                .read_text_file(true)
-                                .write_text_file(true)),
-                        )
+                        .client_capabilities(client_capabilities)
                         .client_info(
                             acp::Implementation::new("nori", env!("CARGO_PKG_VERSION"))
                                 .title("nori CLI"),
@@ -489,6 +635,7 @@ async fn establish_connection(
 
     Ok(AcpConnection {
         worktree,
+        terminals,
         cx,
         cursors,
         agent_capabilities: capabilities,
@@ -526,6 +673,7 @@ impl AcpConnection {
             return Ok(());
         }
         let _guard = self.cursors.checkpoint(&active.to_string())?;
+        self.terminals.release_session(inactive.0.as_ref());
         self.cx
             .send_request(acp::CloseSessionRequest::new(inactive))
             .block_task()
@@ -540,7 +688,17 @@ impl AcpConnection {
         cwd: &Path,
         proxy_config: AcpProxyConfig,
     ) -> Result<Self> {
-        Self::spawn_inner(config, cwd, proxy_config, None, INITIALIZE_TIMEOUT).await
+        Self::spawn_inner(config, cwd, proxy_config, None, INITIALIZE_TIMEOUT, true).await
+    }
+
+    /// Spawn an ACP agent without advertising client-side `fs/*` or `terminal/*`
+    /// capabilities (used for throwaway helper connections such as prompt summaries).
+    pub async fn spawn_without_client_services(
+        config: &AcpAgentConfig,
+        cwd: &Path,
+        proxy_config: AcpProxyConfig,
+    ) -> Result<Self> {
+        Self::spawn_inner(config, cwd, proxy_config, None, INITIALIZE_TIMEOUT, false).await
     }
 
     #[cfg(test)]
@@ -550,7 +708,7 @@ impl AcpConnection {
         proxy_config: AcpProxyConfig,
         initialize_timeout: std::time::Duration,
     ) -> Result<Self> {
-        Self::spawn_inner(config, cwd, proxy_config, None, initialize_timeout).await
+        Self::spawn_inner(config, cwd, proxy_config, None, initialize_timeout, true).await
     }
 
     /// Spawn an ACP agent while routing the initialize response to an external sink.
@@ -570,6 +728,7 @@ impl AcpConnection {
             proxy_config,
             Some(initialize_event_tx),
             INITIALIZE_TIMEOUT,
+            true,
         )
         .await
     }
@@ -580,6 +739,7 @@ impl AcpConnection {
         proxy_config: AcpProxyConfig,
         initialize_event_tx: Option<mpsc::Sender<AcpEvent>>,
         initialize_timeout: std::time::Duration,
+        enable_client_services: bool,
     ) -> Result<Self> {
         debug!(
             "Spawning ACP agent: {} {:?} in {}",
@@ -756,7 +916,14 @@ impl AcpConnection {
         let child_died = async move {
             let _ = exit_watch.wait_for(std::option::Option::is_some).await;
         };
-        let init = establish_connection(transport, cwd, event_tx, event_rx, initialize_event_tx);
+        let init = establish_connection(
+            transport,
+            cwd,
+            event_tx,
+            event_rx,
+            initialize_event_tx,
+            enable_client_services,
+        );
         let init_result = tokio::select! {
             biased;
             Ok(()) = invalid_first_frame => anyhow::bail!("wrapped ACP server wrote invalid ACP JSON-RPC to stdout during initialization; send wrapper diagnostics to stderr"),
@@ -1147,6 +1314,7 @@ impl AcpConnection {
             })))
             .await;
         response.map_err(|error| AgentError::during("Failed to close ACP session", error))?;
+        self.terminals.release_session(session_id);
         let _ = self.event_tx.send(ConnectionEvent::SessionClosed).await;
         Ok(())
     }
@@ -1406,6 +1574,7 @@ impl AcpConnection {
     /// `grace` to exit on its own (agents like `nori-handroll cloud-acp` run
     /// their release path on stdin EOF), then kill whatever is left.
     pub async fn shutdown_with_grace(&self, grace: std::time::Duration) {
+        self.terminals.kill_all();
         // Aborting the connection task drops the transport and with it the
         // child's stdin writer — the EOF is the agent's shutdown signal.
         self.connection_task.abort();
@@ -1436,6 +1605,7 @@ impl AcpConnection {
 
 impl Drop for AcpConnection {
     fn drop(&mut self) {
+        self.terminals.kill_all();
         self.connection_task.abort();
         if let Some(ref stderr_task) = self.stderr_task {
             stderr_task.abort();

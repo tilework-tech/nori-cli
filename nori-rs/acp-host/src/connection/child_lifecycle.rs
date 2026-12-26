@@ -67,6 +67,36 @@ pub struct AgentProcess {
     pub handle: ChildHandle,
 }
 
+/// Configure Unix process-group isolation and Linux parent-death signal on `cmd`.
+pub(super) fn configure_process_group(cmd: &mut tokio::process::Command) {
+    #[cfg(unix)]
+    unsafe {
+        #[cfg(target_os = "linux")]
+        let parent_pid = libc::getpid();
+
+        cmd.pre_exec(move || {
+            if libc::setpgid(0, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+
+            #[cfg(target_os = "linux")]
+            {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                if libc::getppid() != parent_pid {
+                    libc::raise(libc::SIGTERM);
+                }
+            }
+
+            Ok(())
+        });
+    }
+
+    #[cfg(not(unix))]
+    let _ = cmd;
+}
+
 impl AgentProcess {
     pub fn spawn(cmd: tokio::process::Command) -> anyhow::Result<Self> {
         Self::spawn_with_resource(cmd, ())
@@ -82,38 +112,33 @@ impl AgentProcess {
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .kill_on_drop(true);
-        // Process group isolation and parent death signal.
-        #[cfg(unix)]
-        unsafe {
-            #[cfg(target_os = "linux")]
-            let parent_pid = libc::getpid();
-
-            cmd.pre_exec(move || {
-                if libc::setpgid(0, 0) == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-
-                #[cfg(target_os = "linux")]
-                {
-                    if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) == -1 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    if libc::getppid() != parent_pid {
-                        libc::raise(libc::SIGTERM);
-                    }
-                }
-
-                Ok(())
-            });
-        }
+        configure_process_group(&mut cmd);
 
         let mut child = cmd.spawn()?;
-        let pid = child.id().context("missing child pid")?;
         let stdin = child.stdin.take().context("missing child stdin")?;
         let stdout = child.stdout.take().context("missing child stdout")?;
         let stderr = child.stderr.take();
+        let handle = ChildHandle::monitor(child, resource)?;
+        Ok(Self {
+            stdin,
+            stdout,
+            stderr,
+            handle,
+        })
+    }
+}
+
+impl ChildHandle {
+    /// Hand an already-spawned child to the exit-watcher task so its Unix
+    /// process group is swept before reaping.
+    pub(super) fn monitor(
+        child: tokio::process::Child,
+        resource: impl Send + 'static,
+    ) -> anyhow::Result<Self> {
+        use anyhow::Context;
+        let pid = child.id().context("missing child pid")?;
         let (exit_tx, exit_rx) = tokio::sync::watch::channel(None);
-        let handle = ChildHandle {
+        let handle = Self {
             pid,
             exit_rx,
             kill: Default::default(),
@@ -126,16 +151,9 @@ impl AgentProcess {
             drop(resource);
             exit_tx.send_replace(status);
         });
-        Ok(Self {
-            stdin,
-            stdout,
-            stderr,
-            handle,
-        })
+        Ok(handle)
     }
-}
 
-impl ChildHandle {
     /// A PID for validating launcher observations made before this check.
     /// The watcher retires the process group before reaping its leader.
     #[cfg(target_os = "linux")]

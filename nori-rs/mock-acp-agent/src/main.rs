@@ -299,6 +299,60 @@ impl MockAgent {
         Ok(())
     }
 
+    async fn create_terminal_via_client(
+        &self,
+        request: acp::CreateTerminalRequest,
+    ) -> Result<acp::CreateTerminalResponse, acp::Error> {
+        self.cx.send_request(request).block_task().await
+    }
+
+    async fn terminal_output_via_client(
+        &self,
+        session_id: acp::SessionId,
+        terminal_id: acp::TerminalId,
+    ) -> Result<acp::TerminalOutputResponse, acp::Error> {
+        self.cx
+            .send_request(acp::TerminalOutputRequest::new(session_id, terminal_id))
+            .block_task()
+            .await
+    }
+
+    async fn wait_for_terminal_exit_via_client(
+        &self,
+        session_id: acp::SessionId,
+        terminal_id: acp::TerminalId,
+    ) -> Result<acp::WaitForTerminalExitResponse, acp::Error> {
+        self.cx
+            .send_request(acp::WaitForTerminalExitRequest::new(
+                session_id,
+                terminal_id,
+            ))
+            .block_task()
+            .await
+    }
+
+    async fn kill_terminal_via_client(
+        &self,
+        session_id: acp::SessionId,
+        terminal_id: acp::TerminalId,
+    ) -> Result<acp::KillTerminalResponse, acp::Error> {
+        self.cx
+            .send_request(acp::KillTerminalRequest::new(session_id, terminal_id))
+            .block_task()
+            .await
+    }
+
+    async fn release_terminal_via_client(
+        &self,
+        session_id: acp::SessionId,
+        terminal_id: acp::TerminalId,
+    ) -> Result<acp::ReleaseTerminalResponse, acp::Error> {
+        self.cx
+            .send_request(acp::ReleaseTerminalRequest::new(session_id, terminal_id))
+            .block_task()
+            .await
+    }
+
     /// Request permission from the client for a tool call
     async fn request_permission_via_client(
         &self,
@@ -1657,6 +1711,95 @@ impl MockAgent {
                 }
                 Err(err) => {
                     let msg = format!("\nFailed to write file: {err}\n");
+                    self.send_text_chunk(session_id.clone(), &msg).await?;
+                }
+            }
+        }
+
+        // Support executing commands via the client's `terminal/*` methods
+        if let Ok(command) = std::env::var("MOCK_AGENT_TERMINAL_COMMAND") {
+            let args: Vec<String> = match std::env::var("MOCK_AGENT_TERMINAL_ARGS") {
+                Ok(raw) if !raw.is_empty() => serde_json::from_str(&raw)
+                    .unwrap_or_else(|_| raw.split_whitespace().map(str::to_string).collect()),
+                _ => Vec::new(),
+            };
+            let mut create_req =
+                acp::CreateTerminalRequest::new(session_id.clone(), command).args(args);
+            if let Ok(limit) = std::env::var("MOCK_AGENT_TERMINAL_BYTE_LIMIT")
+                && let Ok(parsed) = limit.parse::<u64>()
+            {
+                create_req = create_req.output_byte_limit(parsed);
+            }
+            let embed = std::env::var("MOCK_AGENT_TERMINAL_EMBED").is_ok();
+            let kill_early = std::env::var("MOCK_AGENT_TERMINAL_KILL").is_ok();
+
+            match self.create_terminal_via_client(create_req).await {
+                Ok(created) => {
+                    let terminal_id = created.terminal_id;
+                    let call_id = acp::ToolCallId::new("terminal-call-1");
+                    if embed {
+                        self.send_tool_call(
+                            session_id.clone(),
+                            acp::ToolCall::new(call_id.clone(), "Run client terminal")
+                                .kind(acp::ToolKind::Execute)
+                                .status(acp::ToolCallStatus::InProgress)
+                                .content(vec![acp::ToolCallContent::Terminal(acp::Terminal::new(
+                                    terminal_id.clone(),
+                                ))]),
+                        )
+                        .await?;
+                    }
+
+                    if kill_early {
+                        for _ in 0..50 {
+                            if let Ok(snap) = self
+                                .terminal_output_via_client(session_id.clone(), terminal_id.clone())
+                                .await
+                                && !snap.output.is_empty()
+                            {
+                                break;
+                            }
+                            sleep(Duration::from_millis(20)).await;
+                        }
+                        self.kill_terminal_via_client(session_id.clone(), terminal_id.clone())
+                            .await?;
+                    }
+
+                    let wait_res = self
+                        .wait_for_terminal_exit_via_client(session_id.clone(), terminal_id.clone())
+                        .await?;
+                    let output_res = self
+                        .terminal_output_via_client(session_id.clone(), terminal_id.clone())
+                        .await?;
+                    self.release_terminal_via_client(session_id.clone(), terminal_id.clone())
+                        .await?;
+
+                    if embed {
+                        self.send_tool_call_update(
+                            session_id.clone(),
+                            acp::ToolCallUpdate::new(
+                                call_id,
+                                acp::ToolCallUpdateFields::new()
+                                    .status(acp::ToolCallStatus::Completed)
+                                    .content(vec![acp::ToolCallContent::Terminal(
+                                        acp::Terminal::new(terminal_id),
+                                    )]),
+                            ),
+                        )
+                        .await?;
+                    }
+
+                    let msg = format!(
+                        "\nTerminal exited (code={:?}, signal={:?}, truncated={}): {}\n",
+                        wait_res.exit_status.exit_code,
+                        wait_res.exit_status.signal,
+                        output_res.truncated,
+                        output_res.output.trim_end(),
+                    );
+                    self.send_text_chunk(session_id.clone(), &msg).await?;
+                }
+                Err(err) => {
+                    let msg = format!("\nTerminal error: {err}\n");
                     self.send_text_chunk(session_id.clone(), &msg).await?;
                 }
             }

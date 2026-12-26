@@ -1608,3 +1608,400 @@ async fn test_unanswered_initialize_times_out_with_child_stderr() {
          Last agent output:\nResolving dependencies"
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn terminal_capabilities_advertised_and_round_trip_lifecycle() {
+    let temp = tempdir().expect("temp dir");
+    let config = script_agent_config(
+        temp.path(),
+        r#"#!/usr/bin/env python3
+import json, sys
+
+next_id = 100
+def emit(obj):
+    print(json.dumps({"jsonrpc": "2.0", **obj}), flush=True)
+
+def call_client(method, params):
+    global next_id
+    req_id = next_id
+    next_id += 1
+    emit({"id": req_id, "method": method, "params": params})
+    for raw in sys.stdin:
+        msg = json.loads(raw)
+        if msg.get("id") == req_id:
+            return msg
+
+def update(session, update_kind, **fields):
+    emit({"method": "session/update", "params": {"sessionId": session, "update": {"sessionUpdate": update_kind, **fields}}})
+
+terminal_cap = None
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    method = msg.get("method")
+    params = msg.get("params", {})
+    if method == "initialize":
+        terminal_cap = params.get("clientCapabilities", {}).get("terminal")
+        emit({"id": msg["id"], "result": {"protocolVersion": 1, "agentCapabilities": {}}})
+    elif method == "session/new":
+        emit({"id": msg["id"], "result": {"sessionId": "sess-term"}})
+    elif method == "session/prompt":
+        sid = params["sessionId"]
+        assert terminal_cap is True, f"expected terminal capability true, got {terminal_cap}"
+        created = call_client("terminal/create", {
+            "sessionId": sid,
+            "command": "sh",
+            "args": ["-c", "printf 'hello:%s' \"$GREETING\""],
+            "env": [{"name": "GREETING", "value": "acp-world"}],
+        })
+        tid = created["result"]["terminalId"]
+        update(sid, "tool_call", toolCallId="tc-1", title="Run echo", kind="execute", status="in_progress",
+               content=[{"type": "terminal", "terminalId": tid}])
+        waited = call_client("terminal/wait_for_exit", {"sessionId": sid, "terminalId": tid})
+        out = call_client("terminal/output", {"sessionId": sid, "terminalId": tid})
+        rel = call_client("terminal/release", {"sessionId": sid, "terminalId": tid})
+        after_rel = call_client("terminal/output", {"sessionId": sid, "terminalId": tid})
+        update(sid, "tool_call_update", toolCallId="tc-1", status="completed",
+               content=[{"type": "terminal", "terminalId": tid}])
+        summary = json.dumps({
+            "exit": waited["result"],
+            "output": out["result"],
+            "released": rel["result"],
+            "after_release_code": after_rel["error"]["code"],
+        })
+        update(sid, "agent_message_chunk", content={"type": "text", "text": summary})
+        emit({"id": msg["id"], "result": {"stopReason": "end_turn"}})
+"#,
+    );
+
+    let mut conn = AcpConnection::spawn(
+        &config,
+        temp.path(),
+        nori_config::AcpProxyConfig::disabled(),
+    )
+    .await
+    .expect("spawn script agent");
+    let mut events = conn.take_event_receiver();
+    let session_id = conn
+        .create_session(temp.path(), vec![])
+        .await
+        .expect("create session");
+    let prompt_result = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        conn.prompt(
+            session_id,
+            vec![acp::ContentBlock::Text(acp::TextContent::new("go"))],
+        ),
+    )
+    .await;
+    let stderr_tail = conn.stderr_tail().snapshot();
+    prompt_result
+        .unwrap_or_else(|_| panic!("prompt timed out; agent stderr:\n{stderr_tail}"))
+        .unwrap_or_else(|e| panic!("prompt failed: {e:#}; agent stderr:\n{stderr_tail}"));
+
+    let mut final_message = None;
+    let mut saw_completed_embedded_output = false;
+    while let Ok(event) = events.try_recv() {
+        match event {
+            ConnectionEvent::SessionUpdate(acp::SessionUpdate::AgentMessageChunk(chunk)) => {
+                if let acp::ContentBlock::Text(text) = chunk.content {
+                    final_message = Some(text.text);
+                }
+            }
+            ConnectionEvent::SessionUpdate(acp::SessionUpdate::ToolCallUpdate(update))
+                if update.fields.status == Some(acp::ToolCallStatus::Completed) =>
+            {
+                if let Some(items) = update.fields.content {
+                    saw_completed_embedded_output = items.iter().any(|item| {
+                        matches!(
+                            item,
+                            acp::ToolCallContent::Content(acp::Content {
+                                content: acp::ContentBlock::Text(text),
+                                ..
+                            }) if text.text == "hello:acp-world"
+                        )
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let summary: Value =
+        serde_json::from_str(&final_message.expect("agent summary")).expect("valid json");
+    assert_eq!(summary["exit"]["exitCode"], 0);
+    assert_eq!(summary["output"]["output"], "hello:acp-world");
+    assert_eq!(summary["output"]["truncated"], false);
+    assert_eq!(summary["output"]["exitStatus"]["exitCode"], 0);
+    assert_eq!(summary["after_release_code"], -32002);
+    assert!(
+        saw_completed_embedded_output,
+        "post-release tool_call_update should retain embedded terminal output"
+    );
+    conn.shutdown().await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn terminal_wait_for_exit_does_not_block_concurrent_output_and_kill() {
+    let temp = tempdir().expect("temp dir");
+    let config = script_agent_config(
+        temp.path(),
+        r#"#!/usr/bin/env python3
+import json, sys, time
+
+next_id = 200
+pending = {}
+
+def emit(obj):
+    print(json.dumps({"jsonrpc": "2.0", **obj}), flush=True)
+
+def send_req(method, params):
+    global next_id
+    req_id = next_id
+    next_id += 1
+    emit({"id": req_id, "method": method, "params": params})
+    return req_id
+
+def wait_for(target_id):
+    if target_id in pending:
+        return pending.pop(target_id)
+    for raw in sys.stdin:
+        msg = json.loads(raw)
+        if msg.get("id") == target_id:
+            return msg
+        if "id" in msg:
+            pending[msg["id"]] = msg
+
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    method = msg.get("method")
+    params = msg.get("params", {})
+    if method == "initialize":
+        emit({"id": msg["id"], "result": {"protocolVersion": 1, "agentCapabilities": {}}})
+    elif method == "session/new":
+        emit({"id": msg["id"], "result": {"sessionId": "sess-concurrent"}})
+    elif method == "session/prompt":
+        sid = params["sessionId"]
+        tid = wait_for(send_req("terminal/create", {
+            "sessionId": sid,
+            "command": "sh",
+            "args": ["-c", "echo alive; sleep 30"],
+        }))["result"]["terminalId"]
+
+        # Start wait_for_exit first, WITHOUT reading its response yet.
+        wait_id = send_req("terminal/wait_for_exit", {"sessionId": sid, "terminalId": tid})
+
+        # While wait_for_exit is in flight, poll terminal/output and then call terminal/kill.
+        out_text = ""
+        for _ in range(50):
+            resp = wait_for(send_req("terminal/output", {"sessionId": sid, "terminalId": tid}))
+            out_text = resp["result"]["output"]
+            if "alive" in out_text:
+                break
+            time.sleep(0.02)
+
+        wait_for(send_req("terminal/kill", {"sessionId": sid, "terminalId": tid}))
+        wait_resp = wait_for(wait_id)
+        final_out = wait_for(send_req("terminal/output", {"sessionId": sid, "terminalId": tid}))
+        wait_for(send_req("terminal/release", {"sessionId": sid, "terminalId": tid}))
+
+        summary = json.dumps({
+            "signal": wait_resp["result"].get("signal"),
+            "exitCode": wait_resp["result"].get("exitCode"),
+            "output": final_out["result"]["output"],
+        })
+        emit({"method": "session/update", "params": {
+            "sessionId": sid,
+            "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": summary}}
+        }})
+        emit({"id": msg["id"], "result": {"stopReason": "end_turn"}})
+"#,
+    );
+
+    let mut conn = AcpConnection::spawn(
+        &config,
+        temp.path(),
+        nori_config::AcpProxyConfig::disabled(),
+    )
+    .await
+    .expect("spawn script agent");
+    let mut events = conn.take_event_receiver();
+    let session_id = conn
+        .create_session(temp.path(), vec![])
+        .await
+        .expect("create session");
+    tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        conn.prompt(
+            session_id,
+            vec![acp::ContentBlock::Text(acp::TextContent::new("go"))],
+        ),
+    )
+    .await
+    .expect("prompt must not deadlock while wait_for_exit is pending")
+    .expect("prompt ok");
+
+    let text = recv_agent_message_text(&mut events).await;
+    let summary: Value = serde_json::from_str(&text).expect("json summary");
+    assert_eq!(summary["signal"], "SIGKILL");
+    assert_eq!(summary["exitCode"], Value::Null);
+    assert!(summary["output"].as_str().unwrap().contains("alive"));
+    conn.shutdown().await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn terminal_close_session_sweeps_leaked_terminals_and_disabled_services_rejects() {
+    let temp = tempdir().expect("temp dir");
+    let pid_file = temp.path().join("leaked.pid");
+    let pid_file_str = pid_file.display().to_string();
+
+    // Part 1: close_session sweeps an unreleased terminal process.
+    let script = format!(
+        r#"#!/usr/bin/env python3
+import json, sys, time
+
+next_id = 300
+def emit(obj):
+    print(json.dumps({{"jsonrpc": "2.0", **obj}}), flush=True)
+
+def call_client(method, params):
+    global next_id
+    req_id = next_id
+    next_id += 1
+    emit({{"id": req_id, "method": method, "params": params}})
+    for raw in sys.stdin:
+        msg = json.loads(raw)
+        if msg.get("id") == req_id:
+            return msg
+
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    method = msg.get("method")
+    params = msg.get("params", {{}})
+    if method == "initialize":
+        emit({{"id": msg["id"], "result": {{"protocolVersion": 1, "agentCapabilities": {{"sessionCapabilities": {{"close": {{}}}}}}}}}})
+    elif method == "session/new":
+        emit({{"id": msg["id"], "result": {{"sessionId": "sess-leak"}}}})
+    elif method == "session/prompt":
+        sid = params["sessionId"]
+        call_client("terminal/create", {{
+            "sessionId": sid,
+            "command": "sh",
+            "args": ["-c", "echo $$ > {pid_file_str}; exec sleep 60"],
+        }})
+        emit({{"id": msg["id"], "result": {{"stopReason": "end_turn"}}}})
+    elif method == "session/close":
+        emit({{"id": msg["id"], "result": {{}}}})
+"#
+    );
+    let config = script_agent_config(temp.path(), &script);
+    let conn = AcpConnection::spawn(
+        &config,
+        temp.path(),
+        nori_config::AcpProxyConfig::disabled(),
+    )
+    .await
+    .expect("spawn");
+    let sid = conn
+        .create_session(temp.path(), vec![])
+        .await
+        .expect("session");
+    conn.prompt(
+        sid.clone(),
+        vec![acp::ContentBlock::Text(acp::TextContent::new("leak"))],
+    )
+    .await
+    .expect("prompt");
+
+    let leaked_pid: i32 = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            if let Ok(content) = std::fs::read_to_string(&pid_file)
+                && let Ok(pid) = content.trim().parse::<i32>()
+            {
+                return pid;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("child should write its pid");
+
+    conn.close_session(sid.0.as_ref())
+        .await
+        .expect("close session");
+
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            let alive = unsafe { libc::kill(leaked_pid, 0) } == 0;
+            if !alive {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("close_session should kill unreleased terminal process");
+    conn.shutdown().await;
+
+    // Part 2: spawn_without_client_services does not advertise terminal and rejects calls.
+    let disabled_dir = tempdir().expect("temp dir 2");
+    let disabled_config = script_agent_config(
+        disabled_dir.path(),
+        r#"#!/usr/bin/env python3
+import json, sys
+
+def emit(obj):
+    print(json.dumps({"jsonrpc": "2.0", **obj}), flush=True)
+
+terminal_cap = None
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    method = msg.get("method")
+    params = msg.get("params", {})
+    if method == "initialize":
+        terminal_cap = params.get("clientCapabilities", {}).get("terminal")
+        emit({"id": msg["id"], "result": {"protocolVersion": 1, "agentCapabilities": {}}})
+    elif method == "session/new":
+        emit({"id": msg["id"], "result": {"sessionId": "sess-no-svc"}})
+    elif method == "session/prompt":
+        sid = params["sessionId"]
+        emit({"id": 999, "method": "terminal/create", "params": {"sessionId": sid, "command": "true"}})
+        for reply_raw in sys.stdin:
+            reply = json.loads(reply_raw)
+            if reply.get("id") == 999:
+                summary = json.dumps({"cap": terminal_cap, "code": reply["error"]["code"]})
+                emit({"method": "session/update", "params": {
+                    "sessionId": sid,
+                    "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": summary}}
+                }})
+                emit({"id": msg["id"], "result": {"stopReason": "end_turn"}})
+                break
+"#,
+    );
+    let mut disabled_conn = AcpConnection::spawn_without_client_services(
+        &disabled_config,
+        disabled_dir.path(),
+        nori_config::AcpProxyConfig::disabled(),
+    )
+    .await
+    .expect("spawn without client services");
+    let mut events = disabled_conn.take_event_receiver();
+    let sid2 = disabled_conn
+        .create_session(disabled_dir.path(), vec![])
+        .await
+        .expect("session");
+    disabled_conn
+        .prompt(
+            sid2,
+            vec![acp::ContentBlock::Text(acp::TextContent::new("check"))],
+        )
+        .await
+        .expect("prompt");
+    let text = recv_agent_message_text(&mut events).await;
+    let summary: Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(summary["cap"], false);
+    assert_eq!(summary["code"], -32601);
+    disabled_conn.shutdown().await;
+}
