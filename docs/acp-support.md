@@ -81,7 +81,9 @@ its clients unchanged. Test files:
 
 These are requests from the agent to Nori as its client.
 
-> **Scope note:** `fs/*` and `terminal/*` are **opt-in client execution services**, not a sandbox or interception boundary. Whether an agent routes file or shell operations through them depends on how the ACP agent server is implemented. Agents whose harness executes commands directly (such as Claude Code via `claude-agent-acp` and Codex via `codex-acp`) ignore `clientCapabilities.terminal` and run commands inside their own harness/sandbox; only agents that delegate execution to the client (such as remote or custom ACP v1 agents) call `terminal/*`.
+> **Scope note:** `fs/*` and `terminal/*` are **opt-in client execution services**, not a sandbox or interception boundary. Whether an agent routes file or shell operations through them depends on how the ACP agent server is implemented. Agents whose harness executes commands directly (such as Claude Code via `claude-agent-acp` and Codex via `codex-acp`) ignore `clientCapabilities.terminal` and run commands inside their own harness/sandbox; only agents that delegate execution to the client call `terminal/*`. Among the built-in agents, Grok Build does: it runs its shell commands through Nori when Nori advertises `terminal`.
+>
+> A `terminal/create` with `args` runs `command` directly. One without `args` runs `command` as a `/bin/sh -c` command line (`cmd /C` on Windows), because Grok Build sends the whole line in `command`; if `command` names an existing file, it runs directly.
 
 | Method               | Spec   | Nori                             | Evidence                                   |
 | -------------------- | ------ | -------------------------------- | ------------------------------------------ |

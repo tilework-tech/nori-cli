@@ -43,6 +43,34 @@ fn test_acp_terminal_run_command_and_embed_output() {
     );
 }
 
+/// Grok Build sends its shell commands this way: one string, no `args`.
+#[test]
+#[cfg(target_os = "linux")]
+fn test_acp_terminal_runs_command_line_without_args() {
+    let config = SessionConfig::new()
+        .with_agent("mock-model".to_owned())
+        .with_agent_env(
+            "MOCK_AGENT_TERMINAL_COMMAND",
+            r#"/bin/bash -lc 'echo LINE-OK | tr A-Z a-z'"#,
+        )
+        .with_agent_env("MOCK_AGENT_TERMINAL_EMBED", "1");
+
+    let mut session =
+        TuiSession::spawn_with_config(24, 100, config).expect("Failed to spawn in ACP mode");
+
+    session.wait_until_ready().expect("ACP mode should start");
+    session.submit_input("Run client terminal").unwrap();
+
+    session
+        .wait_for_text("Terminal exited (code=Some(0)", Duration::from_secs(10))
+        .expect("Should complete client terminal execution");
+    let contents = session.settled_screen();
+    assert!(
+        contents.contains("line-ok"),
+        "Expected terminal output in TUI, got:\n{contents}"
+    );
+}
+
 #[test]
 #[cfg(target_os = "linux")]
 fn test_acp_terminal_kill_preserves_output() {

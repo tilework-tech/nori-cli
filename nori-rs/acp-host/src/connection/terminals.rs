@@ -9,8 +9,8 @@
 //!
 //! Whether an agent actually routes shell commands through these methods
 //! depends entirely on how the ACP agent server is implemented:
-//! - Agents that delegate execution to the client (e.g., remote or custom ACP
-//!   v1 agents) call `terminal/*` when `clientCapabilities.terminal` is `true`.
+//! - Agents that delegate execution to the client (such as Grok Build) call
+//!   `terminal/*` when `clientCapabilities.terminal` is `true`.
 //! - Agents whose harness runs commands directly inside its own process or
 //!   sandbox (such as Claude Code via `claude-agent-acp` and Codex via
 //!   `codex-acp`) ignore `clientCapabilities.terminal` and execute shell
@@ -314,9 +314,17 @@ impl TerminalRegistry {
                         .min(MAX_OUTPUT_BYTE_LIMIT)
                 });
 
-        let mut cmd = tokio::process::Command::new(&request.command);
-        cmd.args(&request.args)
-            .current_dir(&cwd)
+        // ACP v1 describes `command` as a program with separate `args`, but Grok
+        // Build sends a whole command line in `command` and leaves `args` empty.
+        // Checking for a program file first keeps paths with spaces working.
+        let mut cmd = if request.args.is_empty() && !cwd.join(&request.command).is_file() {
+            shell_command(&request.command)
+        } else {
+            let mut cmd = tokio::process::Command::new(&request.command);
+            cmd.args(&request.args);
+            cmd
+        };
+        cmd.current_dir(&cwd)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -624,6 +632,24 @@ impl TerminalRegistry {
     }
 }
 
+/// Run `line` in the platform's standard shell. Agents quote command lines for
+/// a POSIX shell, so this does not use `$SHELL`, which may be fish or similar.
+#[cfg(not(windows))]
+fn shell_command(line: &str) -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new("/bin/sh");
+    cmd.arg("-c").arg(line);
+    cmd
+}
+
+#[cfg(windows)]
+fn shell_command(line: &str) -> tokio::process::Command {
+    let mut cmd = tokio::process::Command::new("cmd");
+    // `cmd` parses the rest of its command line itself, so the line must not
+    // get the C runtime's argument quoting.
+    cmd.arg("/C").raw_arg(line);
+    cmd
+}
+
 async fn drain_stream<R: AsyncRead + Unpin>(
     mut reader: R,
     output: Arc<Mutex<OutputBuffer>>,
@@ -829,6 +855,86 @@ mod tests {
             ))
             .expect_err("released terminal must not be accessible");
         assert_eq!(i32::from(err.code), -32002);
+    }
+
+    #[cfg(unix)]
+    async fn run_to_exit(
+        registry: &TerminalRegistry,
+        request: acp::CreateTerminalRequest,
+    ) -> (String, Option<u32>) {
+        let session = request.session_id.clone();
+        let created = registry.create(request).expect("create terminal");
+        let entry = registry
+            .get(&session, &created.terminal_id)
+            .expect("lookup terminal");
+        let status = entry.wait_for_exit().await;
+        (entry.output_snapshot().output, status.exit_code)
+    }
+
+    /// Grok Build sends the whole command line in `command`, with no `args`.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn command_line_without_args_runs_in_a_shell() {
+        let dir = tempdir().expect("temp dir");
+        let (registry, _rx) = test_registry(dir.path().to_path_buf());
+        let session = acp::SessionId::new("sess-line");
+
+        let quoted = run_to_exit(
+            &registry,
+            acp::CreateTerminalRequest::new(
+                session.clone(),
+                r#"/bin/sh -c 'printf "%s\n" "two words" | tr a-z A-Z; exit 3'"#,
+            ),
+        )
+        .await;
+        assert_eq!(quoted, ("TWO WORDS\n".to_string(), Some(3)));
+
+        // Longer than any path or file name the system accepts.
+        let long = "x".repeat(8192);
+        let long_line = run_to_exit(
+            &registry,
+            acp::CreateTerminalRequest::new(session, format!("printf %s {long}")),
+        )
+        .await;
+        assert_eq!(long_line, (long, Some(0)));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn program_path_with_spaces_and_no_args_runs_directly() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempdir().expect("temp dir");
+        let program = dir.path().join("my tool");
+        std::fs::write(&program, "#!/bin/sh\nprintf ran\n").expect("write program");
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
+            .expect("make executable");
+        let (registry, _rx) = test_registry(dir.path().to_path_buf());
+
+        let result = run_to_exit(
+            &registry,
+            acp::CreateTerminalRequest::new(
+                acp::SessionId::new("sess-path"),
+                program.display().to_string(),
+            ),
+        )
+        .await;
+        assert_eq!(result, ("ran".to_string(), Some(0)));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn explicit_args_are_never_reinterpreted_by_a_shell() {
+        let dir = tempdir().expect("temp dir");
+        let (registry, _rx) = test_registry(dir.path().to_path_buf());
+
+        let result = run_to_exit(
+            &registry,
+            acp::CreateTerminalRequest::new(acp::SessionId::new("sess-args"), "printf")
+                .args(vec!["%s".into(), "$HOME; echo no".into()]),
+        )
+        .await;
+        assert_eq!(result, ("$HOME; echo no".to_string(), Some(0)));
     }
 
     #[cfg(unix)]
