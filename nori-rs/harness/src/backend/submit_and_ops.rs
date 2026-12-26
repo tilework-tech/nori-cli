@@ -1,4 +1,6 @@
 use super::*;
+use crate::user_shell::ShellCommand;
+use crate::user_shell::Started;
 
 impl AcpBackend {
     /// Flush the active transcript recorder to disk (write barrier). A
@@ -40,6 +42,7 @@ impl AcpBackend {
     ) {
         self.is_shutting_down
             .store(true, std::sync::atomic::Ordering::Relaxed);
+        self.user_shells.cancel(None);
         if let Some(abort) = self.cancel_timeout_abort.lock().await.take() {
             abort.abort();
         }
@@ -161,13 +164,40 @@ impl AcpBackend {
         Ok(())
     }
 
-    pub(crate) async fn run_user_shell(&self, command: String) -> Result<()> {
+    pub(crate) async fn cancel_user_shell(&self, operation_id: Option<String>) -> Result<()> {
+        self.user_shells.cancel(operation_id.as_deref());
+        Ok(())
+    }
+
+    pub(crate) async fn run_user_shell(
+        &self,
+        command: String,
+        operation_id: Option<String>,
+    ) -> Result<()> {
+        let started = self.user_shells.start(ShellCommand {
+            operation_id: operation_id.unwrap_or_else(generate_id),
+            command,
+            cwd: self.cwd().clone(),
+            managed_host: false,
+        })?;
+        let Started::Running {
+            started,
+            mut events,
+        } = started
+        else {
+            return Ok(());
+        };
         let backend_event_tx = self.backend_event_tx.clone();
-        let cwd = self.cwd().clone();
-        let operation_id = generate_id();
         tokio::spawn(async move {
-            user_shell::run_user_shell_command(&backend_event_tx, &operation_id, &cwd, command)
-                .await;
+            let mut event = Some(started);
+            while let Some(current) = event {
+                let _ = backend_event_tx
+                    .send(BackendEvent::Public(SessionEvent::Nori(
+                        nori_protocol::NoriEvent::UserShell(current),
+                    )))
+                    .await;
+                event = events.recv().await;
+            }
         });
         Ok(())
     }

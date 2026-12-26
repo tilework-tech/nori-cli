@@ -128,7 +128,7 @@ pub struct HostDiscovery {
 /// methods, and `host.json`. A change that a client of the previous contract
 /// could not use bumps the major; an addition such clients can ignore bumps
 /// the minor; a fix that changes no message bumps the patch.
-pub const HOST_CONTRACT: &str = "1.11.0";
+pub const HOST_CONTRACT: &str = "1.12.0";
 
 /// Whether a host advertising contract `host` serves a client built for
 /// contract `client`: `host` must satisfy the caret requirement `^client`.
@@ -475,6 +475,16 @@ pub const REMOTE_SHELL_UNSUPPORTED_MESSAGE: &str = "Remote shell commands are no
 /// the host's private local token, `host/local-token`.
 pub const LOCAL_TOKEN_HEADER: &str = "x-nori-local-token";
 
+/// Runs a `!` command in a session's folder. Replies `{}` once it starts.
+pub const SHELL_METHOD: &str = "_nori/session/shell";
+
+/// Stops a session's `!` command, or all of them.
+pub const SHELL_CANCEL_METHOD: &str = "_nori/session/shell/cancel";
+
+/// The `_meta` key of the `session_info_update` that carries a
+/// [`UserShellEvent`](crate::UserShellEvent) over plain ACP.
+pub const USER_SHELL_META_KEY: &str = "nori/userShell";
+
 /// Params of `_nori/session/shell`: a `!` command for the host to run in
 /// that session's folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -482,6 +492,21 @@ pub const LOCAL_TOKEN_HEADER: &str = "x-nori-local-token";
 pub struct ShellParams {
     pub session_id: String,
     pub command: String,
+    /// Names the command in its `user_shell` events. A request that repeats
+    /// an earlier one's ID runs nothing. The host picks one when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation_id: Option<String>,
+}
+
+/// Params of `_nori/session/shell/cancel`. A command that already finished
+/// is not an error.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShellCancelParams {
+    pub session_id: String,
+    /// The command to stop. Every running one when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation_id: Option<String>,
 }
 
 /// JSON Schema (draft 2020-12) of the types exchanged with `nori host`: the
@@ -558,6 +583,7 @@ pub fn host_wire_schema() -> Value {
         generator.subschema_for::<crate::ContextReport>(),
         generator.subschema_for::<CompactParams>(),
         generator.subschema_for::<ShellParams>(),
+        generator.subschema_for::<ShellCancelParams>(),
     ];
     let definitions = generator.take_definitions(true);
     sorted(json!({

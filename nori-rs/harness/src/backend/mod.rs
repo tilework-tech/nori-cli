@@ -243,6 +243,8 @@ pub struct AcpBackend {
     /// The session's `[hooks]` scripts.
     hooks: Arc<lifecycle_hooks::LifecycleHooks>,
     follow_ups: Arc<Mutex<follow_up::Receipts>>,
+    /// The user's `!` commands. They end with the session.
+    user_shells: Arc<crate::user_shell::UserShells>,
     /// Serialized reducer-owned ACP session runtime.
     session_driver: Arc<Mutex<session_runtime_driver::SessionDriver>>,
     /// MCP server configuration forwarded to ACP agents at session creation.
@@ -311,7 +313,6 @@ mod submit_and_ops;
 mod thread_goal;
 mod transcript;
 mod user_input;
-mod user_shell;
 mod worktree;
 pub use transcript::client_events_to_replay_client_events;
 pub use transcript::transcript_to_replay_client_events;

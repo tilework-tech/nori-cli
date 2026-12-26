@@ -323,3 +323,31 @@ fn no_other_host_file_holds_the_private_local_token() {
         (0o600, false, Vec::<String>::new()),
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_a_local_controller_stops_a_running_command() {
+    let host = host_with("", &[]);
+    let folder = TempDir::new().unwrap();
+    let mut acp = local_controller(&host);
+    let (session, _) = new_session(&mut acp, folder.path()).await;
+    follow(&mut acp, &session).await;
+    acp.call(
+        "_nori/session/shell",
+        json!({"sessionId": session, "command": "sleep 60", "operationId": "slow"}),
+    )
+    .await
+    .unwrap();
+    let stop = json!({"sessionId": session, "operationId": "slow"});
+
+    let mut remote = remote_controller(&host);
+    remote.call("_nori/control/take", json!({})).await.unwrap();
+    let refused = remote
+        .call("_nori/session/shell/cancel", stop.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(refused.code, -32018);
+
+    acp.call("_nori/control/take", json!({})).await.unwrap();
+    acp.call("_nori/session/shell/cancel", stop).await.unwrap();
+    assert_eq!(next_run(&mut acp).await.exit_code, 130);
+}

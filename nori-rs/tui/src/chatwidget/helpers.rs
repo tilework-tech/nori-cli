@@ -473,7 +473,7 @@ impl ChatWidget {
                     }
                     Err(error) => Err(error),
                 },
-                HarnessAction::RunUserShell(command) => handle.run_user_shell(command).await,
+                HarnessAction::RunUserShell(command) => handle.run_user_shell(command, None).await,
                 HarnessAction::AddHistory(text) => handle.add_history(text).await,
                 HarnessAction::HistoryEntry { log_id, offset } => {
                     match handle.history_entry(log_id, offset).await {

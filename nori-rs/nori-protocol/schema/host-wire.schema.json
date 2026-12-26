@@ -7752,12 +7752,39 @@
       "x-method": "session/set_mode",
       "x-side": "agent"
     },
+    "ShellCancelParams": {
+      "additionalProperties": false,
+      "description": "Params of `_nori/session/shell/cancel`. A command that already finished\nis not an error.",
+      "properties": {
+        "operationId": {
+          "description": "The command to stop. Every running one when absent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "type": "object"
+    },
     "ShellParams": {
       "additionalProperties": false,
       "description": "Params of `_nori/session/shell`: a `!` command for the host to run in\nthat session's folder.",
       "properties": {
         "command": {
           "type": "string"
+        },
+        "operationId": {
+          "description": "Names the command in its `user_shell` events. A request that repeats\nan earlier one's ID runs nothing. The host picks one when absent.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "sessionId": {
           "type": "string"
@@ -9061,6 +9088,9 @@
     },
     {
       "$ref": "#/$defs/ShellParams"
+    },
+    {
+      "$ref": "#/$defs/ShellCancelParams"
     }
   ],
   "description": "Types exchanged with `nori host` on /sessions: the ACP v1 messages it serves, its `nori/agent` _meta key, its host.json discovery file, and the `_nori/*` extension. Generated from nori-protocol; do not edit.",

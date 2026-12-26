@@ -328,6 +328,7 @@ impl AcpBackend {
             hooks: Arc::new(lifecycle_hooks::LifecycleHooks::from_config(config)),
             session_driver: Arc::clone(&session_driver),
             follow_ups: Default::default(),
+            user_shells: Default::default(),
             mcp_servers: config.mcp_servers.clone(),
             mcp_oauth_credentials_store_mode: config.mcp_oauth_credentials_store_mode,
             is_shutting_down: Arc::new(AtomicBool::new(false)),
