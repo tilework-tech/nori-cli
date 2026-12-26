@@ -79,6 +79,7 @@ mod tests {
             original_content: content.clone(),
             content,
             display_text: Some(text.to_string()),
+            shell_output: None,
             reclaim: Some(Box::default()),
         }
     }

@@ -213,3 +213,50 @@ fn a_machine_that_cannot_run_it_gets_a_message_and_nothing_runs() {
         (false, false)
     );
 }
+
+/// Every prompt the agent on the machine got, with all its text blocks.
+fn prompts(log: &Path) -> Vec<String> {
+    std::fs::read_to_string(log)
+        .unwrap_or_default()
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("a JSON string"))
+        .collect()
+}
+
+#[test]
+fn the_agent_learns_of_the_output_with_the_next_message() {
+    let cloud = Cloud::managed();
+    let log = cloud.dir.path().join("prompts");
+    let mut session = cloud.open(&[
+        ("MOCK_AGENT_FULL_PROMPT_LOG", log.to_str().unwrap()),
+        ("MOCK_AGENT_RESPONSE", "looking into it"),
+    ]);
+    bang(&mut session, "!!echo hidden-$((40+2))");
+    wait_for(&mut session, "the private output", |screen| {
+        screen.contains("hidden-42") && screen.contains("not shared with the agent")
+    });
+    bang(&mut session, "!echo shown-$((40+3))");
+    wait_for(&mut session, "the shared output", |screen| {
+        screen.contains("shown-43")
+    });
+
+    for message in ["fix that", "thanks"] {
+        session.submit_input(message).unwrap();
+        wait_for(&mut session, "the turn should end", |screen| {
+            screen.matches("looking into it").count() == if message == "thanks" { 2 } else { 1 }
+        });
+    }
+
+    let prompts = prompts(&log);
+    assert_eq!(prompts.len(), 2, "{prompts:?}");
+    assert!(
+        prompts[0].contains("fix that\n<user_shell_commands>\n"),
+        "{prompts:?}"
+    );
+    assert!(prompts[0].contains("$ echo shown-$((40+3))"), "{prompts:?}");
+    assert!(prompts[0].contains("shown-43"), "{prompts:?}");
+    assert!(!prompts[0].contains("hidden"), "{prompts:?}");
+    assert_eq!(prompts[1], "thanks");
+    let screen = session.screen_contents();
+    assert!(!screen.contains("user_shell_commands"), "{screen}");
+}

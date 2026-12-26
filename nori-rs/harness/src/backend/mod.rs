@@ -245,6 +245,8 @@ pub struct AcpBackend {
     follow_ups: Arc<Mutex<follow_up::Receipts>>,
     /// The user's `!` commands. They end with the session.
     user_shells: Arc<crate::user_shell::UserShells>,
+    /// What the agent has not been told about them yet.
+    shell_context: Arc<std::sync::Mutex<crate::user_shell::agent_context::AgentContext>>,
     /// Serialized reducer-owned ACP session runtime.
     session_driver: Arc<Mutex<session_runtime_driver::SessionDriver>>,
     /// MCP server configuration forwarded to ACP agents at session creation.

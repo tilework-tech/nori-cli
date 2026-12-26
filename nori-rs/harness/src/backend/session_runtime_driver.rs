@@ -783,6 +783,7 @@ impl AcpBackend {
                         original_content: Vec::new(),
                         content: vec![acp::ContentBlock::Text(acp::TextContent::new(prompt_text))],
                         display_text: None,
+                        shell_output: None,
                         reclaim: None,
                     },
                 ),
@@ -804,6 +805,7 @@ impl AcpBackend {
                     original_content,
                     display_text,
                     target_session,
+                    shell_output,
                 ) = {
                     let driver = self.session_driver.lock().await;
                     driver
@@ -819,6 +821,7 @@ impl AcpBackend {
                                 prompt.original_content.clone(),
                                 prompt.display_text.clone(),
                                 prompt.target_session.clone(),
+                                prompt.shell_output.clone(),
                             )
                         })
                         .unwrap_or((
@@ -826,6 +829,7 @@ impl AcpBackend {
                             request_id.to_string(),
                             None,
                             Vec::new(),
+                            None,
                             None,
                             None,
                         ))
@@ -902,6 +906,9 @@ impl AcpBackend {
                                 error = %err,
                                 "Prompt task failed before reducer observed a prompt response"
                             );
+                            if let Some(delivery) = shell_output {
+                                backend.shell_context().restore(delivery);
+                            }
                             let failure = backend
                                 .send_prompt_error(&wire_request_id, prompt_kind, &err)
                                 .await;

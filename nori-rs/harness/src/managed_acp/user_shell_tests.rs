@@ -272,3 +272,170 @@ async fn an_agent_cannot_pose_as_the_users_shell() {
         json!({"sessionUpdate":"session_info_update","title":"kept","_meta":{"other":1}})
     );
 }
+
+fn user(text: &str) -> Value {
+    json!([{"type":"text","text":text}])
+}
+
+/// The text blocks of a request the agent got, and who each is for.
+fn blocks(request: &Value) -> Vec<(String, Value)> {
+    request["params"]["prompt"]
+        .as_array()
+        .expect("a prompt")
+        .iter()
+        .map(|block| {
+            (
+                block["text"].as_str().expect("text").to_owned(),
+                block["annotations"]["audience"].clone(),
+            )
+        })
+        .collect()
+}
+
+impl Binding {
+    async fn run(&mut self, operation: &str, command: &str) {
+        self.shell(operation, command).await;
+        self.finished(operation).await;
+    }
+
+    /// Send a message, and return what the agent got for it.
+    async fn say(&mut self, method: &str, text: &str, answer: Value) -> Vec<(String, Value)> {
+        let id = self
+            .send(method, json!({"sessionId":"s","prompt":user(text)}))
+            .await;
+        let request = self.agent_receives().await;
+        assert_eq!(request["method"], method);
+        let mut reply = json!({"jsonrpc":"2.0","id":id});
+        for (key, value) in answer.as_object().expect("an answer") {
+            reply[key] = value.clone();
+        }
+        self.agent_sends(reply).await;
+        self.reply(id).await;
+        blocks(&request)
+    }
+
+    async fn prompt(&mut self, text: &str) -> Vec<(String, Value)> {
+        let done = json!({"result":{"stopReason":"end_turn"}});
+        self.say("session/prompt", text, done).await
+    }
+}
+
+#[tokio::test]
+async fn the_agent_gets_the_output_with_the_next_message_only() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo two failed; exit 1").await;
+
+    let first = binding.prompt("fix that").await;
+    assert_eq!(first[0], ("fix that".to_string(), Value::Null));
+    assert_eq!(first.len(), 2);
+    let (context, audience) = &first[1];
+    assert!(
+        context.contains("$ echo two failed; exit 1\nexit code: 1\ntwo failed"),
+        "{context}"
+    );
+    assert_eq!(audience, &json!(["assistant"]));
+
+    assert_eq!(
+        binding.prompt("thanks").await,
+        vec![("thanks".to_string(), Value::Null)]
+    );
+}
+
+#[tokio::test]
+async fn a_private_command_never_reaches_the_agent() {
+    let mut binding = Binding::open().await;
+    let id = binding
+        .send(
+            "_nori/session/shell",
+            json!({"sessionId":"s","operationId":"op","command":"echo secret","private":true}),
+        )
+        .await;
+    assert_eq!(
+        binding.next().await["params"]["update"]["_meta"]["nori/userShell"]["private"],
+        true
+    );
+    assert_eq!(binding.reply(id).await["result"], json!({}));
+    binding.finished("op").await;
+    assert_eq!(binding.prompt("hi").await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_slash_command_does_not_take_the_output() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo kept").await;
+    assert_eq!(binding.prompt("/compact").await.len(), 1);
+    assert_eq!(binding.prompt("now fix it").await.len(), 2);
+}
+
+#[tokio::test]
+async fn a_message_that_steers_a_turn_carries_the_output_unless_it_is_refused() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo kept").await;
+    for (answer, carried) in [
+        (
+            json!({"result":{"outcome":"promptRequired","reason":"noRunningTurn"}}),
+            2,
+        ),
+        (json!({"error":{"code":-32601,"message":"no"}}), 2),
+        (json!({"result":{"outcome":"injected"}}), 2),
+        (json!({"result":{"outcome":"injected"}}), 1),
+    ] {
+        let sent = binding.say("_session/steering", "look", answer).await;
+        assert_eq!(sent.len(), carried);
+    }
+}
+
+#[tokio::test]
+async fn a_failed_prompt_keeps_the_output_for_the_next_one() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo kept").await;
+    let refused = json!({"error":{"code":-32000,"message":"sign in"}});
+    assert_eq!(binding.say("session/prompt", "one", refused).await.len(), 2);
+    assert_eq!(binding.prompt("two").await.len(), 2);
+    assert_eq!(binding.prompt("three").await.len(), 1);
+}
+
+#[tokio::test]
+async fn unsent_output_outlives_the_host() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo yesterday").await;
+    let root = binding.root;
+    drop(binding.client);
+
+    let mut binding = Binding::connect(root);
+    binding
+        .relayed(
+            "initialize",
+            json!({"protocolVersion":1}),
+            json!({"protocolVersion":1}),
+        )
+        .await;
+    let cwd = binding.root.path().to_owned();
+    binding
+        .relayed(
+            "session/load",
+            json!({"sessionId":"s","cwd":cwd,"mcpServers":[]}),
+            json!({}),
+        )
+        .await;
+    let sent = binding.prompt("fix that").await;
+    assert!(sent[1].0.contains("yesterday"), "{sent:?}");
+}
+
+#[tokio::test]
+async fn clients_never_see_the_added_context_as_a_message() {
+    let mut binding = Binding::open().await;
+    binding.run("op", "echo kept").await;
+    let sent = binding.prompt("fix that").await;
+    let echo = |text: &str| {
+        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":{
+            "sessionUpdate":"user_message_chunk","content":{"type":"text","text":text}}}})
+    };
+    binding.agent_sends(echo("fix that")).await;
+    binding.agent_sends(echo(&sent[1].0)).await;
+    binding
+        .agent_sends(echo(&format!("again\n{}", sent[1].0)))
+        .await;
+    assert_eq!(binding.next().await, echo("fix that"));
+    assert_eq!(binding.next().await, echo("again"));
+}

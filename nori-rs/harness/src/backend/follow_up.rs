@@ -149,7 +149,16 @@ impl AcpBackend {
         if self.session_driver.lock().await.steer_pending() {
             return Ok(FollowUpStatus::Rejected);
         }
-        let params = steering_params(&sid.to_string(), &serde_json::to_value(&submission.prompt)?);
+        let texts = submission.prompt.iter().filter_map(|block| match block {
+            acp::ContentBlock::Text(text) => Some(text.text.as_str()),
+            _ => None,
+        });
+        let delivery = self.shell_context().take(texts);
+        let mut prompt = serde_json::to_value(&submission.prompt)?;
+        if let Some(delivery) = &delivery {
+            delivery.append_to(&mut prompt);
+        }
+        let params = steering_params(&sid.to_string(), &prompt);
         let connection = Arc::clone(&self.connection);
         let mut request = tokio::spawn(async move {
             connection
@@ -177,6 +186,13 @@ impl AcpBackend {
                 FollowUpStatus::Unknown
             }
         };
+        // An unknown outcome may have reached the agent; telling it twice is
+        // worse than the user having to say so.
+        if !matches!(status, FollowUpStatus::Injected | FollowUpStatus::Unknown)
+            && let Some(delivery) = delivery
+        {
+            self.shell_context().restore(delivery);
+        }
         Ok(status)
     }
 }

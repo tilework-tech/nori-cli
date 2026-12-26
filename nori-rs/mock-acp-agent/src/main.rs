@@ -38,7 +38,7 @@ use tokio_util::compat::TokioAsyncWriteCompatExt;
 
 fn last_prompt_text_block(prompt: &[acp::ContentBlock]) -> Option<&str> {
     prompt.iter().rev().find_map(|block| match block {
-        acp::ContentBlock::Text(text) => Some(text.text.as_str()),
+        acp::ContentBlock::Text(text) if text.annotations.is_none() => Some(text.text.as_str()),
         _ => None,
     })
 }

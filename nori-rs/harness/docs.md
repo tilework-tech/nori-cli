@@ -24,7 +24,7 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
 | Module | Main items | Role |
 |---|---|---|
 | `runtime.rs` | `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `SessionStart`, `launch_session`, `HarnessHandle` | Public embedding API: prepare, activate, control |
-| `backend/` (private) | `AcpBackend`, `session_reducer`, `lifecycle_hooks`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim`, `user_shell` | The per-session engine behind `HarnessHandle` |
+| `backend/` (private) | `AcpBackend`, `session_reducer`, `lifecycle_hooks`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim` | The per-session engine behind `HarnessHandle` |
 | `normalized/` (private) | session phase | Private reduction of ACP updates |
 | `session_event_fanout.rs` | | One unbounded primary consumer plus bounded subscribers |
 | `session_manager/` | `SessionManager`, `SessionRecord`, `StartSession`, `ManagedSession`, `SessionSource` | Registry, capacity, envelopes, replay, recovery, delegation |
@@ -119,6 +119,20 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   forwarding the step's events. A cancelling turn asks for none until it
   ends, so sync hooks never delay the cancel watchdog. When each event runs
   is owned by [`docs/configuration.md`](../../docs/configuration.md#hooks).
+- `user_shell.rs` runs every `!` command, for a local session
+  (`backend/submit_and_ops.rs`) and for a managed binding
+  (`managed_acp/user_shell.rs`), over `nori_acp_host::command`. It never blocks
+  a prompt or the relay loop, and a command ends with its session.
+- `user_shell/agent_context.rs` holds what the agent has not been told about
+  those commands. The next user message, a prompt or a steer, takes it as one
+  extra text block with `annotations.audience: ["assistant"]`. If the message
+  does not reach the agent (refused, failed, or taken back from the queue), the
+  next one takes it. On a managed host it is also saved to disk, because a
+  machine can be paused or replaced between a command and the next message.
+- In `nori cloud` the TUI uses `HarnessHandle::agent_shell`, which sends
+  `_nori/session/shell` to the agent connection. It must never use
+  `run_user_shell`, which runs on this computer. `nori/userShell` updates that
+  come back are published as `NoriEvent::UserShell`, live and on replay.
 - `managed_remote/shell.rs` runs every `_nori/session/shell` it receives. The
   transport (`nori-rs/acp-host/docs.md`) refuses it first for watchers and
   for clients not on the host's machine, so only a local controller's call
