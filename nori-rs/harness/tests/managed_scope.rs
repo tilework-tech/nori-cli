@@ -79,6 +79,9 @@ for line in sys.stdin:
             json!(-32602),
         ),
         ("_nori/host/stop", json!({}), json!(-32601)),
+        ("_nori/session/ensure", json!({}), json!(-32601)),
+        ("_nori/session/list", json!({}), json!(-32601)),
+        ("_nori/session/status", json!({}), json!(-32601)),
         ("session/close", json!({"sessionId":"1"}), Value::Null),
     ] {
         lane.input

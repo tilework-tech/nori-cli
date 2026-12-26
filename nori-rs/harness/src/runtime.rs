@@ -134,6 +134,11 @@ enum HarnessCommand {
     },
     RunUserShell {
         command: String,
+        operation_id: Option<String>,
+        response_tx: oneshot::Sender<anyhow::Result<()>>,
+    },
+    CancelUserShell {
+        operation_id: Option<String>,
         response_tx: oneshot::Sender<anyhow::Result<()>>,
     },
     SetApprovalPolicy {
@@ -671,9 +676,25 @@ impl HarnessHandle {
             .await
     }
 
-    pub async fn run_user_shell(&self, command: String) -> anyhow::Result<()> {
+    /// Run a `!` command. `operation_id` names it in its events; an ID that
+    /// was used before runs nothing.
+    pub async fn run_user_shell(
+        &self,
+        command: String,
+        operation_id: Option<String>,
+    ) -> anyhow::Result<()> {
         self.request(|response_tx| HarnessCommand::RunUserShell {
             command,
+            operation_id,
+            response_tx,
+        })
+        .await
+    }
+
+    /// Stop one running `!` command, or all of them.
+    pub async fn cancel_user_shell(&self, operation_id: Option<String>) -> anyhow::Result<()> {
+        self.request(|response_tx| HarnessCommand::CancelUserShell {
+            operation_id,
             response_tx,
         })
         .await
@@ -1390,9 +1411,18 @@ pub(crate) fn launch_session_from(
                     }
                     HarnessCommand::RunUserShell {
                         command,
+                        operation_id,
                         response_tx,
                     } => {
-                        let _ = response_tx.send(backend_for_agent.run_user_shell(command).await);
+                        let started = backend_for_agent.run_user_shell(command, operation_id);
+                        let _ = response_tx.send(started.await);
+                    }
+                    HarnessCommand::CancelUserShell {
+                        operation_id,
+                        response_tx,
+                    } => {
+                        let cancelled = backend_for_agent.cancel_user_shell(operation_id);
+                        let _ = response_tx.send(cancelled.await);
                     }
                     HarnessCommand::SetApprovalPolicy {
                         policy,

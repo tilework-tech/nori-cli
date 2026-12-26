@@ -68,7 +68,8 @@ export type NoriHostWire =
   | ContextParams
   | ContextReport
   | CompactParams
-  | ShellParams;
+  | ShellParams
+  | ShellCancelParams;
 /**
  * The encoding used for character offsets in positions.
  *
@@ -4592,5 +4593,21 @@ export interface CompactParams {
  */
 export interface ShellParams {
   command: string;
+  /**
+   * Names the command in its `user_shell` events. A request that repeats
+   * an earlier one's ID runs nothing. The host picks one when absent.
+   */
+  operationId?: string | null;
+  sessionId: string;
+}
+/**
+ * Params of `_nori/session/shell/cancel`. A command that already finished
+ * is not an error.
+ */
+export interface ShellCancelParams {
+  /**
+   * The command to stop. Every running one when absent.
+   */
+  operationId?: string | null;
   sessionId: string;
 }

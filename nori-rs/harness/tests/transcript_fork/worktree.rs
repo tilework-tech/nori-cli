@@ -89,7 +89,7 @@ async fn moving_changes_directory_without_forking_the_visible_chat() {
     );
     session
         .handle
-        .run_user_shell("echo checkout > moved.txt".to_owned())
+        .run_user_shell("echo checkout > moved.txt".to_owned(), None)
         .await
         .expect("shell");
     tokio::time::timeout(Duration::from_secs(10), async {
