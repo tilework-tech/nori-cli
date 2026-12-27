@@ -507,9 +507,12 @@ impl ChatWidget {
         let mut lines: Vec<Line<'static>> = vec!["Session forked. To resume previous:".into()];
         if let Some(previous) = &self.forked_from {
             lines.push(
-                crate::resume_command_for_conversation(previous)
-                    .cyan()
-                    .into(),
+                crate::resume_command_for_conversation(
+                    previous,
+                    nori_harness::agent_command_line(&self.config.active_agent).as_deref(),
+                )
+                .cyan()
+                .into(),
             );
         }
         self.add_plain_history_lines(lines);

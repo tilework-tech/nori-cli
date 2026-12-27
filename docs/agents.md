@@ -17,6 +17,7 @@ to it over the child's stdin and stdout.
 |---|---|---|
 | `config.toml` | `agent = "<id>"` | `claude-code` |
 | Command line | `--agent <id>` on `nori`, `nori exec`, `nori host`, and `nori host new`. `-a` is the short form on `nori` and `nori host`. | the `agent` key |
+| Command line, no config entry | `--agent-command "<command>"` on `nori`, `nori -p`, `nori exec`, and `nori resume`. See [Run a local agent once](#run-a-local-agent-once). | none |
 | TUI | `/agent` | the `agent` key |
 | `nori host` client | `_meta["nori/agent"]` on `session/new` | the host's agent |
 
@@ -30,6 +31,41 @@ to it over the child's stdin and stdout.
 
 For every flag, see [commands](commands.md). For the host wire rules, see
 `nori-monorepo: docs/specs/nori-cli/host-contract.md`.
+
+## Run a local agent once
+
+`--agent-command` starts any ACP agent on your machine for one run, without an
+`[[agents]]` entry. For example, with [Goose](https://github.com/block/goose)
+installed:
+
+```sh
+nori --agent-command "goose acp"
+nori exec --agent-command "goose acp --with-builtin developer" "List the open TODOs"
+```
+
+- The value is one argument: the program, then its arguments. Nori splits it
+  with POSIX shell quoting, so `"my-agent --profile 'two words'"` passes two
+  arguments to `my-agent`. On Windows, put a path that has backslashes in
+  single quotes inside the value.
+- No shell runs the command. Variables, `~`, wildcards, pipes, and leading
+  `NAME=value` settings are not interpreted. The agent inherits Nori's
+  environment.
+- The program is looked up on `PATH`. Give an absolute path for a program that
+  is not on `PATH`; the agent starts in the session folder.
+- It launches like a [`local` custom agent](#custom-agents-agents), and the TUI
+  shows the program name as the agent's name. The agent ID is the program name
+  and a hash of the command, for example `goose-91e322ce`, so the command never
+  replaces a built-in or configured agent.
+- It beats the `agent` key and `-c agent=...`, and Nori does not save it as
+  the `agent` key. A model you pick in `/model` is saved under the agent ID and
+  applies when you run the same command again.
+- An empty command or an unbalanced quote is a usage error, and so is
+  `--agent-command` together with `--agent`. `nori host`, `nori attach`,
+  `nori cloud`, and the other subcommands refuse the flag.
+- To resume the session later, give the same command again. The resume command
+  that Nori prints on exit includes it.
+
+To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
 
 ## Built-in agents
 

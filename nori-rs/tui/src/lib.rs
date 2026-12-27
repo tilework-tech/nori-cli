@@ -140,7 +140,7 @@ use std::io::Write as _;
 
 /// Run the inline terminal on a private host and stop that host on exit.
 pub async fn run_main(
-    cli: Cli,
+    mut cli: Cli,
     _codex_linux_sandbox_exe: Option<PathBuf>,
     analytics: Option<nori_installed::AnalyticsReporter>,
 ) -> std::io::Result<AppExitInfo> {
@@ -179,6 +179,11 @@ pub async fn run_main(
     let mut cwd = cli.cwd.clone().map(|p| p.canonicalize().unwrap_or(p));
     let additional_dirs = cli.add_dir.clone();
 
+    if let Some(agent) = &cli.agent_command {
+        cli.agent = Some(agent.slug.clone());
+        cli.extra_agents.push(agent.clone());
+    }
+
     let mut overrides = NoriConfigOverrides {
         agent: cli.agent.clone(),
         approval_policy,
@@ -202,7 +207,7 @@ pub async fn run_main(
     });
     registry_agents.extend(cli.extra_agents.clone());
     if let Err(e) = nori_harness::initialize_registry(registry_agents) {
-        if !config.agent_token_providers.is_empty() {
+        if !config.agent_token_providers.is_empty() || cli.agent_command.is_some() {
             return Err(std::io::Error::other(e));
         }
         tracing::warn!("Failed to initialize agent registry with custom agents: {e}");
@@ -360,6 +365,7 @@ async fn run_ratatui_app(
                         conversation_id: None,
                         conversation_has_activity: false,
                         update_action: Some(action),
+                        agent_command: None,
                     });
                 }
             }
@@ -400,6 +406,7 @@ async fn run_ratatui_app(
                 conversation_id: None,
                 conversation_has_activity: false,
                 update_action: None,
+                agent_command: None,
             });
         }
         // Trust decisions and first-launch settings are persisted by
@@ -513,6 +520,7 @@ async fn run_ratatui_app(
                     conversation_id: None,
                     conversation_has_activity: false,
                     update_action: None,
+                    agent_command: None,
                 });
             }
             other => other,
@@ -592,8 +600,14 @@ fn resume_target_from_metadata(
         && nori_harness::resolve_agent_slug(requested_agent)
             != nori_harness::resolve_agent_slug(recorded_agent)
     {
+        // This message is logged, so it names a command by its slug: the
+        // arguments can hold a secret.
+        let requested = match nori_harness::agent_command_line(requested_agent) {
+            Some(_) => format!("--agent-command` (agent `{requested_agent}`)"),
+            None => format!("--agent {requested_agent}`"),
+        };
         return Err(format!(
-            "Session {} was recorded with agent `{recorded_agent}`, but `--agent {requested_agent}` was requested.",
+            "Session {} was recorded with agent `{recorded_agent}`, but `{requested} was requested.",
             metadata.session_id
         ));
     }
@@ -619,6 +633,7 @@ fn resume_startup_error(tui: &mut Tui, message: String) -> color_eyre::Result<Ap
         conversation_id: None,
         conversation_has_activity: false,
         update_action: None,
+        agent_command: None,
     })
 }
 

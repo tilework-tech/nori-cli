@@ -540,7 +540,7 @@ pub fn initialize_registry(custom_agents: Vec<AgentConfigToml>) -> Result<()> {
 }
 
 /// Get the current registry, falling back to defaults if not initialized.
-fn get_registry() -> Vec<RegisteredAgent> {
+pub(crate) fn get_registry() -> Vec<RegisteredAgent> {
     match AGENT_REGISTRY.read() {
         Ok(guard) => match &*guard {
             Some(agents) => agents.clone(),

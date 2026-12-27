@@ -63,6 +63,7 @@ host`, `nori attach`, and `nori exec` read `--agent`, `--cd`, `--add-dir`, and
 | `--stdin` | | flag | off | Read piped stdin and append it to `PROMPT` as context. |
 | `--image` | `-i` | `FILE[,FILE...]` | none | Attach images to the first prompt. Repeatable and comma-separated. |
 | `--agent` | `-a` | slug | `agent` key | Agent for this run: `claude-code`, `codex`, `gemini` (Antigravity), `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, or a configured agent. Does not change the saved `agent` key. |
+| `--agent-command` | | `COMMAND` | none | Local ACP agent to start for this run, as one quoted value, for example `"goose acp"`. Needs no config entry. Conflicts with `--agent`. `nori cloud` refuses it. See [agents.md](agents.md#run-a-local-agent-once). |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Alias `--yolo`. Sets `approval_policy = "never"` and `sandbox_mode = "danger-full-access"` for this run. See [permissions.md](permissions.md). |
 | `--cd` | `-C` | `DIR` | current directory | Working folder of the session. |
 | `--add-dir` | | `DIR` | none | Extra writable root. Repeatable. The TUI exits with an error when the effective `sandbox_mode` is `read-only`. |
@@ -128,8 +129,8 @@ it directs you to the GitHub releases page for a manual update.
 nori -p [OPTIONS] [PROMPT]
 ```
 
-Runs `nori exec` with the root `PROMPT`, `--stdin`, `--agent`, `--cd`,
-`--add-dir`, `--yolo`, and `-c` values.
+Runs `nori exec` with the root `PROMPT`, `--stdin`, `--agent`,
+`--agent-command`, `--cd`, `--add-dir`, `--yolo`, and `-c` values.
 
 - `-p` with a subcommand fails: "--print cannot be combined with a subcommand;
   use `nori exec` instead".
@@ -148,6 +149,7 @@ nori exec --acp [OPTIONS]
 | `--stdin` | | flag | off | Append piped stdin to `PROMPT`. Conflicts with `--acp`. |
 | `--acp` | | flag | off | Serve ACP on stdin and stdout instead of running one prompt. |
 | `--agent` | `-a` | slug | root `--agent`, then `agent` key | Agent for the session. |
+| `--agent-command` | | `COMMAND` | root `--agent-command` | Local ACP agent to start for this run. Conflicts with `--agent`, also when one of them is on the root command. See [agents.md](agents.md#run-a-local-agent-once). |
 | `--cwd` | `-C` | `DIR` | root `--cd`, then current directory | Working folder. Canonicalized when it exists. |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Approve every permission request. The root `--yolo` has the same effect. |
 | `-c` | | `key=value` | none | Config override, applied after the root `-c` values. |
@@ -158,8 +160,9 @@ The root `--add-dir` also applies.
 
 1. Nori uses the home's running background host when its `host.json`
    satisfies this build's host contract and the host makes this client the
-   controller. A run with any `-c` override or `--add-dir` always uses a
-   private host, because a running host applies its own configuration.
+   controller. A run with any `-c` override, `--add-dir`, or
+   `--agent-command` always uses a private host, because a running host
+   applies its own configuration.
 2. Otherwise it starts a private host inside the process.
 3. It starts one session, sends the prompt, prints the agent's text to stdout
    with a trailing newline, and closes the session. When the prompt fails, it

@@ -20,6 +20,7 @@ about sessions, turns, or terminals. Terms follow
 |---|---|---|
 | `registry.rs` | `AgentKind`, `RegisteredAgent`, `AcpAgentConfig`, `build_registry`, `get_agent_config`, `resolve_agent_slug` | Built-in agents (Claude Code, Codex, Antigravity as `gemini`, Grok Build, OpenCode, Cursor, Hermes, Pi), custom `[[agents]]`, providers |
 | `adapter_launch.rs` | `COMMAND_ENV_PREFIX` | `NORI_ACP_COMMAND_<SLUG>` overrides, adapter version pins, the notice before an `npx`/`bunx` download |
+| `agent_command.rs` | `parse_agent_command`, `agent_command_line` | Turn an `--agent-command` line into an `AgentConfigToml` with `distribution.local`; recover the quoted line from its slug |
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
 | `connection/acp_connection.rs` | `AcpConnection` | Spawn, `initialize`, requests, notifications, graceful shutdown |
@@ -105,6 +106,12 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   outside OpenMA's peer range. The registry also defaults
   `PI_ACP_QUIET_STARTUP=1` and `PI_SKIP_VERSION_CHECK=1` for Pi when unset.
   Managed launches use the deployment's adapter path.
+- An `--agent-command` agent's slug is its program name plus a hash of the
+  program and arguments. So it does not replace a built-in or configured
+  agent, and the same command finds its agent again on resume. The arguments
+  themselves stay out of the slug, because transcripts record it.
+  `agent_command_line` returns `None` for every other agent; callers use that
+  to tell the two apart.
 - The host wire (endpoints, auth, control roles, client limit, side sessions,
   error codes) is owned by the host contract
   (`nori-monorepo: docs/specs/nori-cli/host-contract.md`). Every `_nori/*`

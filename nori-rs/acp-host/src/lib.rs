@@ -4,6 +4,7 @@
 //! This crate must stay independent of the session harness and any terminal UI.
 
 mod adapter_launch;
+pub mod agent_command;
 pub mod agent_error;
 pub mod command;
 pub mod connection;
