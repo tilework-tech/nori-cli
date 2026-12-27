@@ -1,7 +1,14 @@
 # Nori CLI
 
-Nori gives Claude Code, Codex, and other coding agents the same terminal
+Nori CLI gives Claude Code, Codex, and other coding agents the same terminal
 interface for chat, approvals, and saved sessions.
+
+[Nori](https://noriagentic.com) is a cloud coding agent platform for teams.
+Run agents from Slack, on a schedule, or through a webhook. Use `nori cloud`
+to manage live sessions from your terminal.
+
+Give [Jiro](https://jiro.bot), Nori’s hosted AI engineer, a bug report in
+Slack and it can open a pull request with a fix and a regression test.
 
 <!-- Launch banner (temporary): remove about two weeks after it lands. -->
 <p align="center">
@@ -44,6 +51,7 @@ The legacy package `nori-ai-cli` still works. Both packages provide the same
 
 ## Learn more
 
+- [Nori platform documentation](https://docs.noriagentic.com)
 - [Commands and flags](https://github.com/tilework-tech/nori-cli/blob/main/docs/commands.md)
 - [Roadmap](https://github.com/tilework-tech/nori-cli/blob/main/ROADMAP.md) – what has shipped and what comes next
 - [Contributing](https://github.com/tilework-tech/nori-cli/blob/main/CONTRIBUTING.md) – how to request features and report bugs
