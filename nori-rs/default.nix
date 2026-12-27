@@ -8,6 +8,8 @@
 rustPlatform.buildRustPackage (_: {
   env = {
     PKG_CONFIG_PATH = "${openssl.dev}/lib/pkgconfig:$PKG_CONFIG_PATH";
+    # Overrides the rustflags in .cargo/config.toml, which require mold.
+    RUSTFLAGS = "";
   };
   pname = "nori-rs";
   version = "0.0.0";
@@ -20,13 +22,13 @@ rustPlatform.buildRustPackage (_: {
   ];
 
   cargoLock.outputHashes = {
-    "ratatui-0.29.0" = "sha256-HBvT5c8GsiCxMffNjJGLmHnvG77A6cqEL+1ARurBXho=";
-    "crossterm-0.28.1" = "sha256-6qCtfSMuXACKFb9ATID39XyFDIEMFDmbx6SSmNe+728=";
+    "crossterm-0.29.0" = "sha256-CuoDnDiCbmDghwXAqfwWVsunbuyD4lIm81vUYMMU1ws=";
   };
 
   meta = with lib; {
     description = "Nori command‑line interface rust implementation";
     license = licenses.asl20;
     homepage = "https://github.com/tilework-tech/nori-cli";
+    mainProgram = "nori";
   };
 })
