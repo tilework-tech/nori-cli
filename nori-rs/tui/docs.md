@@ -198,6 +198,9 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   A match follows the same saved-session path as a picker selection.
   A held prompt waits for activation. Explicit `/new` and `/resume` during
   preparation override the agent's request.
+- An `--agent-command` agent exists only in its run. `App` does not save it as
+  the `agent` key, and the resume commands it gives (on exit and after a
+  fork) repeat the flag, because no config entry has the command.
 - The startup welcome card (`ChatWidget::take_welcome_card`) is not written
   to history at once. `StartupHeader` (`app/startup_header.rs`) holds it at
   the top of the inline viewport, outside `transcript_cells`, while

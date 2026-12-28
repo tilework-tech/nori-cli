@@ -19,6 +19,7 @@ owned by [`docs/commands.md`](../../docs/commands.md). Terms follow
 | Module | Main items | Role |
 |---|---|---|
 | `main.rs` | `MultitoolCli`, `Subcommand`, `cli_main`, `run_exec`, `handle_app_exit` | Parse, merge overrides, dispatch |
+| `agent_selector.rs` | `check` | Reject `--agent-command` beside `--agent`, or on a subcommand that would not run it |
 | `host/mod.rs` | `HostCommand`, `AttachCommand`, `run`, `attach` | `nori host [stop\|ls\|new]`, `nori attach`, discovery |
 | `host/start.rs` | | Start the detached background host |
 | `host/local_stdio.rs`, `host/join.rs` | `serve_stdio` | `host --stdio` and `exec --acp`: relay to the running host, or serve a private one |
@@ -79,6 +80,11 @@ frontend could need in the crate below it; this crate stays a dispatcher.
   written.
 - `nori cloud` sets the agent to `nori-cloud` after flag merging, so `--agent`
   cannot bypass Sessions. All broker logic lives in `nori-handroll`.
+- Clap rejects `--agent` with `--agent-command` only within one command level.
+  `agent_selector::check` runs right after parsing and covers the root and
+  subcommand levels together; a refusal is a usage error (exit 2).
+- `nori exec` and `-p` with `--agent-command` always use a private host,
+  because a running host does not have that agent.
 - An `AnalyticsReporter` is created only for routes that run an agent:
   interactive, cloud, and plaintext exec. Event names are owned by
   `nori-monorepo: docs/analytics.md`.

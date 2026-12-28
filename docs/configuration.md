@@ -50,15 +50,15 @@ From lowest to highest:
 4. Folder settings from `[projects."<path>"]`, for the keys this table
    supports (see [projects](#projectspath)). A `-c tui.<key>` or
    `-c approval_policy` override beats the folder setting for the same key.
-5. Command-line flags: `--agent`, `--yolo`, `--cd`, `--add-dir`. These beat
-   the file and `-c`.
+5. Command-line flags: `--agent`, `--agent-command`, `--yolo`, `--cd`,
+   `--add-dir`. These beat the file and `-c`.
 
 `NORI_ACP_COMMAND_<SLUG>` beats `[acp_adapters.<slug>]` (see
 [agents.md](agents.md)). There are no configuration profiles.
 
 A running background host uses the configuration it started with. A client
-that brings its own `-c`, `--add-dir`, `--agent`, or `--yolo` gets a private
-host instead (see [commands.md](commands.md#nori-exec)).
+that brings its own `-c`, `--add-dir`, `--agent`, `--agent-command`, or
+`--yolo` gets a private host instead (see [commands.md](commands.md#nori-exec)).
 
 ### Command-line overrides
 

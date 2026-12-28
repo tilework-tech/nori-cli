@@ -837,10 +837,12 @@ impl App {
                             tokio::spawn(agent.shutdown());
                         }
                         self.prepared_agent_initial_context = None;
-                        if let Err(error) = ConfigEditsBuilder::new(&self.config.nori_home)
-                            .set_agent(&self.config.active_agent)
-                            .apply()
-                            .await
+                        // An `--agent-command` agent exists only in this run.
+                        if nori_harness::agent_command_line(&self.config.active_agent).is_none()
+                            && let Err(error) = ConfigEditsBuilder::new(&self.config.nori_home)
+                                .set_agent(&self.config.active_agent)
+                                .apply()
+                                .await
                         {
                             tracing::error!(%error, "failed to persist activated agent selection");
                         }

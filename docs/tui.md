@@ -23,6 +23,7 @@ Related documents:
 ```bash
 nori                       # default agent
 nori --agent codex         # choose an agent
+nori --agent-command "goose acp"  # run a local ACP agent once
 nori "summarize README"    # start with a prompt
 nori -C ../other-repo      # work in another folder
 ```
@@ -253,7 +254,8 @@ From the shell:
 | `nori resume <id>` | Resume that session, from any project. |
 
 `nori resume` uses the agent that recorded the session. `--agent` with a
-different agent is an error. Aliases of the same agent are accepted.
+different agent is an error. Aliases of the same agent are accepted. A session
+started with `--agent-command` needs the same `--agent-command` again.
 
 Picker keys: Enter resumes, Esc starts a fresh session, Ctrl+C exits,
 Up/Down or j/k move, PgUp/PgDn page, Home/End jump, `/`, `f`, or Ctrl+F
@@ -272,7 +274,7 @@ From inside the TUI:
   conversation ID, slot, parent, and title.
 
 When you quit, Nori prints the command that resumes the session on screen:
-`nori resume <id>`.
+`nori resume <id>`, with `--agent-command` when the session was started with it.
 
 ## Fork and rewind
 

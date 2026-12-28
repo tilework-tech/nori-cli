@@ -46,10 +46,25 @@ pub struct AppExitInfo {
     pub conversation_id: Option<ConversationId>,
     pub conversation_has_activity: bool,
     pub update_action: Option<UpdateAction>,
+    /// The `--agent-command` line behind the session, which a resume needs
+    /// again because no config entry has it.
+    pub agent_command: Option<String>,
 }
 
-pub fn resume_command_for_conversation(conversation_id: &ConversationId) -> String {
-    format!("nori resume {conversation_id}")
+pub fn resume_command_for_conversation(
+    conversation_id: &ConversationId,
+    agent_command: Option<&str>,
+) -> String {
+    let Some(command) = agent_command else {
+        return format!("nori resume {conversation_id}");
+    };
+    // Double quotes also work in cmd.exe, but keep some characters special.
+    let quoted = if command.contains(['"', '$', '`', '\\', '!', '%']) {
+        shlex::try_quote(command).map_or_else(|_| command.into(), std::borrow::Cow::into_owned)
+    } else {
+        format!("\"{command}\"")
+    };
+    format!("nori resume {conversation_id} --agent-command {quoted}")
 }
 
 pub(crate) struct App {

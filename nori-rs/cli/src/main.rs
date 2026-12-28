@@ -23,6 +23,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use supports_color::Stream;
 
+mod agent_selector;
 mod auth;
 mod host;
 mod stdin_prompt;
@@ -152,6 +153,16 @@ struct ExecCommand {
     #[arg(long, short = 'a')]
     agent: Option<String>,
 
+    /// Run this command as the ACP agent, without a config entry, for example
+    /// "goose acp". Quotes work as in a shell, but no shell runs it.
+    #[arg(
+        long = "agent-command",
+        value_name = "COMMAND",
+        value_parser = nori_harness::parse_agent_command,
+        conflicts_with = "agent"
+    )]
+    agent_command: Option<nori_config::AgentConfigToml>,
+
     /// Working directory for the execution.
     #[arg(short = 'C', long = "cwd", value_name = "DIR")]
     cwd: Option<PathBuf>,
@@ -219,12 +230,13 @@ fn format_exit_messages(exit_info: AppExitInfo, color_enabled: bool) -> Vec<Stri
     let AppExitInfo {
         conversation_id,
         conversation_has_activity,
+        agent_command,
         ..
     } = exit_info;
 
     match conversation_id {
         Some(session_id) if conversation_has_activity => {
-            let command = resume_command_for_conversation(&session_id);
+            let command = resume_command_for_conversation(&session_id, agent_command.as_deref());
             let command = if color_enabled {
                 command.green().to_string()
             } else {
@@ -357,6 +369,9 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
         mut interactive,
         subcommand,
     } = MultitoolCli::parse();
+    if let Err(error) = agent_selector::check(&interactive, subcommand.as_ref()) {
+        error.exit();
+    }
 
     // Initialize ACP rolling file tracing in $NORI_HOME/log/ (non-critical, log warning on failure)
     // Logs are stored as daily rolling files like: ~/.nori/cli/log/nori-acp.2024-01-15.log
@@ -425,6 +440,7 @@ async fn cli_main(codex_linux_sandbox_exe: Option<PathBuf>) -> anyhow::Result<()
                 stdin: interactive.stdin,
                 acp: false,
                 agent: None,
+                agent_command: None,
                 cwd: None,
                 dangerously_bypass_approvals_and_sandbox: false,
                 config_overrides: CliConfigOverrides::default(),
@@ -617,6 +633,7 @@ async fn run_exec(
         stdin,
         acp,
         agent,
+        agent_command,
         cwd,
         dangerously_bypass_approvals_and_sandbox,
         config_overrides,
@@ -644,10 +661,16 @@ async fn run_exec(
     let cwd = cwd
         .or(interactive.cwd)
         .map(|path| path.canonicalize().unwrap_or(path));
-    let agent = agent.or(interactive.agent);
+    let agent_command = agent_command.or(interactive.agent_command);
+    let agent = agent_command
+        .as_ref()
+        .map(|command| command.slug.clone())
+        .or(agent)
+        .or(interactive.agent);
     // A running host applies its own configuration, so a run that changes
     // configuration needs a host of its own.
-    let own_host = !raw_overrides.is_empty() || !interactive.add_dir.is_empty();
+    let own_host =
+        !raw_overrides.is_empty() || !interactive.add_dir.is_empty() || agent_command.is_some();
     let overrides = NoriConfigOverrides {
         agent: agent.clone(),
         sandbox_mode,
@@ -656,9 +679,17 @@ async fn run_exec(
         additional_writable_roots: interactive.add_dir,
         raw_overrides,
     };
+    let load_config = || -> anyhow::Result<nori_config::NoriConfig> {
+        let mut config = nori_config::NoriConfig::load_with_overrides(overrides.clone())?;
+        if let Some(command) = agent_command {
+            config.agents.retain(|agent| agent.slug != command.slug);
+            config.agents.push(command);
+        }
+        Ok(config)
+    };
     if acp {
         // `nori exec --acp` is the headless `nori host --stdio`.
-        let config = nori_config::NoriConfig::load_with_overrides(overrides.clone())?;
+        let config = load_config()?;
         return host::serve_stdio((config, overrides)).await;
     }
     // `--acp` has returned above, so stdin is free to carry the prompt.
@@ -666,7 +697,7 @@ async fn run_exec(
     let Some(prompt) = prompt else {
         anyhow::bail!("a prompt argument or piped stdin is required");
     };
-    let config = nori_config::NoriConfig::load_with_overrides(overrides.clone())?;
+    let config = load_config()?;
     let analytics = AnalyticsReporter::new(SessionMode::Exec, config.nori_home.clone());
     let outcome = host::run_one_shot(
         (config, overrides),
@@ -742,6 +773,9 @@ fn merge_interactive_cli_flags(interactive: &mut TuiCli, subcommand_cli: TuiCli)
     }
     if let Some(agent) = subcommand_cli.agent {
         interactive.agent = Some(agent);
+    }
+    if let Some(agent_command) = subcommand_cli.agent_command {
+        interactive.agent_command = Some(agent_command);
     }
     if subcommand_cli.dangerously_bypass_approvals_and_sandbox {
         interactive.dangerously_bypass_approvals_and_sandbox = true;
@@ -823,6 +857,7 @@ mod tests {
                 .map(Result::unwrap),
             conversation_has_activity: conversation.is_some(),
             update_action: None,
+            agent_command: None,
         }
     }
 
@@ -843,6 +878,29 @@ mod tests {
                 "nori resume 123e4567-e89b-12d3-a456-426614174000".to_string(),
             ]
         );
+    }
+
+    #[test]
+    fn format_exit_messages_quotes_the_agent_command_for_the_shell() {
+        for (command, quoted) in [
+            ("goose acp", r#""goose acp""#),
+            ("agent 'two words'", r#""agent 'two words'""#),
+            ("agent '$HOME'", r#""agent '"'$HOME'"'""#),
+        ] {
+            let exit_info = AppExitInfo {
+                agent_command: Some(command.to_string()),
+                ..sample_exit_info(Some("123e4567-e89b-12d3-a456-426614174000"))
+            };
+            assert_eq!(
+                format_exit_messages(exit_info, false),
+                vec![
+                    String::new(),
+                    format!(
+                        "nori resume 123e4567-e89b-12d3-a456-426614174000 --agent-command {quoted}"
+                    ),
+                ]
+            );
+        }
     }
 
     #[test]

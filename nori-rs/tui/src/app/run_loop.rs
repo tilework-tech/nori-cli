@@ -75,6 +75,7 @@ impl App {
             conversation_id: self.chat_widget.conversation_id(),
             conversation_has_activity: self.chat_widget.session_stats().has_activity(),
             update_action: self.pending_update_action,
+            agent_command: nori_harness::agent_command_line(&self.config.active_agent),
         })
     }
 }

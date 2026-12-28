@@ -58,6 +58,16 @@ pub struct Cli {
     #[arg(long, short = 'a')]
     pub agent: Option<String>,
 
+    /// Run this command as the ACP agent, without a config entry, for example
+    /// "goose acp". Quotes work as in a shell, but no shell runs it.
+    #[arg(
+        long = "agent-command",
+        value_name = "COMMAND",
+        value_parser = nori_harness::parse_agent_command,
+        conflicts_with = "agent"
+    )]
+    pub agent_command: Option<nori_config::AgentConfigToml>,
+
     /// Skip all confirmation prompts and execute commands without sandboxing.
     /// EXTREMELY DANGEROUS. Intended solely for running in environments that are externally sandboxed.
     #[arg(
@@ -91,7 +101,7 @@ pub struct Cli {
 
     /// Extra agent registry entries injected by the caller, appended after
     /// the config's `[[agents]]`. Used by `nori cloud` to pin the
-    /// handroll-backed agent. Not a CLI flag.
+    /// handroll-backed agent and for `--agent-command`. Not a CLI flag.
     #[clap(skip)]
     pub extra_agents: Vec<nori_config::AgentConfigToml>,
 }

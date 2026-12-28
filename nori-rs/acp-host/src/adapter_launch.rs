@@ -56,7 +56,9 @@ pub fn command_env_var(slug: &str) -> String {
     )
 }
 
-fn split_command(command: &str) -> std::result::Result<(String, Vec<String>), &'static str> {
+pub(crate) fn split_command(
+    command: &str,
+) -> std::result::Result<(String, Vec<String>), &'static str> {
     let mut words = shlex::split(command)
         .ok_or("has unbalanced quotes")?
         .into_iter();
