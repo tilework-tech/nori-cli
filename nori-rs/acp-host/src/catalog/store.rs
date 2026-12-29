@@ -127,10 +127,28 @@ impl CatalogStore {
     /// Download the registry and make it the catalog. On an error the catalog
     /// stays as it was.
     pub async fn refresh(&self, timeout: Duration) -> Result<()> {
+        self.refresh_if_older_than(Duration::ZERO, timeout).await
+    }
+
+    /// [`Self::refresh`], unless the catalog is newer than `age` by the time it
+    /// is this caller's turn. Never takes longer than `timeout`.
+    pub async fn refresh_if_older_than(&self, age: Duration, timeout: Duration) -> Result<()> {
         // One download at a time; the file is also shared with other processes,
         // which is safe because it is replaced in one step.
         static REFRESHING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-        let _refreshing = REFRESHING.lock().await;
+        let refresh = async {
+            let _refreshing = REFRESHING.lock().await;
+            if age == Duration::ZERO || self.is_older_than(age) {
+                self.download_catalog(timeout).await?;
+            }
+            Ok(())
+        };
+        tokio::time::timeout(timeout, refresh)
+            .await
+            .with_context(|| format!("no answer after {}s", timeout.as_secs()))?
+    }
+
+    async fn download_catalog(&self, timeout: Duration) -> Result<()> {
         let registry = &self.sources.registry;
         let unreal = async {
             let url = self.sources.unreal_release.as_ref()?;
@@ -179,11 +197,9 @@ pub(crate) async fn refresh_before_launch(entry: Option<&CatalogAgent>) {
         return;
     }
     let refreshed = async {
-        let store = CatalogStore::current()?;
-        if store.is_older_than(FRESH_FOR) {
-            store.refresh(LAUNCH_TIMEOUT).await?;
-        }
-        anyhow::Ok(())
+        CatalogStore::current()?
+            .refresh_if_older_than(FRESH_FOR, LAUNCH_TIMEOUT)
+            .await
     };
     if let Err(error) = refreshed.await {
         tracing::info!("using the agent catalog on disk: {error:#}");

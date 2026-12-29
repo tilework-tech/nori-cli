@@ -285,3 +285,49 @@ async fn unreal_agent_follows_its_latest_release() {
     assert_eq!(find(&store, "birch").version, "0.5.0");
     assert_eq!(find(&store, "unreal-agent").version, "0.9.0");
 }
+
+/// A start has a few seconds for the registry, also while something else is
+/// waiting for a registry that hangs.
+#[tokio::test]
+async fn waiting_for_another_refresh_counts_towards_the_time_limit() {
+    let fixture = Fixture::new().await;
+    fixture
+        .publish(
+            "registry.json",
+            ResponseTemplate::new(200).set_delay(Duration::from_secs(30)),
+        )
+        .await;
+    let store = fixture.store();
+    let patient = store.clone();
+    let slow = tokio::spawn(async move { patient.refresh(Duration::from_secs(20)).await });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    let started = std::time::Instant::now();
+    store
+        .refresh_if_older_than(Duration::from_secs(60), Duration::from_millis(500))
+        .await
+        .expect_err("the registry hangs");
+
+    assert!(started.elapsed() < Duration::from_secs(5));
+    slow.abort();
+}
+
+#[tokio::test]
+async fn a_catalog_another_start_just_downloaded_is_not_downloaded_again() {
+    let fixture = Fixture::new().await;
+    fixture
+        .publish_registry(vec![entry("birch", "Birch", "0.4.0")])
+        .await;
+    let store = fixture.store();
+    let start = || store.refresh_if_older_than(Duration::from_secs(60), TIMEOUT);
+
+    let (first, second) = tokio::join!(start(), start());
+
+    first.and(second).expect("both have the catalog");
+    let asked = fixture.server.received_requests().await.expect("requests");
+    let registry_reads = asked
+        .iter()
+        .filter(|request| request.url.path() == "/registry.json")
+        .count();
+    assert_eq!(registry_reads, 1);
+}
