@@ -81,7 +81,7 @@ async fn wait_for_release(dir: &Path, pid: &Value) {
 }
 
 /// A terminal on the host's machine can save a new `/registry` selection while
-/// the host runs. The next client sees it, and a hidden agent still starts.
+/// the host runs. The next client sees it, and a hidden agent is still accepted.
 #[tokio::test]
 async fn the_host_lists_the_agents_its_home_has_selected() {
     let (host, mut client, _other) = picker_host().await;

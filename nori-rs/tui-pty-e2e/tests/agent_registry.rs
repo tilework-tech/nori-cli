@@ -121,13 +121,15 @@ impl Home {
     }
 
     fn launch(&self, registry: &str, args: &[&str]) -> TuiSession {
-        let config = SessionConfig::new()
+        let mut config = SessionConfig::new()
             .with_command_args(args.iter().copied())
             .with_cwd(self.path())
             .with_nori_home(self.path())
             .with_agent_env("NORI_ACP_REGISTRY_URL", format!("{registry}/registry.json"))
             .with_agent_env("FIXTURE_BIN", mock_agent().display().to_string())
             .with_mock_response("Reply from the agent");
+        // A program of that name on this machine must not answer for the agent.
+        config.exclude_binaries.push("maple".into());
         let mut session = TuiSession::spawn_with_config(40, 140, config).unwrap();
         session.wait_until_ready().unwrap();
         session
@@ -297,6 +299,7 @@ fn hiding_the_agent_in_use_keeps_its_chat_and_lets_it_resume() {
     // The saved session comes back on the hidden agent.
     let mut resumed = home.launch("http://127.0.0.1:9", &["resume", &id]);
     shows(&mut resumed, "second question");
+    resumed.settled_screen();
     prompt(&mut resumed, "third question");
 }
 

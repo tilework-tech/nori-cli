@@ -206,8 +206,6 @@ fn a_registry_that_arrives_late_keeps_what_was_checked_meanwhile() {
     assert_eq!(fixture.saved(), ["birch", "goose", "lab"]);
 }
 
-/// An agent that arrived after the last redraw was never offered, so saving
-/// must not count it as unchecked.
 #[test]
 fn saving_names_the_agents_that_were_on_screen() {
     let mut fixture = open(OpenedFrom::Command);
