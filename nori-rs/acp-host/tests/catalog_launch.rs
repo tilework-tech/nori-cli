@@ -353,7 +353,7 @@ fn a_version_pin_selects_that_package_release_over_the_local_program() {
 }
 
 #[test]
-fn entries_that_could_write_outside_the_cache_are_rejected() {
+fn entries_with_unsafe_paths_or_addresses_are_rejected() {
     let entry = |id: &str, version: &str, cmd: &str, archive: &str| {
         json!({
             "id": id, "name": "Bad", "version": version, "description": "d",

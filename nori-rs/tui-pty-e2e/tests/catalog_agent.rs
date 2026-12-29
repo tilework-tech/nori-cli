@@ -145,7 +145,10 @@ fn an_abandoned_download_does_not_disturb_the_next_agent() {
         bin.path(),
         "npx",
         r#"#!/bin/sh
-case "$*" in *--package=*) sleep 4; exit 0;; esac
+case "$*" in *--package=*)
+  while [ ! -e "$FIXTURE_LOG.release" ]; do sleep 0.1; done
+  exit 0;;
+esac
 echo "npx $*" >> "$FIXTURE_LOG"
 exec "$FIXTURE_BIN"
 "#,
@@ -160,7 +163,9 @@ exec "$FIXTURE_BIN"
     session
         .wait_for_text("Start a new session", TIMEOUT)
         .unwrap();
-    std::thread::sleep(std::time::Duration::from_secs(5));
+    std::fs::write(bin.path().join("calls.release"), "").unwrap();
+    // Long enough for the ended download to have asked for the host's slot.
+    std::thread::sleep(std::time::Duration::from_secs(1));
     start_and_prompt(&mut session, "Mock ACP Alt");
 
     assert!(

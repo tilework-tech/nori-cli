@@ -673,8 +673,8 @@ command = "/opt/nori/codex-acp --verbose"
     });
 }
 
-/// Catalog agents take the same command override and version pin as every
-/// other agent, even where they could not start without one.
+/// Catalog agents take the same command override as every other agent, even
+/// where they could not start without one.
 #[test]
 #[serial]
 fn a_catalog_agent_takes_an_explicit_command() {

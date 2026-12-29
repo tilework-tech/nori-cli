@@ -253,42 +253,63 @@ async fn an_archive_without_the_program_is_refused_and_not_kept() {
     assert_eq!(fixture.leftovers(), Vec::<String>::new());
 }
 
-#[tokio::test]
-async fn archive_entries_cannot_escape_the_agent_folder() {
-    let fixture = Fixture::new().await;
-    // A link inside the archive points at a folder outside the cache, and the
-    // program is a link to a file outside it.
-    let outside = fixture.home.path().join("outside");
-    std::fs::create_dir(&outside).expect("outside");
-    std::fs::write(outside.join("sh"), PROGRAM).expect("outside program");
+/// An archive of links, each a name and what it points at, then files.
+fn tar_gz_with_links(links: &[(&str, &Path)], files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut builder = tar::Builder::new(Vec::new());
-    for (name, target) in [("link", outside.clone()), ("maple", outside.join("sh"))] {
+    for (name, target) in links {
         let mut header = tar::Header::new_gnu();
         header.set_entry_type(tar::EntryType::Symlink);
         header.set_size(0);
         header.set_cksum();
         builder
-            .append_link(&mut header, name, &target)
+            .append_link(&mut header, name, target)
             .expect("link");
     }
-    let mut header = tar::Header::new_gnu();
-    header.set_size(4);
-    header.set_mode(0o644);
-    header.set_cksum();
-    builder
-        .append_data(&mut header, "link/planted", &b"evil"[..])
-        .expect("append");
+    for (name, contents) in files {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(contents.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder
+            .append_data(&mut header, name, *contents)
+            .expect("append");
+    }
     let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
     encoder
         .write_all(&builder.into_inner().expect("tar"))
         .expect("gzip");
-    let body = encoder.finish().expect("gzip");
+    encoder.finish().expect("gzip")
+}
+
+#[tokio::test]
+async fn an_archive_cannot_write_through_a_link_to_another_folder() {
+    let fixture = Fixture::new().await;
+    let outside = fixture.home.path().join("outside");
+    std::fs::create_dir(&outside).expect("outside");
+    let body = tar_gz_with_links(
+        &[("link", &outside)],
+        &[("maple", PROGRAM), ("link/planted", b"evil")],
+    );
     let agent = fixture.agent("1.0.0", "maple.tar.gz", "./maple", Some(sha256(&body)));
     fixture.serve("maple.tar.gz", body).await;
 
     fixture.start(&agent).await.expect_err("refused");
 
     assert!(!outside.join("planted").exists());
+}
+
+#[tokio::test]
+async fn an_archive_cannot_name_a_program_outside_itself() {
+    let fixture = Fixture::new().await;
+    let outside = fixture.home.path().join("outside-program");
+    std::fs::write(&outside, PROGRAM).expect("outside program");
+    let body = tar_gz_with_links(&[("maple", &outside)], &[]);
+    let agent = fixture.agent("1.0.0", "maple.tar.gz", "./maple", Some(sha256(&body)));
+    fixture.serve("maple.tar.gz", body).await;
+
+    let error = fixture.start(&agent).await.expect_err("refused");
+
+    assert!(format!("{error:#}").contains("does not contain the program"));
 }
 
 #[tokio::test]
