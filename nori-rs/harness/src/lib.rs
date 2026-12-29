@@ -22,6 +22,8 @@ pub use custom_prompts::PROMPTS_CMD_PREFIX;
 pub use nori_acp_host::agent_command::agent_command_line;
 pub use nori_acp_host::agent_command::parse_agent_command;
 pub use nori_acp_host::agent_error;
+pub use nori_acp_host::agent_picker;
+pub use nori_acp_host::catalog;
 pub use nori_acp_host::patch;
 pub mod powershell;
 pub mod shell;

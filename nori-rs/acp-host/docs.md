@@ -18,9 +18,10 @@ about sessions, turns, or terminals. Terms follow
 
 | Module | Main items | Role |
 |---|---|---|
-| `registry.rs` | `AgentKind`, `RegisteredAgent`, `AcpAgentConfig`, `build_registry`, `get_agent_config`, `resolve_agent_slug` | Built-in agents (Claude Code, Codex, Antigravity as `gemini`, Grok Build, OpenCode, Cursor, Hermes, Pi), custom `[[agents]]`, providers |
+| `registry.rs` | `AgentKind`, `RegisteredAgent`, `AcpAgentConfig`, `build_registry`, `get_agent_config`, `resolve_agent_slug`, `list_available_agents`, `list_picker_agents`, `make_agent_ready` | Built-in agents (Claude Code, Codex, Antigravity as `gemini`, Grok Build, OpenCode, Cursor, Hermes, Pi), custom `[[agents]]`, providers |
 | `adapter_launch.rs` | `COMMAND_ENV_PREFIX` | `NORI_ACP_COMMAND_<SLUG>` overrides, adapter version pins, the notice before an `npx`/`bunx` download |
 | `catalog/` | `CatalogAgent`, `CatalogStore`, `Host`, `launch`, `make_ready`, `featured` | Agents described by ACP registry metadata: keep the last good registry, map its IDs to Nori's, choose the user's program, an archive, `npx` or `uvx` for this machine, and download what is missing |
+| `agent_picker.rs` | `set_agent_picker`, `agent_listings`, `selection_of`, `fetch_unknown_picker_agents` | The `[agent_picker]` selection of this process, and the full list a user chooses it from |
 | `agent_command.rs` | `parse_agent_command`, `agent_command_line` | Turn an `--agent-command` line into an `AgentConfigToml` with `distribution.local`; recover the quoted line from its slug |
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
@@ -117,9 +118,18 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 - `CatalogStore` replaces `acp-agents/registry.json` only with a usable v1
   registry. Reading the catalog never waits for the network; it stats the file,
   so a change made by another process is seen.
-- `list_available_agents` is every agent that can start and is the list to
-  check an agent ID against. `list_picker_agents` is the shorter list pickers
-  show. Never refuse an agent because a picker does not list it.
+- `list_available_agents` is every agent this Nori knows, including ones this
+  machine cannot start, and is the list to check an agent ID against.
+  `list_picker_agents` is the shorter list pickers show, plus the current
+  agent. Never refuse an agent because a picker does not list it.
+- The picker selection is one value per process, like the agent registry. Each
+  entry point sets it after `initialize_registry`; until then pickers show the
+  default list. Names in it resolve when a list is built, not when it is set,
+  so an alias or an agent that a later registry copy adds still matches.
+- `selection_of` turns the checked rows into changes to the default list. It
+  keeps saved names that have no row, so saving on a machine with an older
+  registry copy does not lose them. `fetch_unknown_picker_agents` looks for
+  such names under `show` when the TUI starts.
 - `catalog::launch` decides and touches no network, so any caller may ask how
   an agent would start. `AcpAgentConfig::make_ready` downloads. Call it, or
   `nori_harness::runtime::make_agent_ready`, before any start timeout.
@@ -173,7 +183,7 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
 | Connection, spawn, shutdown, delegated requests | `src/connection/acp_connection_tests.rs` |
 | Recovery journal | `src/recovery/tests.rs`, `src/recovery/journal/tests.rs` |
 | Other unit tests | `#[cfg(test)]` modules in `src/` |
-| Adapter launch, Cursor, Pi, provider model preferences, managed host | `tests/*.rs` |
+| Adapter launch, catalog agents, agent picker, Cursor, Pi, provider model preferences, managed host | `tests/*.rs` |
 
 Run:
 

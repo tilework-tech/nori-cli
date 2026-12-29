@@ -68,6 +68,18 @@ the transport types through `nori_harness::remote_agent`, not through
 - Each session loads config for its own folder (`config_in`), so that folder's
   project table and trust apply. The host's command-line overrides are
   reapplied to each folder.
+- `[agent_picker]` is one selection for the whole host, not one per session
+  folder. A host that is not managed rereads it from its own folder's
+  configuration on every client `initialize`, because a terminal may have
+  saved another `/registry` choice since the host started. If that
+  configuration does not load, the last selection stays. A managed host never
+  reads the table.
+- The `agent` option lists `list_picker_agents`, which always includes the
+  current agent. A requested agent is checked against `list_available_agents`,
+  so a client can start one the option does not list. That check reads the
+  registry copy on disk and never refreshes it.
+- `host/acp/picker.rs` downloads an agent before its preparation timeout
+  starts.
 - The ACP `sessionId` the face shows is the conversation ID.
 - Restarting, replacing, and deleting sessions are serialized (`restarts`
   mutex), so two clients cannot start one session twice or revive a deleted

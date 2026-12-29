@@ -216,6 +216,9 @@ pub async fn run_main(
         return Err(std::io::Error::other(e));
     }
 
+    nori_harness::agent_picker::set_agent_picker(config.agent_picker.clone());
+    tokio::spawn(nori_harness::agent_picker::fetch_unknown_picker_agents());
+
     let (pending_worktree_ask, worktree_blocked_reason) = {
         use nori_config::AutoWorktree;
         let auto_worktree = config.auto_worktree;

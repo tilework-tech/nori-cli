@@ -6,6 +6,7 @@
 mod adapter_launch;
 pub mod agent_command;
 pub mod agent_error;
+pub mod agent_picker;
 pub mod catalog;
 pub mod command;
 pub mod connection;

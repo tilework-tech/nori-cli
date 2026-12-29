@@ -505,6 +505,33 @@ never leaves the machine.
 or Ctrl+C when nothing is running. Nori prints a summary of the session on
 screen and the `nori resume <id>` command.
 
+## Choose which agents `/agent` lists
+
+`/registry` shows every agent Nori can start, with a dot on the ones `/agent`
+lists: the agents included with Nori, the ones from your `config.toml`, and the
+rest of the official ACP registry.
+
+| Key | Effect |
+|---|---|
+| Up, Down, `j`, `k` | Move |
+| Space | Check or uncheck the agent, also during a search |
+| `/` or `f` | Search by name or ID. Leave out spaces: `kimicode` finds Kimi Code. |
+| Enter | Save the whole list |
+| Esc | End the search, then leave without saving |
+
+- The list opens at once from the copy on disk and updates when the registry
+  answers. When it cannot be reached, the line under the title says how old the
+  copy is.
+- **Status** says what starting the agent takes: `installed`, `download` (an
+  archive, on the first start), `npm` or `PyPI` (a package, through `npx` or
+  `uvx`), `not installed`, or `not available` on this machine.
+- Browsing and saving never install or start an agent.
+- The choice applies to `/agent` at once and is saved in
+  [`[agent_picker]`](configuration.md#agent_picker).
+- Unchecking an agent only shortens the list. Its running chats go on, its saved
+  sessions resume, and `--agent` still starts it. `/agent` lists the agent of
+  the session on screen even when it is unchecked.
+
 ## Reference: slash commands
 
 Type `/` to open the command popup. The popup lists commands in the order
@@ -519,7 +546,7 @@ Columns:
 
 | Command | During a turn | Scope | What it does |
 |---|---|---|---|
-| `/agent` | beside | all | Pick an agent and start a session with it. Saves the choice as `agent`. In the picker, Shift+Tab turns ACP wire recording on or off. `/agents` is an alias; the menu lists `/agent` once. |
+| `/agent` | beside | all | Pick an agent and start a session with it. Saves the choice as `agent`. In the picker, Shift+Tab turns ACP wire recording on or off, and the last row, "Browse registry…", opens [`/registry`](#choose-which-agents-agent-lists). `/agents` is an alias; the menu lists `/agent` once. |
 | `/model` | no | all | Pick the agent's model, or enter a custom one. Saves it in `[default_models]`. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/config` | no | all | Change the agent's own ACP session options. Only model choices are saved. In `nori attach`, see [Attach keys and commands](#attach-keys-and-commands). |
 | `/approvals` | no | all | Choose what Nori can do without approval, for this session. See [permissions.md](permissions.md). |
@@ -543,6 +570,7 @@ Columns:
 | `/context` | yes | all | Show context use and the instruction files the agent loads. For a session on a host, both come from the host, so the files are the ones in the session's folder on that machine. Does not prompt the agent. |
 | `/memory` | yes | all | Show the contents of the active instruction files. |
 | `/first-prompt` | yes | all | Show the first prompt of the session. |
+| `/registry` | yes | all | [Choose which agents `/agent` lists](#choose-which-agents-agent-lists). Not in `nori attach`, where `/agent` lists the host's agents. |
 | `/mcp` | no | all | Manage MCP servers. Changes apply to new sessions. See [mcp.md](mcp.md). |
 | `/login [agent]` | no | all | Sign in to the agent. |
 | `/logout` | no | all | Show how to sign out of the agent. |

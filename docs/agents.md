@@ -18,7 +18,7 @@ to it over the child's stdin and stdout.
 | `config.toml` | `agent = "<id>"` | `claude-code` |
 | Command line | `--agent <id>` on `nori`, `nori exec`, `nori host`, and `nori host new`. `-a` is the short form on `nori` and `nori host`. | the `agent` key |
 | Command line, no config entry | `--agent-command "<command>"` on `nori`, `nori -p`, `nori exec`, and `nori resume`. See [Run a local agent once](#run-a-local-agent-once). | none |
-| TUI | `/agent` | the `agent` key |
+| TUI | `/agent`; [`/registry`](tui.md#choose-which-agents-agent-lists) chooses what it lists | the `agent` key |
 | `nori host` client | `_meta["nori/agent"]` on `session/new` | the host's agent |
 
 - `--agent` changes the agent for this run only. It does not change the
@@ -155,7 +155,8 @@ Nori starts these agents from an entry in the format of the official
 [ACP registry](https://github.com/agentclientprotocol/registry/blob/main/FORMAT.md),
 which says where to get the agent and which arguments it takes. Four entries
 ship with Nori and are in the agent picker from the start. Every other agent in
-the registry starts by its ID, for example `nori --agent qwen-code`.
+the registry starts by its ID, for example `nori --agent qwen-code`. To put one
+in the picker, check it in [`/registry`](tui.md#choose-which-agents-agent-lists).
 
 | ID | Name | Your own program | Otherwise downloaded from |
 |---|---|---|---|

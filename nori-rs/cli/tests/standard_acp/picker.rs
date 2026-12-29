@@ -80,6 +80,51 @@ async fn wait_for_release(dir: &Path, pid: &Value) {
     .expect("abandoned adapter still holds its process lock");
 }
 
+/// A terminal on the host's machine can save a new `/registry` selection while
+/// the host runs. The next client sees it, and a hidden agent still starts.
+#[tokio::test]
+async fn the_host_lists_the_agents_its_home_has_selected() {
+    let (host, mut client, _other) = picker_host().await;
+    let config = host.0.path().join("config.toml");
+    let saved = fs::read_to_string(&config).unwrap();
+    fs::write(
+        &config,
+        format!("{saved}\n[agent_picker]\nhide = ['elm', 'hermes', 'maple']\n"),
+    )
+    .unwrap();
+
+    let state: Value =
+        serde_json::from_slice(&fs::read(host.0.path().join("host/state.json")).unwrap()).unwrap();
+    let token = fs::read_to_string(host.0.path().join("host/token")).unwrap();
+    let mut late = ManagedClient::connect(state["endpoint"].as_str().unwrap(), token.trim())
+        .await
+        .unwrap();
+    let init = late
+        .request("initialize", json!({"observe": true}))
+        .await
+        .unwrap();
+    let option = &init["agentCapabilities"]["_meta"][KEY]["agentOption"];
+    let listed: Vec<&str> = option["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|choice| choice["value"].as_str())
+        .collect();
+    assert!(!listed.contains(&"elm") && !listed.contains(&"hermes"));
+    assert!(listed.contains(&"empty") && listed.contains(&"goose"));
+    assert!(
+        listed.contains(&"maple"),
+        "the current value stays among the options"
+    );
+
+    let cwd = host.0.path().canonicalize().unwrap();
+    let choice = client
+        .request(PREPARE, json!({"cwd": cwd, "agent": "elm"}))
+        .await
+        .unwrap();
+    assert_eq!(choice["agent"], "elm");
+}
+
 #[tokio::test]
 async fn picker_activates_new_and_saved_rows_on_their_original_connections() {
     let (host, mut client, mut other) = picker_host().await;

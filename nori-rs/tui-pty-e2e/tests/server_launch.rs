@@ -72,6 +72,11 @@ runtime_dir = {runtime:?}
         session.submit_input("/agent")?;
         session.wait_for_text("Select agent", TIMEOUT)?;
         session.send_str(key)?;
+        if key == "\x1b[F" {
+            // The last row opens the registry; custom agents are above it.
+            session.wait_for_text("▏›    Browse registry…", TIMEOUT)?;
+            session.send_key(Key::Up)?;
+        }
         session.wait_for_text(row, TIMEOUT)?;
         session.send_key(Key::Enter)?;
         session.wait_for_text("Start a new session", TIMEOUT)?;

@@ -23,7 +23,7 @@ owned by [`docs/turns.md`](../../docs/turns.md); transcript files by
 
 | Module | Main items | Role |
 |---|---|---|
-| `runtime.rs` | `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `SessionStart`, `launch_session`, `HarnessHandle` | Public embedding API: prepare, activate, control |
+| `runtime.rs` | `make_agent_ready`, `AgentPrepareSpec`, `prepare_agent`, `PreparedAgent`, `SessionStart`, `launch_session`, `HarnessHandle` | Public embedding API: download, prepare, activate, control |
 | `backend/` (private) | `AcpBackend`, `session_reducer`, `lifecycle_hooks`, `prepared`, `nori_client_mcp`, `goal_ext`, `queue_reclaim` | The per-session engine behind `HarnessHandle` |
 | `normalized/` (private) | session phase | Private reduction of ACP updates |
 | `session_event_fanout.rs` | | One unbounded primary consumer plus bounded subscribers |
@@ -75,6 +75,11 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
   refreshing, launching, or resuming.
 - `PreparedAgent` is the single owner of an initialized connection before a
   session exists. Activating it consumes it.
+- Call `make_agent_ready` before any timed `prepare_agent`, because a first
+  download can take minutes. `launch_session` does this itself: it publishes
+  the download line as a `Notice` and starts its connection timeout only when
+  the download ends. `PreparedAgent::prepare` also downloads what is still
+  missing, but only logs it, and there the caller's timeout is already running.
 - Publish ACP unchanged in `SessionEvent::Acp`. Keep reduction private; do not
   move it into `nori-protocol` or expose a normalized enum.
 - Correlate raw ACP requests and responses only by ACP `RequestId`.

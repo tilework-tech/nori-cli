@@ -1,4 +1,5 @@
 use nori_config::AgentAuthPreference;
+use nori_config::AgentPickerToml;
 use nori_config::AskForApproval;
 use nori_config::NoriConfig;
 use nori_config::NoriConfigEdits;
@@ -749,4 +750,50 @@ fn a_project_approval_policy_beats_the_global_one_but_not_the_command_line() {
         ),
         (AskForApproval::Never, AskForApproval::OnRequest)
     );
+}
+
+#[test]
+fn the_agent_picker_selection_is_saved_beside_the_users_own_configuration() {
+    let home = TempDir::new().expect("create config home");
+    let config_path = home.path().join("config.toml");
+    let original = r#"# my agents
+agent = "lab"
+
+[[agents]]
+name = "Lab" # in the lab
+slug = "lab"
+distribution = { local = { command = "/opt/lab" } }
+"#;
+    std::fs::write(&config_path, original).expect("write config");
+    let selection = AgentPickerToml {
+        show: vec!["qwen-code".into(), "amp-acp".into()],
+        hide: vec!["hermes".into()],
+    };
+
+    NoriConfigEdits::new(home.path())
+        .set_agent_picker(&selection)
+        .apply_blocking()
+        .expect("save selection");
+
+    let saved = std::fs::read_to_string(&config_path).expect("read config");
+    assert!(saved.starts_with(original), "{saved}");
+    let config = NoriConfig::load_from_path(&config_path).expect("load config");
+    assert_eq!(config.agent_picker, selection);
+    assert_eq!(config.agents.len(), 1);
+
+    NoriConfigEdits::new(home.path())
+        .set_agent_picker(&AgentPickerToml::default())
+        .apply_blocking()
+        .expect("clear selection");
+    let config = NoriConfig::load_from_path(&config_path).expect("load config");
+    assert_eq!(config.agent_picker, AgentPickerToml::default());
+}
+
+#[test]
+fn a_misspelled_agent_picker_key_is_an_error() {
+    let home = TempDir::new().expect("create config home");
+    let config_path = home.path().join("config.toml");
+    std::fs::write(&config_path, "[agent_picker]\nhidden = [\"pi\"]\n").expect("write config");
+
+    assert!(NoriConfig::load_from_path(&config_path).is_err());
 }

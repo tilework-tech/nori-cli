@@ -1,0 +1,19 @@
+---
+source: tui/src/nori/registry_picker_tests.rs
+expression: "open(OpenedFrom::Command).screen(110)"
+---
+  Agents in /agent
+  3 checked · checking the registry… · an agent downloads on its first start
+
+       Agent                  Status         Version       Description
+       Included with Nori
+  ▏› ● Claude Code            npm                          Anthropic                                       ▕
+     ● goose                  installed                    A local AI agent
+       From your config.toml
+     ● Lab Agent              installed
+       ACP registry
+     ○ Birch                  download       1.4.0         Plans in branches
+     ○ Red Cedar              npm            1.4.0         Works through long tasks with a rather long descr…
+     ○ Willow                 not available  1.4.0         Bends
+
+  ↑↓/j/k move  space check  / search  enter save  esc cancel

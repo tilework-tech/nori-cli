@@ -40,6 +40,7 @@ pub use types::AcpProxyConfig;
 pub use types::AcpProxyConfigToml;
 pub use types::AgentConfigToml;
 pub use types::AgentDistributionToml;
+pub use types::AgentPickerToml;
 pub use types::AutoWorktree;
 pub use types::BrowserProfileMode;
 pub use types::CloudConfigToml;

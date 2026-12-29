@@ -261,6 +261,7 @@ struct SystemInfoRefreshRequest {
     skillsets_v2: bool,
 }
 
+mod agent_registry;
 mod auth_preference;
 mod config_persistence;
 mod delegation;
