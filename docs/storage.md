@@ -20,6 +20,7 @@ $NORI_HOME/
 ├── nori-version.json              update check cache
 ├── .nori-install.json             install state
 ├── nori-tv.json                   whether to offer the Nori TV commands
+├── nori-tv-link.json              sign-in for the TVs linked to Nori CLI
 ├── transcripts/by-project/<project-id>/
 │   ├── project.json
 │   └── sessions/<conversation-id>.jsonl
@@ -50,6 +51,8 @@ $NORI_HOME/
 | `nori-version.json` | umask | Update check | Rewritten after each check (at most every 20 hours). |
 | `.nori-install.json` | umask | Every TUI launch | Permanent. Written atomically. |
 | `nori-tv.json` | umask | Every interactive TUI launch that gets an answer | The last answer from your organizations' Nori Sessions servers on whether Nori TV is on. Written atomically. |
+| `nori-tv-link.json` | `0600` | Linking a TV, then each renewal | The sign-in for the Nori TV service. Written atomically. Deleted when the service ends the link. See [mcp.md](mcp.md#the-nori-tv-server). |
+| `nori-tv-link.lock` | umask | Linking a TV and each renewal | Empty. Permanent; never removed. |
 | `transcripts/` | umask | Session recording | See [Transcripts](#transcripts). |
 | `log/nori-acp.<YYYY-MM-DD>.log` | umask | Every `nori` invocation | One file per day. Nori never deletes old files. Filter: `RUST_LOG`. |
 | `log/nori-tui.log` | `0600` | Created by every TUI start | Appended. Only `nori-tui` writes to it; in `nori`, TUI logs go to `nori-acp.<date>.log`. |

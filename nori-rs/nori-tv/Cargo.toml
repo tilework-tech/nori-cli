@@ -1,0 +1,36 @@
+[package]
+name = "nori-tv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = { workspace = true, default-features = false, features = [
+    "http1",
+    "tokio",
+] }
+chrono = { workspace = true, features = ["serde"] }
+reqwest = { version = "0.13.2", default-features = false, features = [
+    "json",
+    "rustls",
+    "stream",
+    "system-proxy",
+] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["serde", "v4"] }
+
+[dev-dependencies]
+axum = { workspace = true, features = ["json"] }
+pretty_assertions = { workspace = true }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }

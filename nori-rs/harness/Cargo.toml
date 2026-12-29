@@ -44,6 +44,7 @@ sha2 = { workspace = true }
 diffy = { workspace = true }
 nori-acp-host = { workspace = true }
 nori-config = { workspace = true }
+nori-tv = { workspace = true }
 notify-rust = { workspace = true }
 regex = { workspace = true }
 shlex = { workspace = true }

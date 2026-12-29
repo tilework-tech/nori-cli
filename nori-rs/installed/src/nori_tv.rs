@@ -13,23 +13,16 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use serde::Deserialize;
-use serde::Serialize;
 use tracing::debug;
 
 use crate::analytics::authenticated_token;
 use crate::analytics::is_human_username;
 use crate::analytics::read_auth;
 
-const CACHE_FILENAME: &str = "nori-tv.json";
 /// The whole check, sign-in renewal included. It runs on its own thread.
 const CHECK_DEADLINE: Duration = Duration::from_secs(15);
 
 static OFFERED: AtomicBool = AtomicBool::new(false);
-
-#[derive(Debug, Serialize, Deserialize)]
-struct CachedAnswer {
-    offered: bool,
-}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,7 +40,7 @@ pub fn nori_tv_offered() -> bool {
 /// Apply the last known answer at once, then check for a new one in the
 /// background. Never blocks on the network.
 pub fn load_nori_tv_offer(nori_home: &Path) {
-    OFFERED.store(read_cached_answer(nori_home), Ordering::Relaxed);
+    OFFERED.store(nori_tv::read_offer(nori_home), Ordering::Relaxed);
     let nori_home = nori_home.to_path_buf();
     let config_root = dirs::home_dir();
     let spawned = std::thread::Builder::new()
@@ -76,7 +69,7 @@ fn refresh(nori_home: PathBuf, config_root: Option<PathBuf>) {
         return;
     };
     OFFERED.store(offered, Ordering::Relaxed);
-    if let Err(error) = write_cached_answer(&nori_home, offered) {
+    if let Err(error) = nori_tv::write_offer(&nori_home, offered) {
         debug!("could not save whether to offer Nori TV: {error}");
     }
 }
@@ -149,21 +142,6 @@ fn is_host_label(org: &str) -> bool {
         && org
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-}
-
-fn read_cached_answer(nori_home: &Path) -> bool {
-    std::fs::read_to_string(nori_home.join(CACHE_FILENAME))
-        .ok()
-        .and_then(|raw| serde_json::from_str::<CachedAnswer>(&raw).ok())
-        .is_some_and(|answer| answer.offered)
-}
-
-fn write_cached_answer(nori_home: &Path, offered: bool) -> anyhow::Result<()> {
-    std::fs::create_dir_all(nori_home)?;
-    let temp = nori_home.join(format!(".{CACHE_FILENAME}.{}.tmp", std::process::id()));
-    std::fs::write(&temp, serde_json::to_vec(&CachedAnswer { offered })?)?;
-    std::fs::rename(&temp, nori_home.join(CACHE_FILENAME))?;
-    Ok(())
 }
 
 #[cfg(test)]
@@ -274,15 +252,5 @@ mod tests {
         )
         .expect("write config");
         assert_eq!(check(Some(home.path())).await, Some(false));
-    }
-
-    #[test]
-    fn remembers_the_last_answer() {
-        let home = tempfile::tempdir().expect("tempdir");
-        assert!(!read_cached_answer(home.path()));
-        write_cached_answer(home.path(), true).expect("write");
-        assert!(read_cached_answer(home.path()));
-        write_cached_answer(home.path(), false).expect("write");
-        assert!(!read_cached_answer(home.path()));
     }
 }

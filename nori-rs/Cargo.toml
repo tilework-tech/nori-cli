@@ -34,6 +34,7 @@ members = [
     "installed",
     "mock-acp-agent",
     "nori-protocol",
+    "nori-tv",
     "skillsets",
     "tui-pty-e2e",
 ]
@@ -73,6 +74,7 @@ codex-stdio-to-uds = { path = "stdio-to-uds" }
 nori-protocol = { path = "nori-protocol" }
 nori-skillsets = { path = "skillsets" }
 nori-tui = { path = "tui" }
+nori-tv = { path = "nori-tv" }
 nori-tui-components = { path = "tui-components" }
 codex-utils-cache = { path = "utils/cache" }
 codex-utils-image = { path = "utils/image" }

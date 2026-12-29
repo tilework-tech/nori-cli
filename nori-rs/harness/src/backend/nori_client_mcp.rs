@@ -62,6 +62,8 @@ use tokio::sync::Mutex;
 use super::thread_goal::GoalStatus;
 use super::*;
 
+const NORI_TV_SERVER: &str = "nori-tv";
+const NORI_TV_PATH: &str = "/nori-tv";
 const DUPLICATE_CREATE_GOAL_ERROR: &str = "cannot create a new goal because this thread already has a goal; use update_goal only when the existing goal is complete";
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -94,6 +96,16 @@ struct UpdateGoalRequest {
     status: GoalCompletion,
 }
 
+#[derive(Deserialize, schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+#[serde(deny_unknown_fields)]
+struct LinkNoriTvRequest {
+    /// The code that Nori TV shows on the TV right now.
+    pairing_code: String,
+    /// What to call the TV, for example Living room TV. The TV shows this name.
+    nickname: String,
+}
+
 /// The only goal transitions the agent may drive through `update_goal`. Other
 /// statuses (active/paused/usage_limited/budget_limited) are owned by the user
 /// or the backend, so they are intentionally not representable here.
@@ -122,6 +134,15 @@ pub(crate) struct NoriClientShared {
     thread_goal_state: Arc<Mutex<thread_goal::ThreadGoalState>>,
     harness: Option<HarnessEvents>,
     delegation_context: Option<crate::session_manager::DelegationContext>,
+    nori_tv: Option<NoriTv>,
+}
+
+/// Nori's own link to the person's TVs.
+#[derive(Clone)]
+struct NoriTv {
+    link: Arc<nori_tv::TvLink>,
+    /// Whether to give the agent the tool that links a TV.
+    offered: bool,
 }
 
 #[derive(Clone)]
@@ -152,6 +173,7 @@ impl NoriClientShared {
                 goal_ext_advertised,
             }),
             delegation_context: None,
+            nori_tv: None,
         }
     }
 }
@@ -171,6 +193,9 @@ impl NoriClientService {
         let mut tool_router = Self::tool_router();
         if shared.delegation_context.is_none() {
             tool_router.remove_route("delegate");
+        }
+        if !shared.nori_tv.as_ref().is_some_and(|tv| tv.offered) {
+            tool_router.remove_route("link_nori_tv");
         }
         Self {
             shared,
@@ -239,6 +264,36 @@ impl NoriClientService {
             state.set_status(status.into(), now)
         };
         Ok(self.respond_with_goal(result).await)
+    }
+
+    #[tool(
+        description = "Link Nori CLI to a TV that runs Nori TV, only when the user asks to connect it to Nori CLI. Nori keeps the sign-in and shows a welcome page on the TV. A code works once and for five minutes. After it succeeds, the user must restart Nori CLI once to get the nori-tv tools."
+    )]
+    async fn link_nori_tv(
+        &self,
+        Parameters(LinkNoriTvRequest {
+            pairing_code,
+            nickname,
+        }): Parameters<LinkNoriTvRequest>,
+    ) -> Result<CallToolResult, McpError> {
+        let Some(NoriTv { link, .. }) = &self.shared.nori_tv else {
+            return Ok(tool_error("Nori TV is not available in this session"));
+        };
+        let tv = match link.pair(&pairing_code, &nickname).await {
+            Ok(tv) => tv,
+            Err(error) => return Ok(tool_error(error.to_string())),
+        };
+        // The TV is linked either way, so this must not read as a failure to link.
+        let welcome_page = match link.show_welcome_page(&tv).await {
+            Ok(()) => "sent".to_string(),
+            Err(error) => format!("not sent: {error}"),
+        };
+        Ok(tool_success(serde_json::json!({
+            "linked": true,
+            "connection_id": tv.connection_id,
+            "welcome_page": welcome_page,
+            "next": "The nori-tv tools load the next time Nori CLI starts.",
+        })))
     }
 
     /// Emit a `ThreadGoalUpdated` client event and render the tool reply for a
@@ -394,6 +449,7 @@ fn status_label(status: GoalStatus) -> &'static str {
 pub(crate) struct NoriClientServer {
     url: String,
     authorization_header_value: String,
+    nori_tv: Option<(String, Arc<nori_tv::TvLink>)>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -402,7 +458,12 @@ impl NoriClientServer {
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .await
             .context("failed to bind local nori-client MCP server")?;
-        let url = format!("http://{}/mcp", listener.local_addr()?);
+        let origin = format!("http://{}", listener.local_addr()?);
+        let url = format!("{origin}/mcp");
+        let nori_tv = shared
+            .nori_tv
+            .as_ref()
+            .map(|tv| (format!("{origin}{NORI_TV_PATH}"), Arc::clone(&tv.link)));
         let authorization_header_value = format!("Bearer {}", uuid::Uuid::new_v4());
         let expected_authorization = Arc::new(authorization_header_value.clone());
 
@@ -413,9 +474,14 @@ impl NoriClientServer {
                 .with_legacy_session_mode(false)
                 .with_sse_keep_alive(None),
         );
-        let router = axum::Router::new().nest_service("/mcp", service).layer(
-            middleware::from_fn_with_state(expected_authorization, require_bearer_token),
-        );
+        let mut router = axum::Router::new().nest_service("/mcp", service);
+        if let Some((_, link)) = &nori_tv {
+            router = router.merge(nori_tv::proxy::router(NORI_TV_PATH, Arc::clone(link)));
+        }
+        let router = router.layer(middleware::from_fn_with_state(
+            expected_authorization,
+            require_bearer_token,
+        ));
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
         let task = tokio::spawn(async move {
             let _ = ready_tx.send(());
@@ -430,6 +496,7 @@ impl NoriClientServer {
         Ok(Self {
             url,
             authorization_header_value,
+            nori_tv,
             task,
         })
     }
@@ -448,6 +515,24 @@ impl NoriClientServer {
             acp::McpServerHttp::new("nori-client", self.url.clone())
                 .headers(vec![self.authorization_header()]),
         )
+    }
+
+    /// Add `nori-client`, and `nori-tv` once a TV is linked. A server that the
+    /// user configured under that name wins.
+    pub(super) fn advertise(&self, mcp_servers: &mut Vec<acp::McpServer>) {
+        mcp_servers.push(self.as_mcp_server());
+        let Some((url, link)) = &self.nori_tv else {
+            return;
+        };
+        let taken = mcp_servers.iter().any(|server| {
+            serde_json::to_value(server).is_ok_and(|server| server["name"] == NORI_TV_SERVER)
+        });
+        if link.is_linked() && !taken {
+            mcp_servers.push(acp::McpServer::Http(
+                acp::McpServerHttp::new(NORI_TV_SERVER, url.clone())
+                    .headers(vec![self.authorization_header()]),
+            ));
+        }
     }
 }
 
@@ -570,6 +655,7 @@ pub(super) async fn register_for_session(
     backend_event_tx: mpsc::Sender<BackendEvent>,
     connected: Arc<AtomicBool>,
     delegation_context: Option<crate::session_manager::DelegationContext>,
+    nori_home: &std::path::Path,
 ) -> Result<Option<PendingNoriClientServer>> {
     if !connection.capabilities().mcp_capabilities.http {
         return Ok(None);
@@ -584,10 +670,19 @@ pub(super) async fn register_for_session(
         goal_ext::GoalExtCapability::from_initialize_meta(connection.initialize_meta()).is_some(),
     );
     shared.delegation_context = delegation_context;
+    shared.nori_tv = match nori_tv::TvLink::new(nori_home) {
+        Ok(link) => Some(NoriTv {
+            link: Arc::new(link),
+            offered: nori_tv::read_offer(nori_home),
+        }),
+        Err(error) => {
+            warn!("Nori TV is not available in this session: {error}");
+            None
+        }
+    };
     let next_server = NoriClientServer::spawn(shared).await?;
-    let advertised_server = next_server.as_mcp_server();
     let previous_connected = connected.swap(false, Ordering::Relaxed);
-    mcp_servers.push(advertised_server);
+    next_server.advertise(mcp_servers);
 
     Ok(Some(PendingNoriClientServer {
         server: Some(next_server),
@@ -1082,5 +1177,70 @@ mod tests {
         assert!(content.text.contains("first divergent protocol boundary"));
 
         client.cancel().await.expect("client should shut down");
+    }
+
+    #[tokio::test]
+    async fn nori_tv_appears_when_offered_and_once_linked() {
+        use rmcp::ServiceExt;
+
+        let home = tempfile::tempdir().expect("tempdir");
+        let spawn = |offered| {
+            let shared = NoriClientShared {
+                nori_tv: Some(NoriTv {
+                    link: Arc::new(nori_tv::TvLink::new(home.path()).expect("link")),
+                    offered,
+                }),
+                ..NoriClientShared::default()
+            };
+            NoriClientServer::spawn(shared)
+        };
+        let advertised = |server: &NoriClientServer, mut servers: Vec<acp::McpServer>| {
+            server.advertise(&mut servers);
+            serde_json::to_value(servers).expect("json")
+        };
+
+        for offered in [false, true] {
+            let server = spawn(offered).await.expect("server");
+            let transport = authenticated_transport(
+                server.url().to_string(),
+                server.authorization_header_value.clone(),
+            );
+            let client = ().serve(transport).await.expect("client");
+            let tools = client.list_all_tools().await.expect("tools");
+            assert_eq!(
+                tools.iter().any(|tool| tool.name == "link_nori_tv"),
+                offered
+            );
+            client.cancel().await.expect("client should shut down");
+        }
+
+        let server = spawn(true).await.expect("server");
+        let unlinked = advertised(&server, Vec::new());
+        assert_eq!(unlinked.as_array().expect("servers").len(), 1);
+
+        std::fs::write(
+            home.path().join("nori-tv-link.json"),
+            json!({
+                "connector_id": "connector",
+                "access_token": "pca_secret",
+                "refresh_token": "pcr_secret",
+                "access_expires_at": "2030-01-01T00:00:00Z",
+            })
+            .to_string(),
+        )
+        .expect("write link");
+        let linked = advertised(&server, Vec::new());
+        assert_eq!(linked[1]["name"], "nori-tv");
+        assert_eq!(
+            linked[1]["url"],
+            server.url().replace("/mcp", "/nori-tv").as_str()
+        );
+        assert_eq!(linked[1]["headers"], linked[0]["headers"]);
+        assert!(!linked.to_string().contains("secret"));
+
+        let own = acp::McpServer::Http(acp::McpServerHttp::new("nori-tv", "https://own.example"));
+        let configured = advertised(&server, vec![own]);
+        assert_eq!(configured.as_array().expect("servers").len(), 2);
+        assert_eq!(configured[0]["url"], "https://own.example");
     }
 }

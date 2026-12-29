@@ -18,6 +18,7 @@ anyhow = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
 dirs = { workspace = true }
 nori-harness = { workspace = true }
+nori-tv = { workspace = true }
 reqwest13 = { package = "reqwest", version = "0.13", default-features = false, features = [
     "form",
     "json",

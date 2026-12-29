@@ -538,6 +538,8 @@ dependencies = [
  "pin-project-lite",
  "rustversion",
  "serde",
+ "serde_json",
+ "serde_path_to_error",
  "sha1",
  "sync_wrapper",
  "tokio",
@@ -3884,6 +3886,7 @@ dependencies = [
  "nori-auth-providers",
  "nori-config",
  "nori-protocol",
+ "nori-tv",
  "notify-rust",
  "oauth2",
  "pretty_assertions",
@@ -3944,6 +3947,7 @@ dependencies = [
  "dirs",
  "libc",
  "nori-harness",
+ "nori-tv",
  "pretty_assertions",
  "reqwest 0.13.4",
  "semver",
@@ -4075,6 +4079,23 @@ dependencies = [
  "textwrap 0.16.2",
  "unicode-segmentation",
  "unicode-width 0.2.1",
+]
+
+[[package]]
+name = "nori-tv"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "pretty_assertions",
+ "reqwest 0.13.4",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.17",
+ "tokio",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

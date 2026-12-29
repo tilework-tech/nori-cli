@@ -64,7 +64,7 @@ impl AcpBackend {
         let previous_goal_mcp_connected = {
             let goal_mcp_http_server = self.goal_mcp_http_server.lock().await;
             if let Some(server) = goal_mcp_http_server.as_ref() {
-                mcp_servers.push(server.as_mcp_server());
+                server.advertise(&mut mcp_servers);
                 Some(self.goal_mcp_connected.swap(false, Ordering::Relaxed))
             } else {
                 None
@@ -80,6 +80,7 @@ impl AcpBackend {
                 self.backend_event_tx.clone(),
                 Arc::clone(&self.goal_mcp_connected),
                 self.delegation_context.clone(),
+                &self.nori_home,
             )
             .await
             {

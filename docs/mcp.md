@@ -22,6 +22,8 @@ order:
    ("The ACP face").
 3. `nori-client`, when the agent supports HTTP MCP (see
    [The `nori-client` server](#the-nori-client-server)).
+4. `nori-tv`, when the agent got `nori-client` from Nori and a TV is linked
+   (see [The `nori-tv` server](#the-nori-tv-server)).
 
 Nori builds the list again for every session it starts: new, loaded,
 resumed, or swapped after compaction or fork. Read-only side sessions on a
@@ -166,6 +168,7 @@ and one for agents without it.
 | `get_goal` | none | Returns `{"goal": ...}`: the session's goal with status, token use, and elapsed time, or `null` |
 | `create_goal` | `objective` | Starts an active goal. Fails when a goal exists. |
 | `update_goal` | `status`: `complete` or `blocked` | Marks the goal achieved or blocked. Other transitions belong to the user and Nori. |
+| `link_nori_tv` | `pairing_code`, `nickname` | Links a TV and shows a welcome page on it. Listed only when an organization you belong to has Nori TV on. Not on a managed host. |
 | `delegate` | `agent`, `task` | Starts a child session. Listed only in sessions the session manager runs. Rules are in [turns](turns.md). |
 
 Goal rules are in [turns](turns.md). On a managed host the goal tools work on
@@ -190,7 +193,30 @@ All resources are Markdown.
 | `debug_acp_wire_protocol` | `nori://help/acp-wire-logs`: build a timeline from ACP wire logs |
 | `answer_nori_cli_question` | `nori://context/repo`: answer from the Nori CLI source |
 
+## The `nori-tv` server
+
+`nori-tv` lets the agent put pages and pictures on TVs that run Nori TV. Its
+tools come from the Nori TV service, `https://tv-mcp.noriagentic.com`.
+
+- **Linking:** the agent calls `link_nori_tv` with the code on the TV. The
+  first TV gives Nori a sign-in, saved in `$NORI_HOME/nori-tv-link.json`.
+  Later TVs join the same sign-in. There is no browser step.
+- **When the agent gets it:** in every session that starts while a TV is
+  linked. The session that links the first TV does not have it yet. A
+  `[mcp_servers.nori-tv]` entry replaces it.
+- **Transport:** the `nori-client` server also answers at
+  `http://127.0.0.1:<random port>/nori-tv`, with the same local token. It
+  forwards each request to the service and adds the sign-in. The agent never
+  gets the sign-in.
+- **Renewal:** the sign-in lasts 15 minutes. Nori renews it before a request
+  that needs it, or when the service refuses it. A renewal token works once,
+  so Nori processes take turns through `$NORI_HOME/nori-tv-link.lock`.
+- **Ending it:** when the service refuses a renewal, Nori deletes the saved
+  sign-in. The TV must be linked again.
+
 ## Code
+
+- `nori-rs/nori-tv`: the TV link, its sign-in, and the loopback route.
 
 - `nori-rs/nori-config/src/config_types.rs` (`McpServerConfig`): the schema.
 - `nori-rs/nori-config/src/loader.rs` (`resolve_mcp_servers`): the reserved

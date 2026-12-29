@@ -121,6 +121,7 @@ runtime), `acp-host`, `tui`, `nori-config`, and `nori-protocol`. Other crates:
 
 - `auth-providers`: sign-in detection and saved API keys per provider.
 - `installed`: install tracking.
+- `nori-tv`: the link to Nori TV, its sign-in, and the loopback route agents use.
 - `skillsets`: client for the `nori-skillsets` CLI.
 - `tui-components`: reusable Ratatui components, including `onigiri`, the animated
   first-launch welcome above the setup form (`tui/src/nori/onboarding/`). Its implementation, tests,
