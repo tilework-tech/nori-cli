@@ -11,7 +11,11 @@ use super::CatalogAgent;
 
 /// Text in every form of the archived Python Kimi CLI (its launcher scripts
 /// and its single-file builds) and in no form of Kimi Code.
-const PYTHON_KIMI: &[u8] = b"kimi_cli";
+const PYTHON_KIMI: &[&[u8]] = &[b"kimi_cli"];
+
+/// Text in Go programs: a section name on Linux and macOS, the build ID on
+/// macOS and Windows.
+const GO_PROGRAM: &[&[u8]] = &[b"gopclntab", b"Go build ID: "];
 
 /// How much of each end of a program is searched for a marker.
 const MARKER_WINDOW: u64 = 1024 * 1024;
@@ -20,14 +24,20 @@ const MARKER_WINDOW: u64 = 1024 * 1024;
 struct LocalProgram {
     id: &'static str,
     commands: &'static [&'static str],
-    /// For a program name two agents share: text the program must contain
-    /// (`true`) or must not contain (`false`).
-    marker: Option<(&'static [u8], bool)>,
+    /// For a name another program shares: texts of which the program must
+    /// contain one (`true`) or must contain none (`false`).
+    marker: Option<(&'static [&'static [u8]], bool)>,
 }
 
 /// Agents whose program name does not follow from their registry entry. An
 /// archive entry names its program; an npm or PyPI package name does not.
 const LOCAL_PROGRAMS: &[LocalProgram] = &[
+    // The database migration tool `goose` is written in Go, the agent in Rust.
+    LocalProgram {
+        id: "goose",
+        commands: &["goose"],
+        marker: Some((GO_PROGRAM, false)),
+    },
     LocalProgram {
         id: "kimi-code",
         commands: &["kimi"],
@@ -68,8 +78,8 @@ pub(super) fn find(agent: &CatalogAgent, path: &OsStr) -> Option<PathBuf> {
         which::which_in_all(command, Some(path), &cwd)
             .ok()?
             .find(|program| {
-                marker.is_none_or(|(text, expected)| {
-                    contains(program, text).is_ok_and(|found| found == expected)
+                marker.is_none_or(|(texts, expected)| {
+                    contains_any(program, texts).is_ok_and(|found| found == expected)
                 })
             })
     })
@@ -79,9 +89,10 @@ fn known(agent: &CatalogAgent) -> Option<&'static LocalProgram> {
     LOCAL_PROGRAMS.iter().find(|known| known.id == agent.id)
 }
 
-/// Whether the start or the end of `program` contains `text`. A single-file
-/// build keeps its table of contents at the end.
-fn contains(program: &Path, text: &[u8]) -> std::io::Result<bool> {
+/// Whether the start or the end of `program` contains one of `texts`. That is
+/// where a program keeps its section names, and a single-file build its table
+/// of contents.
+fn contains_any(program: &Path, texts: &[&[u8]]) -> std::io::Result<bool> {
     let mut file = std::fs::File::open(program)?;
     let length = file.metadata()?.len();
     let mut searched = Vec::new();
@@ -93,5 +104,7 @@ fn contains(program: &Path, text: &[u8]) -> std::io::Result<bool> {
         file.seek(SeekFrom::Start(start))?;
         file.take(MARKER_WINDOW).read_to_end(&mut searched)?;
     }
-    Ok(searched.windows(text.len()).any(|window| window == text))
+    Ok(texts
+        .iter()
+        .any(|text| searched.windows(text.len()).any(|window| window == *text)))
 }

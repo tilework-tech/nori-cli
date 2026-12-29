@@ -170,6 +170,22 @@ fn each_kimi_generation_runs_only_its_own_program() {
     );
 }
 
+/// A widely used database migration tool is also called `goose`.
+#[test]
+fn an_unrelated_program_with_the_agents_name_is_passed_over() {
+    let machine = Machine::new();
+    let mut migration_tool = vec![0; 3 * 1024 * 1024];
+    migration_tool.extend(b".gopclntab");
+    let path = machine.program("goose");
+    std::fs::write(&path, migration_tool).expect("write the migration tool");
+
+    let launch = machine.launch(&featured("goose"));
+    assert!(launch.needs_download(), "ran {}", launch.command);
+
+    let agent = machine.install("later-bin", "goose", "the agent");
+    assert_eq!(machine.launch(&featured("goose")).command, agent);
+}
+
 #[test]
 fn without_a_local_program_the_archive_for_this_machine_is_downloaded() {
     for (target, file) in [

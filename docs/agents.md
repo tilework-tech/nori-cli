@@ -188,9 +188,9 @@ your platform or `npx`.
   kept [under `NORI_HOME`](storage.md); npm and PyPI packages stay in the caches
   of `npx` and `uvx`. When a newer version cannot be downloaded, Nori says so
   and starts the version it has.
-- **Two programs named `kimi`.** Kimi Code and the archived Python Kimi CLI
-  both install `kimi`. Nori looks inside the program to tell them apart and
-  never starts one as the other.
+- **Shared program names.** Kimi Code and the archived Python Kimi CLI both
+  install `kimi`, and a database migration tool is also called `goose`. Nori
+  looks inside the program to tell them apart and skips the wrong one.
 - **Environment.** Variables in the entry are set only when your environment
   does not set them.
 - `[[agents]]`, `NORI_ACP_COMMAND_<ID>`, and
