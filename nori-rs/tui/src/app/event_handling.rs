@@ -1308,9 +1308,12 @@ impl App {
                     .update_agent_registry(&self.agent_listings(), freshness);
             }
             AppEvent::SaveAgentPicker {
+                listings,
                 checked,
                 opened_from,
-            } => self.save_agent_picker(checked, opened_from).await,
+            } => {
+                self.save_agent_picker(listings, checked, opened_from).await;
+            }
             AppEvent::ReturnToAgentPicker => self.chat_widget.open_agent_popup(),
             AppEvent::AgentSpawnFailed { agent_name, error } => {
                 tracing::warn!(

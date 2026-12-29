@@ -60,6 +60,8 @@ pub(crate) enum Freshness {
 }
 
 pub(crate) struct RegistryPickerView {
+    /// The agents behind the rows.
+    listings: Vec<AgentListing>,
     state: PickerState<String>,
     freshness: Freshness,
     opened_from: OpenedFrom,
@@ -69,7 +71,7 @@ pub(crate) struct RegistryPickerView {
 
 impl RegistryPickerView {
     pub(crate) fn new(
-        listings: &[AgentListing],
+        listings: Vec<AgentListing>,
         freshness: Freshness,
         opened_from: OpenedFrom,
         app_event_tx: AppEventSender,
@@ -90,7 +92,7 @@ impl RegistryPickerView {
                 })
                 .hide_below(56),
         ];
-        let mut state = PickerState::new("Agents in /agent", columns, items(listings))
+        let mut state = PickerState::new("Agents in /agent", columns, items(&listings))
             .mode(PickerMode::Multi)
             // Names have spaces, and Space checks a row, so a search must match
             // without them.
@@ -103,6 +105,7 @@ impl RegistryPickerView {
             .map(|listing| listing.slug.clone())
             .collect();
         let mut view = Self {
+            listings,
             state,
             freshness,
             opened_from,
@@ -134,6 +137,7 @@ impl RegistryPickerView {
         match self.state.handle(action) {
             PickerOutcome::Submitted(checked) => {
                 self.app_event_tx.send(AppEvent::SaveAgentPicker {
+                    listings: std::mem::take(&mut self.listings),
                     checked,
                     opened_from: self.opened_from,
                 });
@@ -246,6 +250,7 @@ impl BottomPaneView for RegistryPickerView {
             .retain(|key| listings.iter().any(|listing| listing.slug == *key));
         self.state.selected_keys.append(&mut checked);
         self.state.replace_items(items(listings));
+        self.listings = listings.to_vec();
         self.freshness = freshness;
         self.describe();
         true

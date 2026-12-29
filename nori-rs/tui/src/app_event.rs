@@ -483,8 +483,10 @@ pub(crate) enum AppEvent {
         freshness: crate::nori::registry_picker::Freshness,
     },
 
-    /// Make `/agent` list exactly the `checked` agents of the checklist.
+    /// Make `/agent` list exactly the `checked` agents of the checklist, which
+    /// had these `listings` on screen.
     SaveAgentPicker {
+        listings: Vec<nori_harness::agent_picker::AgentListing>,
         checked: Vec<String>,
         opened_from: crate::nori::registry_picker::OpenedFrom,
     },

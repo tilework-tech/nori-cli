@@ -88,6 +88,7 @@ pub fn agent_listings() -> Vec<AgentListing> {
         .filter(|agent| agent.in_picker)
         .map(|agent| agent.agent_name)
         .collect();
+    let host = crate::catalog::Host::current().ok();
     let mut listings: Vec<AgentListing> = crate::registry::get_registry()
         .into_iter()
         .map(|agent| {
@@ -110,7 +111,7 @@ pub fn agent_listings() -> Vec<AgentListing> {
                 ),
             };
             AgentListing {
-                status: status(&agent.slug),
+                status: status(&agent, host.as_ref()),
                 shown: shown.contains(&agent.slug),
                 slug: agent.slug,
                 name: agent.name,
@@ -129,8 +130,16 @@ pub fn agent_listings() -> Vec<AgentListing> {
     listings
 }
 
-fn status(slug: &str) -> &'static str {
-    let Ok(config) = crate::registry::get_agent_config(slug) else {
+fn status(agent: &RegisteredAgent, host: Option<&crate::catalog::Host>) -> &'static str {
+    let config = match (&agent.catalog, host) {
+        // Most rows are catalog agents. Asking for each by its ID would look
+        // through the whole registry every time.
+        (Some(entry), Some(host)) if !crate::adapter_launch::is_overridden(&agent.slug) => {
+            crate::catalog::agent_config_on(entry, None, false, host)
+        }
+        _ => crate::registry::get_agent_config(&agent.slug),
+    };
+    let Ok(config) = config else {
         return "not available";
     };
     let program = std::path::Path::new(&config.command)

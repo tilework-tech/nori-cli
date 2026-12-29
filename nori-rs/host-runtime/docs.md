@@ -76,8 +76,8 @@ the transport types through `nori_harness::remote_agent`, not through
   reads the table.
 - The `agent` option lists `list_picker_agents`, which always includes the
   current agent. A requested agent is checked against `list_available_agents`,
-  so a client can start one the option does not list. That check reads the
-  registry copy on disk and never refreshes it.
+  so a client can start one the option does not list. That check
+  (`registry::knows_agent`) reads the registry again before it refuses an ID.
 - `host/acp/picker.rs` downloads an agent before its preparation timeout
   starts.
 - The ACP `sessionId` the face shows is the conversation ID.

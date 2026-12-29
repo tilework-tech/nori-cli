@@ -50,7 +50,7 @@ impl App {
         };
         self.chat_widget
             .show_agent_registry(RegistryPickerView::new(
-                &self.agent_listings(),
+                self.agent_listings(),
                 freshness,
                 opened_from,
                 self.app_event_tx.clone(),
@@ -58,13 +58,14 @@ impl App {
     }
 
     /// Save which agents `/agent` lists and use it from now on. Sessions of a
-    /// hidden agent are not touched.
+    /// hidden agent are not touched. Only agents in `listings`, the rows the
+    /// person saw, can change: the registry may have grown since.
     pub(super) async fn save_agent_picker(
         &mut self,
+        listings: Vec<AgentListing>,
         checked: Vec<String>,
         opened_from: OpenedFrom,
     ) {
-        let listings = self.agent_listings();
         let selection = nori_harness::agent_picker::selection_of(
             &listings,
             &checked,

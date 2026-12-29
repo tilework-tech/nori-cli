@@ -34,6 +34,16 @@ pub(crate) fn agent_config(
     pin: Option<&str>,
     has_command_override: bool,
 ) -> Result<AcpAgentConfig> {
+    agent_config_on(entry, pin, has_command_override, &Host::current()?)
+}
+
+/// [`agent_config`] for a `host` the caller already looked at.
+pub(crate) fn agent_config_on(
+    entry: &CatalogAgent,
+    pin: Option<&str>,
+    has_command_override: bool,
+    host: &Host,
+) -> Result<AcpAgentConfig> {
     let CatalogLaunch {
         command,
         args,
@@ -42,7 +52,7 @@ pub(crate) fn agent_config(
         auth_hint,
         download_notice,
         install,
-    } = match super::launch(entry, pin, &Host::current()?) {
+    } = match super::launch(entry, pin, host) {
         Err(_) if has_command_override => CatalogLaunch {
             command: String::new(),
             args: Vec::new(),

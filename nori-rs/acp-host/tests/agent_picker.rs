@@ -195,3 +195,21 @@ fn a_saved_selection_lists_exactly_what_was_checked_and_keeps_unknown_agents() {
         assert_eq!(listed, checked);
     });
 }
+
+/// The registry copy can arrive between opening the checklist and saving it.
+#[test]
+#[serial]
+fn an_agent_that_was_not_offered_keeps_its_place_in_the_selection() {
+    with_registry(AgentPickerToml::default(), || {
+        let offered: Vec<AgentListing> = agent_listings()
+            .into_iter()
+            .filter(|listing| listing.origin != AgentOrigin::Registry)
+            .collect();
+        let current = AgentPickerToml {
+            show: names(&["birch"]),
+            hide: Vec::new(),
+        };
+
+        assert_eq!(selection_of(&offered, &names(DEFAULT), &current), current);
+    });
+}

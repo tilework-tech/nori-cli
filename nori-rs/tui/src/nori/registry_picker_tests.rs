@@ -53,7 +53,7 @@ fn open(opened_from: OpenedFrom) -> Fixture {
     let (tx, events) = unbounded_channel();
     Fixture {
         view: RegistryPickerView::new(
-            &listings(),
+            listings(),
             Freshness::Checking,
             opened_from,
             AppEventSender::new(tx),
@@ -72,6 +72,15 @@ impl Fixture {
         self.press(KeyCode::Char('/'));
         for character in text.chars() {
             self.press(KeyCode::Char(character));
+        }
+    }
+
+    fn saved_listings(&mut self) -> Vec<String> {
+        match self.events.try_recv() {
+            Ok(AppEvent::SaveAgentPicker { listings, .. }) => {
+                listings.into_iter().map(|listing| listing.slug).collect()
+            }
+            other => panic!("nothing was saved: {other:?}"),
         }
     }
 
@@ -195,4 +204,16 @@ fn a_registry_that_arrives_late_keeps_what_was_checked_meanwhile() {
     );
     fixture.press(KeyCode::Enter);
     assert_eq!(fixture.saved(), ["birch", "goose", "lab"]);
+}
+
+/// An agent that arrived after the last redraw was never offered, so saving
+/// must not count it as unchecked.
+#[test]
+fn saving_names_the_agents_that_were_on_screen() {
+    let mut fixture = open(OpenedFrom::Command);
+
+    fixture.press(KeyCode::Enter);
+
+    let on_screen: Vec<String> = listings().into_iter().map(|listing| listing.slug).collect();
+    assert_eq!(fixture.saved_listings(), on_screen);
 }
