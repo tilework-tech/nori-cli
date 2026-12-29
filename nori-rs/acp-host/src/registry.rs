@@ -741,8 +741,8 @@ impl AcpAgentConfig {
         let Some(install) = self.install.take() else {
             return Ok(());
         };
-        if let Some(command) = crate::catalog::run_install(&install, notify).await? {
-            self.command = command;
+        if let Some(stand_in) = crate::catalog::run_install(&install, notify).await? {
+            stand_in.apply(&mut self.command, &mut self.args);
         }
         self.download_notice = None;
         Ok(())

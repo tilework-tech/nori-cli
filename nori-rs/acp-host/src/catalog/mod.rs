@@ -18,6 +18,7 @@ mod local;
 mod platform;
 mod registered;
 mod resolve;
+mod stand_in;
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;

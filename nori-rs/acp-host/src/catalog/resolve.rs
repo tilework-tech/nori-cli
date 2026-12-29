@@ -175,6 +175,13 @@ pub fn launch(agent: &CatalogAgent, pin: Option<&str>, host: &Host) -> Result<Ca
         });
     }
 
+    let last_good = |source: &str| {
+        pin.is_none().then(|| {
+            host.agents_dir
+                .join(id)
+                .join(format!(".last-{source}-package"))
+        })
+    };
     if let Some(package) = &distribution.npx {
         if let Some(npx) = host.find("npx") {
             let (spec, version) = pinned(package, pin, version, "@");
@@ -184,7 +191,9 @@ pub fn launch(agent: &CatalogAgent, pin: Option<&str>, host: &Host) -> Result<Ca
                 .chain(package.args.iter().cloned())
                 .collect();
             let install = (!npx_has_cached(host.npm_cache.as_deref(), std::slice::from_ref(&spec)))
-                .then(|| Install::npx(name, &version, npx.clone(), spec.clone()));
+                .then(|| {
+                    Install::npx(agent, &version, npx.clone(), spec.clone(), last_good("npm"))
+                });
             let typed = format!("npx --yes {spec}");
             return Ok(started(npx, args, &package.env, typed, install));
         }
@@ -203,7 +212,13 @@ pub fn launch(agent: &CatalogAgent, pin: Option<&str>, host: &Host) -> Result<Ca
                 .map(str::to_owned)
                 .chain(package.args.iter().cloned())
                 .collect();
-            let install = Install::uvx(name, &version, uvx.clone(), spec.clone());
+            let install = Install::uvx(
+                agent,
+                &version,
+                uvx.clone(),
+                spec.clone(),
+                last_good("pypi"),
+            );
             let typed = format!("uvx {spec}");
             return Ok(started(uvx, args, &package.env, typed, Some(install)));
         }
