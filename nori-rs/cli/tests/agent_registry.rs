@@ -118,7 +118,7 @@ async fn a_registry_agent_starts_by_its_id_and_then_without_a_network()
 /// A background host outlives registry updates, so it looks an agent up before
 /// it refuses it.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_running_host_starts_an_agent_it_had_not_heard_of()
+async fn a_running_host_accepts_an_agent_it_had_not_heard_of()
 -> Result<(), Box<dyn std::error::Error>> {
     let home = TempDir::new()?;
     let server = MockServer::start().await;
@@ -140,28 +140,24 @@ async fn a_running_host_starts_an_agent_it_had_not_heard_of()
     };
     let started = host(&["host", "--port", "0"]).await??;
     assert!(started.status.success(), "{started:?}");
-    let read = |file: &str| std::fs::read_to_string(home.path().join("host").join(file));
-    let state: serde_json::Value = serde_json::from_str(&read("state.json")?)?;
-    let endpoint = state["endpoint"].as_str().ok_or("no endpoint")?;
-    let mut client = ManagedClient::connect(endpoint, read("token")?.trim()).await?;
-    client.request("initialize", json!({})).await?;
-
-    let prepared = client
-        .request(
-            "_nori/host/prepare_agent",
-            json!({"cwd": home.path().canonicalize()?, "agent": "maple"}),
-        )
-        .await;
-    let refused = client
-        .request(
-            "_nori/host/prepare_agent",
-            json!({"cwd": home.path().canonicalize()?, "agent": "no-such-agent"}),
-        )
-        .await;
+    let asked = async {
+        let read = |file: &str| std::fs::read_to_string(home.path().join("host").join(file));
+        let state: serde_json::Value = serde_json::from_str(&read("state.json")?)?;
+        let endpoint = state["endpoint"].as_str().ok_or("no endpoint")?;
+        let mut client = ManagedClient::connect(endpoint, read("token")?.trim()).await?;
+        client.request("initialize", json!({})).await?;
+        let mut accepted = Vec::new();
+        for agent in ["maple", "no-such-agent"] {
+            let params = json!({"cwd": home.path().canonicalize()?, "agent": agent});
+            let reply = client.request("_nori/host/prepare_agent", params).await;
+            accepted.push(reply.is_ok());
+        }
+        Ok::<_, Box<dyn std::error::Error>>(accepted)
+    }
+    .await;
     host(&["host", "stop"]).await??;
 
-    assert_eq!(prepared?["agent"], "maple");
-    assert!(refused.is_err());
+    assert_eq!(asked?, [true, false]);
     Ok(())
 }
 

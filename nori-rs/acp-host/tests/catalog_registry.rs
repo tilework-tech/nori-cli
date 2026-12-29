@@ -300,7 +300,15 @@ async fn waiting_for_another_refresh_counts_towards_the_time_limit() {
     let store = fixture.store();
     let patient = store.clone();
     let slow = tokio::spawn(async move { patient.refresh(Duration::from_secs(20)).await });
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    while fixture
+        .server
+        .received_requests()
+        .await
+        .expect("requests")
+        .is_empty()
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 
     let started = std::time::Instant::now();
     store
