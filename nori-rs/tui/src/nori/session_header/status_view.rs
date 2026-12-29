@@ -254,6 +254,8 @@ pub(crate) struct StatusViewModel {
     pub(crate) context: ContextStatus,
     /// Token usage breakdown from the transcript.
     pub(crate) token_breakdown: Option<TranscriptTokenUsage>,
+    /// Title the header with this agent name instead of the Nori wordmark.
+    pub(crate) unbranded_title: Option<String>,
 }
 
 impl StatusViewModel {
@@ -276,6 +278,7 @@ impl StatusViewModel {
             git: GitStatus::default(),
             context: ContextStatus::default(),
             token_breakdown: None,
+            unbranded_title: None,
         }
     }
 

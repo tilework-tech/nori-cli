@@ -418,6 +418,40 @@ fn shading_paints_one_even_band() {
 }
 
 #[test]
+fn an_unbranded_card_heads_itself_session_ended() {
+    let mut model = exit_card_fixture(ExitToolsFixture::None, ExitFieldsFixture::NotResumable);
+    model.unbranded = true;
+
+    let text = plain(&exit_card_lines(&model, 80, ExitCardPaint::plain()));
+
+    assert_eq!(
+        text,
+        vec![
+            "  Session ended".to_string(),
+            String::new(),
+            "  Session      019a7c3e-5b21-7f4d-9e08-6c2a1d4b8f37".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn unbranded_terminal_snapshots() {
+    for (name, width) in [("unbranded_80", 80), ("unbranded_24", 24)] {
+        let mut model = exit_card_fixture(ExitToolsFixture::Few, ExitFieldsFixture::Full);
+        model.unbranded = true;
+        let rows = terminal_rows(
+            exit_card_lines(&model, width, ExitCardPaint::plain()),
+            width,
+        );
+        let framed: Vec<String> = rows
+            .iter()
+            .map(|row| format!("{row:<w$}|", w = usize::from(width)))
+            .collect();
+        insta::assert_snapshot!(name, framed.join("\n"));
+    }
+}
+
+#[test]
 fn zero_width_renders_nothing() {
     assert_eq!(card(STRESS.0, STRESS.1, 0), Vec::<Line<'static>>::new());
 }

@@ -117,9 +117,11 @@ impl HistoryCell for NoriSessionHeaderCell {
 
         // The prompt marker is the sole Nori accent. The title and version use
         // ordinary text hierarchy and the block deliberately has no surface or border.
-        let title = match &self.face {
-            Some(face) => face.title_line(),
-            None => Line::from(vec![
+        // An unbranded header is titled with the agent name alone.
+        let title = match (&self.model.unbranded_title, &self.face) {
+            (Some(name), _) => Line::from(vec!["  ".into(), name.clone().bold()]),
+            (None, Some(face)) => face.title_line(),
+            (None, None) => Line::from(vec![
                 Span::from("  〉").green(),
                 Span::from("nori CLI").bold(),
                 Span::from(format!(" v{}", self.model.version)).dim(),

@@ -299,6 +299,8 @@ impl NoriConfig {
                 .custom_working_message_list
                 .clone()
                 .unwrap_or_default(),
+            branding: toml.tui.branding.unwrap_or(true),
+            loading_message: toml.tui.loading_message.clone(),
             auto_worktree,
             footer_segment_config: super::types::FooterSegmentConfig::from_toml(
                 &toml.tui.footer_segments,

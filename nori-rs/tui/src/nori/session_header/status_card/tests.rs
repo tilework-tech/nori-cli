@@ -224,6 +224,40 @@ fn compact_block_uses_the_prompt_accent_and_plain_labels() {
 }
 
 #[test]
+fn an_unbranded_header_is_titled_with_the_agent_name() {
+    let mut view = model("goose", "/home/user/project");
+    view.unbranded_title = Some("Goose".to_string());
+
+    let rendered = render(view, DisplayMode::Compact);
+
+    assert_eq!(rendered.lines().next(), Some("  Goose"));
+    assert!(
+        !rendered.contains("nori CLI") && !rendered.contains('〉'),
+        "an unbranded header carries no Nori branding, got:\n{rendered}"
+    );
+}
+
+#[test]
+fn an_unbranded_header_ignores_the_startup_face() {
+    let mut view = model("goose", "/home/user/project");
+    view.unbranded_title = Some("Goose".to_string());
+    let cell = NoriSessionHeaderCell::new(view)
+        .with_display_mode(DisplayMode::Compact)
+        .with_face(crate::nori::session_header::StartupFace::settled("test"));
+
+    let rendered = render_lines(&cell.display_lines(80));
+
+    assert_eq!(rendered.lines().next(), Some("  Goose"));
+}
+
+#[test]
+fn unbranded_compact_snapshot() {
+    let mut view = model("goose", "/home/user/project");
+    view.unbranded_title = Some("Goose".to_string());
+    insta::assert_snapshot!(render(view, DisplayMode::Compact));
+}
+
+#[test]
 fn compact_block_summarizes_location_and_approvals() {
     let mut view = model("claude-code", "/home/user/project");
     view.approval_mode_label = Some("Agent".to_string());

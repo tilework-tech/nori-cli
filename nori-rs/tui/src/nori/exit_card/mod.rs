@@ -87,6 +87,8 @@ pub struct ExitCardModel {
     pub stats: SessionStats,
     pub context: Option<ExitContext>,
     pub cost: Option<SessionCost>,
+    /// Head the card `Session ended` instead of `〉nori CLI  session ended`.
+    pub unbranded: bool,
 }
 
 /// How the card is painted.
@@ -161,7 +163,7 @@ pub fn exit_card_lines(
     if width == 0 {
         return Vec::new();
     }
-    let mut card = header_lines(width);
+    let mut card = header_lines(width, model.unbranded);
     for section in [activity_rows(model, width), usage_rows(model)] {
         if section.is_empty() {
             continue;
@@ -180,15 +182,19 @@ pub fn exit_card_lines(
     }
 }
 
-fn header_lines(width: usize) -> Vec<Line<'static>> {
+fn header_lines(width: usize, unbranded: bool) -> Vec<Line<'static>> {
     let inset = layout::inset_for(width);
-    let marker = "〉";
-    let items = vec![
-        vec![Span::from("nori CLI").bold()],
-        vec![Span::from("session ended").dim()],
-    ];
+    let (marker, items, separator) = if unbranded {
+        ("", vec![vec!["Session".bold()], vec!["ended".bold()]], " ")
+    } else {
+        (
+            "〉",
+            vec![vec!["nori CLI".bold()], vec!["session ended".dim()]],
+            "  ",
+        )
+    };
     let avail = width.saturating_sub(inset + marker.width()).max(1);
-    layout::flow_with(&items, avail, "  ")
+    layout::flow_with(&items, avail, separator)
         .into_iter()
         .enumerate()
         .map(|(index, spans)| {

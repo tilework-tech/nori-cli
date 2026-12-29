@@ -1767,6 +1767,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: Some(ModelOverrideToml {
                 env: Some("MY_MODEL".to_string()),
                 arg: None,
@@ -1808,6 +1809,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: Some(ModelOverrideToml {
                 env: None,
                 arg: Some("--model".to_string()),
@@ -1848,6 +1850,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         initialize_registry(vec![custom]).unwrap();
@@ -2088,6 +2091,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         let registry = build_registry(vec![custom]).unwrap();
@@ -2117,6 +2121,7 @@ mod tests {
             context_window_size: Some(300_000),
             auth_hint: Some("Use my auth".to_string()),
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         let registry = build_registry(vec![custom_claude]).unwrap();
@@ -2146,6 +2151,7 @@ mod tests {
                 context_window_size: None,
                 auth_hint: None,
                 transcript_base_dir: None,
+                loading_message: None,
                 model_override: None,
             },
             AgentConfigToml {
@@ -2161,6 +2167,7 @@ mod tests {
                 context_window_size: None,
                 auth_hint: None,
                 transcript_base_dir: None,
+                loading_message: None,
                 model_override: None,
             },
         ];
@@ -2188,6 +2195,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         initialize_registry(vec![custom]).unwrap();
@@ -2220,6 +2228,7 @@ mod tests {
             context_window_size: None,
             auth_hint: Some("Set KEY env var".to_string()),
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         initialize_registry(vec![custom]).unwrap();
@@ -2251,6 +2260,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         initialize_registry(vec![custom]).unwrap();
@@ -2282,6 +2292,7 @@ mod tests {
             context_window_size: None,
             auth_hint: None,
             transcript_base_dir: None,
+            loading_message: None,
             model_override: None,
         };
         initialize_registry(vec![custom]).unwrap();

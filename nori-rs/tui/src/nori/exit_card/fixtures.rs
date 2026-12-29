@@ -206,5 +206,6 @@ pub fn exit_card_fixture(tools: ExitToolsFixture, fields: ExitFieldsFixture) -> 
             size: if fields == Codex { 272_000 } else { 1_000_000 },
         }),
         cost,
+        unbranded: false,
     }
 }

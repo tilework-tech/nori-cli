@@ -1,0 +1,9 @@
+---
+source: tui/src/nori/session_header/status_card/tests.rs
+assertion_line: 257
+expression: "render(view, DisplayMode::Compact)"
+---
+  Goose
+
+  System       /home/user/project
+  Agent        goose
