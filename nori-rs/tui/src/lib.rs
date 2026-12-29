@@ -148,7 +148,6 @@ pub async fn run_main(
     // This updates ~/.nori/cli/.nori-install.json with launch metadata
     if let Ok(nori_home) = nori_config::find_nori_home() {
         nori_installed::track_launch(&nori_home);
-        nori_installed::load_nori_tv_offer(&nori_home);
     }
 
     // Note: Rolling file tracing is initialized in nori-cli main.rs before run_main() is called.

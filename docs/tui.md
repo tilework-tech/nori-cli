@@ -552,8 +552,6 @@ Columns:
 | `/fork` | no | all | Branch at a completed turn or resume a related chat. |
 | `/worktree` | no | local only | Move the chat into a new Git worktree at HEAD. |
 | `/browser` | no | local only | Unix only. Start a Chrome that the agent controls over CDP. |
-| `/install-nori-tv` | no | local only | Ask the agent to install Nori TV on a TV and link it. Listed only when an organization you belong to has Nori TV on. |
-| `/update-nori-tv` | no | local only | Ask the agent to update Nori TV on a TV to the latest public release. Listed like `/install-nori-tv`. |
 
 Other popup entries:
 

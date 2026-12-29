@@ -175,23 +175,20 @@ impl ConfigFile {
                 id_token: None,
                 id_token_expires_at: None,
                 refresh_token: self.refresh_token,
-                organizations: Vec::new(),
             })
         })
     }
 }
 
 #[derive(Debug, Deserialize)]
-pub(crate) struct AuthSection {
-    pub(crate) username: Option<String>,
+struct AuthSection {
+    username: Option<String>,
     #[serde(rename = "idToken")]
     id_token: Option<String>,
     #[serde(rename = "idTokenExpiresAt")]
     id_token_expires_at: Option<i64>,
     #[serde(rename = "refreshToken")]
     refresh_token: Option<String>,
-    #[serde(default)]
-    pub(crate) organizations: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -276,7 +273,7 @@ async fn send_session_started(
     Ok(())
 }
 
-pub(crate) async fn read_auth(config_root: Option<&Path>) -> Option<AuthSection> {
+async fn read_auth(config_root: Option<&Path>) -> Option<AuthSection> {
     let raw = tokio::fs::read_to_string(config_root?.join(".nori-config.json"))
         .await
         .ok()?;
@@ -287,10 +284,7 @@ pub(crate) async fn read_auth(config_root: Option<&Path>) -> Option<AuthSection>
 
 /// A usable Firebase ID token, or `None` when the stored sign-in cannot
 /// produce one; the caller then reports anonymously.
-pub(crate) async fn authenticated_token(
-    client: &reqwest13::Client,
-    auth: &AuthSection,
-) -> Option<String> {
+async fn authenticated_token(client: &reqwest13::Client, auth: &AuthSection) -> Option<String> {
     if let Some(token) = fresh_id_token(auth) {
         return Some(token.to_string());
     }
@@ -330,7 +324,7 @@ fn is_service_username(username: &str) -> bool {
     username.to_ascii_lowercase().starts_with("nori-service:")
 }
 
-pub(crate) fn is_human_username(username: &str) -> bool {
+fn is_human_username(username: &str) -> bool {
     username.contains('@') && !is_service_username(username)
 }
 
