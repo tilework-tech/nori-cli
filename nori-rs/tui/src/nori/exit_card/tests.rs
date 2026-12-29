@@ -436,7 +436,11 @@ fn an_unbranded_card_heads_itself_session_ended() {
 
 #[test]
 fn unbranded_terminal_snapshots() {
-    for (name, width) in [("unbranded_80", 80), ("unbranded_24", 24)] {
+    for (name, width) in [
+        ("unbranded_80", 80),
+        ("unbranded_24", 24),
+        ("unbranded_10", 10),
+    ] {
         let mut model = exit_card_fixture(ExitToolsFixture::Few, ExitFieldsFixture::Full);
         model.unbranded = true;
         let rows = terminal_rows(

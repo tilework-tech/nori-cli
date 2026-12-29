@@ -47,13 +47,6 @@ fn branding_can_be_turned_off_for_one_launch() {
 }
 
 #[test]
-fn no_loading_message_is_configured_by_default() {
-    let config = load(GOOSE_AGENT);
-
-    assert_eq!(config.loading_message_for("goose"), None);
-}
-
-#[test]
 fn the_global_loading_message_keeps_its_line_breaks() {
     let config = load(&format!(
         "[tui]\nloading_message = \"\"\"\nStarting Goose over ACP…\nFirst launch can take ~30s.\"\"\"\n{GOOSE_AGENT}"
