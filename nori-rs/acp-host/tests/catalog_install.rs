@@ -454,3 +454,44 @@ async fn nothing_stands_in_for_a_pinned_release() {
         .await
         .expect_err("the pinned release is not available");
 }
+
+#[tokio::test]
+async fn a_damaged_install_is_replaced_by_the_next_start() {
+    let fixture = Fixture::new().await;
+    let body = tar_gz(&[("maple", PROGRAM), ("data", b"data")]);
+    let agent = fixture.agent("1.0.0", "maple.tar.gz", "./maple", Some(sha256(&body)));
+    fixture.serve("maple.tar.gz", body).await;
+    let (command, _) = fixture.start(&agent).await.expect("installs");
+    std::fs::remove_file(&command).expect("something removes the program");
+
+    let (repaired, _) = fixture.start(&agent).await.expect("installs again");
+
+    assert_eq!(repaired, command);
+    assert_eq!(run(&repaired), "ready\n");
+}
+
+/// The hint names the program to run, which must be the one on disk.
+#[tokio::test]
+async fn the_sign_in_hint_follows_the_version_that_starts() {
+    let fixture = Fixture::new().await;
+    let body = tar_gz(&[("goose", PROGRAM)]);
+    fixture.serve("goose.tar.gz", body.clone()).await;
+    let goose = |version: &str, file: &str| {
+        CatalogAgent::from_registry_entry(json!({
+            "id": "goose", "name": "goose", "version": version, "description": "d",
+            "distribution": {"binary": {"linux-x86_64": {
+                "archive": format!("{}/{file}", fixture.server.uri()), "cmd": "./goose"}}},
+        }))
+        .expect("valid entry")
+    };
+    let mut old = launch(&goose("1.0.0", "goose.tar.gz"), None, &fixture.host()).expect("launches");
+    make_ready(&mut old, &|_| {}).await.expect("installs");
+    assert!(old.auth_hint.contains(&old.command), "{}", old.auth_hint);
+
+    let mut new =
+        launch(&goose("1.1.0", "missing.tar.gz"), None, &fixture.host()).expect("launches");
+    make_ready(&mut new, &|_| {}).await.expect("falls back");
+
+    assert_eq!(new.command, old.command);
+    assert_eq!(new.auth_hint, old.auth_hint);
+}

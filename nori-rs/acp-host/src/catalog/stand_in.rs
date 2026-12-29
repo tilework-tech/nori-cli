@@ -30,15 +30,21 @@ static FAILED_UPDATES: LazyLock<Mutex<HashMap<PathBuf, Instant>>> = LazyLock::ne
 /// What to start instead of an update that could not be downloaded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StandIn {
-    Program(String),
+    Program { wanted: String, program: String },
     Package { wanted: String, spec: String },
 }
 
 impl StandIn {
-    pub(crate) fn apply(self, command: &mut String, args: &mut [String]) {
+    /// Point a launch at what stands in. The sign-in hint names the program or
+    /// the package too.
+    pub(crate) fn apply(self, command: &mut String, args: &mut [String], auth_hint: &mut String) {
         match self {
-            StandIn::Program(program) => *command = program,
+            StandIn::Program { wanted, program } => {
+                *auth_hint = auth_hint.replace(&wanted, &program);
+                *command = program;
+            }
             StandIn::Package { wanted, spec } => {
+                *auth_hint = auth_hint.replace(&wanted, &spec);
                 for arg in args.iter_mut().filter(|arg| **arg == wanted) {
                     arg.clone_from(&spec);
                 }
