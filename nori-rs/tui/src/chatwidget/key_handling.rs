@@ -335,6 +335,14 @@ impl ChatWidget {
                 const INIT_PROMPT: &str = include_str!("../../prompt_for_init_command.md");
                 self.submit_user_message(INIT_PROMPT.to_string().into());
             }
+            SlashCommand::InstallNoriTv => {
+                const PROMPT: &str = include_str!("../../prompt_for_install_nori_tv.md");
+                self.submit_user_message(PROMPT.to_string().into());
+            }
+            SlashCommand::UpdateNoriTv => {
+                const PROMPT: &str = include_str!("../../prompt_for_update_nori_tv.md");
+                self.submit_user_message(PROMPT.to_string().into());
+            }
             SlashCommand::Compact => {
                 self.clear_token_usage();
                 self.app_event_tx.send(AppEvent::HarnessAction(

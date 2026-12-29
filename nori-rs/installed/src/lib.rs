@@ -18,6 +18,7 @@
 
 mod analytics;
 mod detection;
+mod nori_tv;
 mod state;
 
 pub use analytics::ANALYTICS_OPT_OUT_ENV;
@@ -26,6 +27,8 @@ pub use analytics::SessionMode;
 pub use analytics::is_ci_env;
 pub use detection::detect_install_source;
 pub use detection::generate_client_id;
+pub use nori_tv::load_nori_tv_offer;
+pub use nori_tv::nori_tv_offered;
 pub use state::InstallSource;
 pub use state::InstallState;
 pub use state::read_install_state;

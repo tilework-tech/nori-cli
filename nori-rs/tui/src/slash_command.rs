@@ -59,6 +59,8 @@ pub enum SlashCommand {
     Fork,
     Browser,
     Screen,
+    InstallNoriTv,
+    UpdateNoriTv,
 }
 
 impl SlashCommand {
@@ -100,6 +102,8 @@ impl SlashCommand {
             SlashCommand::Worktree => "move this chat to a new git worktree at HEAD",
             SlashCommand::Browser => "open a Chrome browser the agent can control via CDP",
             SlashCommand::Screen => "switch between the inline and the full-screen view",
+            SlashCommand::InstallNoriTv => "install Nori TV on a TV and choose who can send to it",
+            SlashCommand::UpdateNoriTv => "update Nori TV on a TV to the latest release",
         }
     }
 
@@ -131,7 +135,9 @@ impl SlashCommand {
             | SlashCommand::Fork
             | SlashCommand::Close
             | SlashCommand::Worktree
-            | SlashCommand::Browser => false,
+            | SlashCommand::Browser
+            | SlashCommand::InstallNoriTv
+            | SlashCommand::UpdateNoriTv => false,
             SlashCommand::Browse
             | SlashCommand::Settings
             | SlashCommand::Sessions
@@ -160,7 +166,9 @@ impl SlashCommand {
             | SlashCommand::Diff
             | SlashCommand::ApiKey
             | SlashCommand::Worktree
-            | SlashCommand::Browser => CommandScope::LocalOnly,
+            | SlashCommand::Browser
+            | SlashCommand::InstallNoriTv
+            | SlashCommand::UpdateNoriTv => CommandScope::LocalOnly,
             SlashCommand::Agent
             | SlashCommand::Model
             | SlashCommand::Config
@@ -195,6 +203,9 @@ impl SlashCommand {
         match self {
             #[cfg(not(feature = "login"))]
             SlashCommand::Logout => false,
+            SlashCommand::InstallNoriTv | SlashCommand::UpdateNoriTv => {
+                nori_installed::nori_tv_offered()
+            }
             _ => true,
         }
     }
@@ -265,6 +276,24 @@ mod tests {
             has_logout,
             "/logout should be visible when login feature is enabled"
         );
+    }
+
+    #[test]
+    fn nori_tv_commands_are_hidden_until_an_organization_offers_them() {
+        for (name, command) in [
+            ("install-nori-tv", SlashCommand::InstallNoriTv),
+            ("update-nori-tv", SlashCommand::UpdateNoriTv),
+        ] {
+            assert_eq!(command.command(), name);
+            assert_eq!(builtin_named(name), None);
+            assert!(
+                built_in_slash_commands()
+                    .iter()
+                    .all(|(_, visible)| *visible != command)
+            );
+            assert_eq!(command.scope(), CommandScope::LocalOnly);
+            assert!(!command.available_during_task());
+        }
     }
 
     #[test]
