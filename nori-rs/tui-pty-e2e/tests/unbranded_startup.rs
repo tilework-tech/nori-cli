@@ -96,7 +96,10 @@ fn the_agents_loading_message_shows_until_the_session_is_ready() {
     );
 }
 
+/// Linux only, like the other exit card tests: the macOS PTY closes as soon
+/// as the TUI exits, before the exit card can be read.
 #[test]
+#[cfg(target_os = "linux")]
 fn unbranded_cards_drop_the_nori_cli_name_from_launch_to_exit() {
     let dir = tempfile::tempdir().unwrap();
     let gate = dir.path().join("ready");
