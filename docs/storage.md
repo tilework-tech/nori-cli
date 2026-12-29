@@ -19,7 +19,6 @@ $NORI_HOME/
 ├── history.jsonl                  prompt history
 ├── nori-version.json              update check cache
 ├── .nori-install.json             install state
-├── nori-tv.json                   whether to offer the Nori TV commands
 ├── transcripts/by-project/<project-id>/
 │   ├── project.json
 │   └── sessions/<conversation-id>.jsonl
@@ -49,7 +48,6 @@ $NORI_HOME/
 | `notices.json` | umask | Every interactive TUI launch | Launch count, whether the star invitation was dismissed, and which feature tips were shown. Written atomically. Never sent anywhere. |
 | `nori-version.json` | umask | Update check | Rewritten after each check (at most every 20 hours). |
 | `.nori-install.json` | umask | Every TUI launch | Permanent. Written atomically. |
-| `nori-tv.json` | umask | Every interactive TUI launch that gets an answer | The last answer from your organizations' Nori Sessions servers on whether Nori TV is on. Written atomically. |
 | `transcripts/` | umask | Session recording | See [Transcripts](#transcripts). |
 | `log/nori-acp.<YYYY-MM-DD>.log` | umask | Every `nori` invocation | One file per day. Nori never deletes old files. Filter: `RUST_LOG`. |
 | `log/nori-tui.log` | `0600` | Created by every TUI start | Appended. Only `nori-tui` writes to it; in `nori`, TUI logs go to `nori-acp.<date>.log`. |
