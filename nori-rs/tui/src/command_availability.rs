@@ -73,7 +73,9 @@ fn route(command: SlashCommand) -> Route {
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
         | SlashCommand::Worktree
-        | SlashCommand::Browser => Route::InProcess,
+        | SlashCommand::Browser
+        | SlashCommand::InstallNoriTv
+        | SlashCommand::UpdateNoriTv => Route::InProcess,
     }
 }
 
@@ -143,7 +145,9 @@ fn served_by_host(command: SlashCommand, features: HostFeatures) -> Option<HostS
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
         | SlashCommand::Worktree
-        | SlashCommand::Browser => None,
+        | SlashCommand::Browser
+        | SlashCommand::InstallNoriTv
+        | SlashCommand::UpdateNoriTv => None,
     }
 }
 
@@ -183,7 +187,9 @@ fn runs_when_joined(command: SlashCommand) -> bool {
         | SlashCommand::SwitchSkillset
         | SlashCommand::Fork
         | SlashCommand::Worktree
-        | SlashCommand::Browser => false,
+        | SlashCommand::Browser
+        | SlashCommand::InstallNoriTv
+        | SlashCommand::UpdateNoriTv => false,
     }
 }
 
