@@ -287,12 +287,11 @@ impl AgentKind {
         match normalized.as_str() {
             "claude-code" | "claude" | "claude-acp" | "claude-4.5" => Some(AgentKind::ClaudeCode),
             "codex" | "codex-acp" => Some(AgentKind::Codex),
-            "gemini" | "gemini-acp" | "gemini-2.5-flash" | "antigravity" | "agy" => {
-                Some(AgentKind::Gemini)
-            }
+            "gemini" | "gemini-acp" | "gemini-2.5-flash" | "antigravity" | "antigravity-acp"
+            | "agy" => Some(AgentKind::Gemini),
             "hermes" | "hermes-agent" => Some(AgentKind::Hermes),
             "grok-build" | "grok" => Some(AgentKind::GrokBuild),
-            "opencode" => Some(AgentKind::OpenCode),
+            "opencode" | "opencode-v2" => Some(AgentKind::OpenCode),
             "cursor" | "cursor-agent" => Some(AgentKind::Cursor),
             "pi" | "pi-acp" => Some(AgentKind::Pi),
             _ => None,
@@ -590,6 +589,9 @@ pub struct AcpAgentInfo {
     pub is_installed: bool,
     /// Package manager used to manage this agent (if installed)
     pub managed_by: Option<PackageManager>,
+    /// Whether agent pickers list the agent. Every other agent of the official
+    /// registry can still be started by its ID.
+    pub in_picker: bool,
 }
 
 impl AcpAgentInfo {
@@ -605,6 +607,7 @@ impl AcpAgentInfo {
             provider_slug: agent.slug().to_string(),
             is_installed,
             managed_by,
+            in_picker: true,
         }
     }
 }
@@ -797,7 +800,16 @@ impl AcpAgentConfig {
     }
 }
 
-/// Get list of all available ACP agents for the agent picker
+/// The agents an agent picker lists: the ones shown there, and `current`.
+pub fn list_picker_agents(current: &str) -> Vec<AcpAgentInfo> {
+    let current = resolve_agent_slug(current);
+    list_available_agents()
+        .into_iter()
+        .filter(|agent| agent.in_picker || agent.agent_name == current)
+        .collect()
+}
+
+/// Every ACP agent this Nori can start, whether or not pickers list it.
 pub fn list_available_agents() -> Vec<AcpAgentInfo> {
     let mut agents = Vec::new();
 
@@ -812,6 +824,7 @@ pub fn list_available_agents() -> Vec<AcpAgentInfo> {
             provider_slug: "mock-acp".to_string(),
             is_installed: true,
             managed_by: None,
+            in_picker: true,
         });
         agents.push(AcpAgentInfo {
             agent: AgentKind::ClaudeCode, // Dummy, not really used
@@ -821,6 +834,7 @@ pub fn list_available_agents() -> Vec<AcpAgentInfo> {
             provider_slug: "mock-acp-alt".to_string(),
             is_installed: true,
             managed_by: None,
+            in_picker: true,
         });
     }
 
@@ -835,6 +849,10 @@ pub fn list_available_agents() -> Vec<AcpAgentInfo> {
                 agent: AgentKind::ClaudeCode, // Placeholder for custom agents
                 agent_name: registered.slug.clone(),
                 display_name: registered.name.clone(),
+                in_picker: registered
+                    .catalog
+                    .as_ref()
+                    .is_none_or(|entry| crate::catalog::is_featured(&entry.id)),
                 description: registered
                     .catalog
                     .and_then(|entry| entry.authors.first().cloned())
@@ -900,6 +918,30 @@ pub fn resolve_agent_selection(
 /// Returns error if agent_name is not recognized
 pub fn get_agent_config(agent_name: &str) -> Result<AcpAgentConfig> {
     get_agent_launch_config(agent_name, None)
+}
+
+/// Get `agent` ready to start: look for its latest version, then download what
+/// this machine lacks, telling `notify` first. Do this before any start
+/// timeout. An agent that stays unknown is left for the launch to report.
+pub async fn make_agent_ready(agent: &str, notify: &(dyn Fn(String) + Send + Sync)) -> Result<()> {
+    let slug = resolve_agent_slug(agent);
+    let is_overridden = crate::adapter_launch::command_override(&slug)?.is_some()
+        || crate::adapter_launch::version_pin(&slug).is_some();
+    let entry = get_registry()
+        .into_iter()
+        .find(|registered| registered.slug == slug)
+        .and_then(|registered| registered.catalog);
+    // The registry may know an agent this machine has not heard of yet.
+    let is_unknown = list_available_agents()
+        .iter()
+        .all(|known| known.agent_name != slug);
+    if !is_overridden && (entry.is_some() || is_unknown) {
+        crate::catalog::refresh_before_launch(entry.as_deref()).await;
+    }
+    match get_agent_config(&slug) {
+        Ok(mut config) => config.make_ready(notify).await,
+        Err(_) => Ok(()),
+    }
 }
 
 /// Resolve the command and an optional named API connection together.
@@ -1874,8 +1916,11 @@ mod tests {
     fn test_list_available_agents_debug_build() {
         reset_registry();
         let agents = list_available_agents();
+        // A registry this machine has downloaded adds more.
         let featured = crate::catalog::featured().len();
-        assert_eq!(agents.len(), AgentKind::all().len() + featured + 2);
+        let listed = list_picker_agents("mock-model");
+        assert_eq!(listed.len(), AgentKind::all().len() + featured + 2);
+        assert!(agents.len() >= listed.len());
 
         let names: Vec<&str> = agents.iter().map(|a| a.display_name.as_str()).collect();
         assert!(names.contains(&"Mock ACP"), "Should have Mock ACP");

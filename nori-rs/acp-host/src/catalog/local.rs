@@ -29,8 +29,19 @@ struct LocalProgram {
     marker: Option<(&'static [&'static [u8]], bool)>,
 }
 
+const fn named(id: &'static str, commands: &'static [&'static str]) -> LocalProgram {
+    LocalProgram {
+        id,
+        commands,
+        marker: None,
+    }
+}
+
 /// Agents whose program name does not follow from their registry entry. An
-/// archive entry names its program; an npm or PyPI package name does not.
+/// archive entry names its program; an npm or PyPI package name does not. The
+/// names below are the packages' own. Left out are programs whose name is too
+/// common to trust, such as IBM Bob's `bob` and Nova's `nova`: those agents
+/// always run from their package.
 const LOCAL_PROGRAMS: &[LocalProgram] = &[
     // The database migration tool `goose` is written in Go, the agent in Rust.
     LocalProgram {
@@ -48,6 +59,21 @@ const LOCAL_PROGRAMS: &[LocalProgram] = &[
         commands: &["kimi", "kimi-legacy"],
         marker: Some((PYTHON_KIMI, true)),
     },
+    named("auggie", &["auggie"]),
+    named("bob", &[]),
+    named("cline", &["cline"]),
+    named("codebuddy-code", &["codebuddy"]),
+    named("deepagents", &["deepagents-acp"]),
+    named("dimcode", &["dimcode"]),
+    named("factory-droid", &["droid"]),
+    named("fast-agent", &["fast-agent-acp"]),
+    named("gemini-cli", &["gemini"]),
+    named("github-copilot-cli", &["copilot"]),
+    named("glm-acp-agent", &["glm-acp-agent"]),
+    named("minion-code", &["minion-code"]),
+    named("nova", &[]),
+    named("qoder", &["qodercli", "qoder"]),
+    named("qwen-code", &["qwen"]),
 ];
 
 /// The program names `agent` may have on `PATH`, best first.

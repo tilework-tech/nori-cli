@@ -364,6 +364,9 @@ trust_level = "trusted"
             "codex_core=info,nori_tui=info,codex_rmcp_client=info,nori_harness=debug,nori_acp_host=debug,nori_host_runtime=debug",
         );
 
+        // Tests never ask the public agent registry; one may name its own.
+        cmd.env("NORI_ACP_REGISTRY_URL", "http://127.0.0.1:9/registry.json");
+
         // Pass through mock agent env vars
         for (key, value) in config.mock_agent_env {
             cmd.env(&key, &value);

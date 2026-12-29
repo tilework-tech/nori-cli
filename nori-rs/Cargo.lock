@@ -3785,6 +3785,7 @@ dependencies = [
  "regex",
  "reqwest 0.13.4",
  "rmcp",
+ "semver",
  "serde",
  "serde_json",
  "serial_test",
@@ -3863,6 +3864,7 @@ dependencies = [
  "regex-lite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "supports-color",
  "tempfile",
  "tokio",
@@ -3874,6 +3876,7 @@ dependencies = [
  "unicode-width 0.2.1",
  "uuid",
  "which",
+ "wiremock",
 ]
 
 [[package]]

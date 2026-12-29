@@ -13,21 +13,6 @@ use crate::registry::AgentKind;
 use crate::registry::ModelInjection;
 use crate::registry::RegisteredAgent;
 
-/// Every catalog agent Nori can launch.
-pub(crate) fn agents() -> Vec<Arc<CatalogAgent>> {
-    static FEATURED: std::sync::LazyLock<Vec<Arc<CatalogAgent>>> =
-        std::sync::LazyLock::new(|| super::featured().iter().cloned().map(Arc::new).collect());
-    FEATURED.clone()
-}
-
-/// The catalog ID behind another name of the same agent.
-pub(crate) fn id_of_alias(name: &str) -> Option<&'static str> {
-    match name {
-        "unreal-agent-acp" => Some("unreal-agent"),
-        _ => None,
-    }
-}
-
 pub(crate) fn registered(entry: Arc<CatalogAgent>) -> RegisteredAgent {
     RegisteredAgent {
         name: entry.name.clone(),

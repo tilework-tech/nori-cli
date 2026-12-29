@@ -941,20 +941,15 @@ pub struct LaunchedSession {
 
 /// Download `agent` when this machine does not have it yet, telling `notify`
 /// before anything is fetched. Do this before a timed [`prepare_agent`]: a
-/// first download can take minutes. An unknown agent is left for the
-/// preparation to report.
+/// first download can take minutes.
 pub async fn make_agent_ready(
     agent: &str,
     notify: &(dyn Fn(String) + Send + Sync),
 ) -> anyhow::Result<()> {
-    match crate::get_agent_config(agent) {
-        Ok(mut config) => config
-            .make_ready(notify)
-            .await
-            // Later layers print only the outermost message.
-            .map_err(|error| anyhow::Error::msg(format!("{error:#}"))),
-        Err(_) => Ok(()),
-    }
+    crate::registry::make_agent_ready(agent, notify)
+        .await
+        // Later layers print only the outermost message.
+        .map_err(|error| anyhow::Error::msg(format!("{error:#}")))
 }
 
 /// Initialize an ACP connection and inspect its session catalog without

@@ -74,11 +74,13 @@ pub(crate) fn spawn_agent(
         ),
         Err(error) => {
             let agent_name = config.active_agent;
-            let known: Vec<String> = list_available_agents()
+            let is_known = list_available_agents()
                 .iter()
-                .map(|a| a.agent_name.clone())
+                .any(|known| known.agent_name == slug);
+            let known: Vec<String> = nori_harness::list_picker_agents(&slug)
+                .into_iter()
+                .map(|agent| agent.agent_name)
                 .collect();
-            let is_known = known.contains(&slug);
             let error_msg = if is_known || config.agent_token_providers.contains_key(&slug) {
                 format!("{error:#}")
             } else {

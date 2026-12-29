@@ -20,7 +20,7 @@ about sessions, turns, or terminals. Terms follow
 |---|---|---|
 | `registry.rs` | `AgentKind`, `RegisteredAgent`, `AcpAgentConfig`, `build_registry`, `get_agent_config`, `resolve_agent_slug` | Built-in agents (Claude Code, Codex, Antigravity as `gemini`, Grok Build, OpenCode, Cursor, Hermes, Pi), custom `[[agents]]`, providers |
 | `adapter_launch.rs` | `COMMAND_ENV_PREFIX` | `NORI_ACP_COMMAND_<SLUG>` overrides, adapter version pins, the notice before an `npx`/`bunx` download |
-| `catalog/` | `CatalogAgent`, `Host`, `launch`, `make_ready`, `featured` | Agents described by ACP registry metadata: choose the user's program, an archive, `npx` or `uvx` for this machine, and download what is missing |
+| `catalog/` | `CatalogAgent`, `CatalogStore`, `Host`, `launch`, `make_ready`, `featured` | Agents described by ACP registry metadata: keep the last good registry, map its IDs to Nori's, choose the user's program, an archive, `npx` or `uvx` for this machine, and download what is missing |
 | `agent_command.rs` | `parse_agent_command`, `agent_command_line` | Turn an `--agent-command` line into an `AgentConfigToml` with `distribution.local`; recover the quoted line from its slug |
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
@@ -111,6 +111,15 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   built-in and the custom agents and drops it when either has its ID. Add an
   upstream fact to `catalog/featured.json`, not to code; code holds only what
   the registry format cannot say (program names, sign-in commands).
+- `catalog/identity.rs` alone decides which agent a registry ID is. A registry
+  entry for an agent with an `AgentKind` is dropped, so each agent has one
+  launch path. Nori's `gemini` is Antigravity; the registry's is `gemini-cli`.
+- `CatalogStore` replaces `acp-agents/registry.json` only with a usable v1
+  registry. Reading the catalog never waits for the network; it stats the file,
+  so a change made by another process is seen.
+- `list_available_agents` is every agent that can start and is the list to
+  check an agent ID against. `list_picker_agents` is the shorter list pickers
+  show. Never refuse an agent because a picker does not list it.
 - `catalog::launch` decides and touches no network, so any caller may ask how
   an agent would start. `AcpAgentConfig::make_ready` downloads. Call it, or
   `nori_harness::runtime::make_agent_ready`, before any start timeout.

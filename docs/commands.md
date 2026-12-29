@@ -62,7 +62,7 @@ host`, `nori attach`, and `nori exec` read `--agent`, `--cd`, `--add-dir`, and
 | `PROMPT` | | text | none | First prompt of the session. `-` reads the prompt from piped stdin. |
 | `--stdin` | | flag | off | Read piped stdin and append it to `PROMPT` as context. |
 | `--image` | `-i` | `FILE[,FILE...]` | none | Attach images to the first prompt. Repeatable and comma-separated. |
-| `--agent` | `-a` | slug | `agent` key | Agent for this run: `claude-code`, `codex`, `gemini` (Antigravity), `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, `goose`, `kimi-code`, `mistral-vibe`, `unreal-agent`, or a configured agent. Does not change the saved `agent` key. |
+| `--agent` | `-a` | slug | `agent` key | Agent for this run: `claude-code`, `codex`, `gemini` (Antigravity), `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, `goose`, `kimi-code`, `mistral-vibe`, `unreal-agent`, another [ACP registry agent](agents.md#agents-from-registry-metadata), or a configured agent. Does not change the saved `agent` key. |
 | `--agent-command` | | `COMMAND` | none | Local ACP agent to start for this run, as one quoted value, for example `"goose acp"`. Needs no config entry. Conflicts with `--agent`. `nori cloud` refuses it. See [agents.md](agents.md#run-a-local-agent-once). |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Alias `--yolo`. Sets `approval_policy = "never"` and `sandbox_mode = "danger-full-access"` for this run. See [permissions.md](permissions.md). |
 | `--cd` | `-C` | `DIR` | current directory | Working folder of the session. |
@@ -407,6 +407,7 @@ documented in [agents.md](agents.md).
 | `NORI_HANDROLL_BIN` | `nori cloud` | Path of `nori-handroll`. Must name an existing file. |
 | `NORI_CREDENTIALS_STORE` | `nori auth`, agent launch | `file` (default) or `keyring`. Any other value is an error. See [auth.md](auth.md). |
 | `NORI_ACP_COMMAND_<SLUG>` | agent launch | Adapter command for one agent. Beats `[acp_adapters]`. See [agents.md](agents.md). |
+| `NORI_ACP_REGISTRY_URL` | agent launch | Address of an agent registry to read instead of the official one. HTTPS, or HTTP on this machine. See [agents.md](agents.md#registry-ids). |
 | `NORI_SKILLSETS_COMMAND` | TUI skillset picker (skillsets v2) | Command line that launches the skillsets v2 CLI, split with shell rules. Default: `nori-skillsets` on `PATH`. Not used by `nori skillsets`. |
 | `NORI_MANAGED_BY_BUN`, `NORI_MANAGED_BY_NPM` | TUI, agent launch | The launcher sets one flag to `1`. It selects the update manager, the recorded install source, and `bunx` or `npx` for adapters. |
 | `NORI_NPM_PACKAGE` | TUI | The launcher passes the installed package name. The updater accepts only `@noriagentic/cli` and `nori-ai-cli`. |

@@ -370,17 +370,25 @@ async fn install_archive(install: &Install) -> Result<()> {
     .context("the unpacking task stopped")?
 }
 
-/// Save `url` to `file` and return its SHA-256.
-async fn fetch(url: &Url, file: &Path) -> Result<String> {
-    let client = reqwest::Client::builder()
+/// An HTTP client for `url` and what it redirects to.
+pub(super) fn client(url: &Url) -> Result<reqwest::Client> {
+    reqwest::Client::builder()
         .user_agent(concat!("nori-cli/", env!("CARGO_PKG_VERSION")))
         // Redirects must stay on HTTPS too.
         .https_only(!archive::is_this_machine(url))
         .connect_timeout(CONNECT_TIMEOUT)
         .read_timeout(STALL_TIMEOUT)
         .build()
-        .context("prepare the download")?;
-    let response = client.get(url.clone()).send().await?.error_for_status()?;
+        .context("prepare the download")
+}
+
+/// Save `url` to `file` and return its SHA-256.
+async fn fetch(url: &Url, file: &Path) -> Result<String> {
+    let response = client(url)?
+        .get(url.clone())
+        .send()
+        .await?
+        .error_for_status()?;
     let mut hasher = Sha256::new();
     let mut output = tokio::fs::File::create(file).await?;
     let mut body = response.bytes_stream();

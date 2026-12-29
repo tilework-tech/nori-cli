@@ -41,7 +41,7 @@ pub fn agent_picker_params_with_subtitle(
     recording_enabled: bool,
     subtitle: String,
 ) -> SelectionViewParams {
-    let available_agents = list_available_agents();
+    let available_agents = nori_harness::list_picker_agents(current_agent);
     let current_normalized = nori_harness::resolve_agent_slug(current_agent);
 
     let items: Vec<SelectionItem> = available_agents

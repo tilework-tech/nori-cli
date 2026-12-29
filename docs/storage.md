@@ -23,7 +23,7 @@ $NORI_HOME/
 │   ├── project.json
 │   └── sessions/<conversation-id>.jsonl
 ├── log/                           logs
-├── acp-agents/<agent ID>/         downloaded agents
+├── acp-agents/                    downloaded agents and the agent registry
 ├── acp-wire/                      ACP wire recordings
 ├── host/                          background host files
 ├── commands/                      custom prompts
@@ -54,6 +54,7 @@ $NORI_HOME/
 | `log/nori-tui.log` | `0600` | Created by every TUI start | Appended. Only `nori-tui` writes to it; in `nori`, TUI logs go to `nori-acp.<date>.log`. |
 | `log/session-<YYYYMMDDTHHMMSSZ>.jsonl` | umask | TUI, when `CODEX_TUI_RECORD_SESSION` is set | One per TUI run. `CODEX_TUI_SESSION_LOG_PATH` moves it. |
 | `acp-agents/<agent ID>/<version>-<hash>/` | `0700` | The first start of an [agent from registry metadata](agents.md#agents-from-registry-metadata) that publishes archives | One folder per version: the unpacked archive in `files/`, and its version, address and checksum in `install.json`. Nori never deletes a version. You can delete any folder no running session uses; the next start downloads the agent again. |
+| `acp-agents/registry.json` | `0600` | A start that depends on the agent registry, when the copy is over an hour old | The last usable [agent registry](agents.md#agents-from-registry-metadata) and when it was downloaded. Replaced in one step; a failed or unusable download leaves it as it was. Without it, Nori knows the agents it ships with. |
 | `acp-agents/<agent ID>/.partial-*` | `0700` | A download in progress | Renamed when complete, deleted when it fails. A folder left by a killed process is deleted by a download that starts a day later or more. |
 | `acp-wire/<timestamp>-<pid>-<agent>.jsonl` | | Each agent process, when `[acp_proxy] enabled = true` | One per agent process. Holds raw ACP JSON-RPC, which can include prompts and secrets. Nori never deletes it. |
 | `host/` | `0700` | Background host | See [Host files](#host-files). |
