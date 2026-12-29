@@ -135,3 +135,36 @@ exec "$FIXTURE_BIN"
     assert!(calls[0].contains("--package=@moonshot-ai/kimi-code@"));
     assert!(calls.last().unwrap().ends_with(" acp"), "{calls:?}");
 }
+
+/// Moving on to another agent during a download leaves that agent's picker
+/// alone when the download would have ended.
+#[test]
+fn an_abandoned_download_does_not_disturb_the_next_agent() {
+    let bin = tempfile::tempdir().unwrap();
+    program(
+        bin.path(),
+        "npx",
+        r#"#!/bin/sh
+case "$*" in *--package=*) sleep 4; exit 0;; esac
+echo "npx $*" >> "$FIXTURE_LOG"
+exec "$FIXTURE_BIN"
+"#,
+    );
+    let mut session = launch(bin.path());
+    pick(&mut session, "Kimi Code");
+    session
+        .wait_for_text("Downloading Kimi Code", TIMEOUT)
+        .unwrap();
+
+    pick(&mut session, "Mock ACP Alt");
+    session
+        .wait_for_text("Start a new session", TIMEOUT)
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(5));
+    start_and_prompt(&mut session, "Mock ACP Alt");
+
+    assert!(
+        !bin.path().join("calls").exists(),
+        "the abandoned agent never starts"
+    );
+}

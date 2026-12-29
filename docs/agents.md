@@ -176,8 +176,9 @@ your platform or `npx`.
 
 - **First start.** Choosing an agent that is not on your machine downloads it,
   after a line such as "Downloading goose 1.64.0 from
-  github.com/block/goose…". `nori exec` prints that line on stderr. The start
-  timeout begins after the download.
+  github.com/block/goose…". `nori exec` prints that line on stderr unless a
+  running host starts the agent for it. The start timeout begins after the
+  download.
 - **Checksums.** An archive must match the SHA-256 in its entry, or it is
   deleted and the start fails. When upstream publishes no checksum, the
   download line says so. Archive addresses must be HTTPS.

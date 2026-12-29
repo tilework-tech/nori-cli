@@ -186,6 +186,20 @@ fn an_unrelated_program_with_the_agents_name_is_passed_over() {
     assert_eq!(machine.launch(&featured("goose")).command, agent);
 }
 
+/// `agent` on PATH is Cursor's, whatever another entry calls its program.
+#[test]
+fn a_program_name_that_says_nothing_is_not_looked_up() {
+    let entry = agent(json!({
+        "id": "oak", "name": "Oak", "version": "1.0.0", "description": "d",
+        "distribution": {"binary": {"linux-x86_64": {
+            "archive": "https://example.com/oak.tar.gz", "cmd": "./agent"}}}
+    }));
+    let machine = Machine::new();
+    machine.program("agent");
+
+    assert!(machine.launch(&entry).needs_download());
+}
+
 #[test]
 fn without_a_local_program_the_archive_for_this_machine_is_downloaded() {
     for (target, file) in [

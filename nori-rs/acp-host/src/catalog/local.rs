@@ -17,6 +17,13 @@ const PYTHON_KIMI: &[&[u8]] = &[b"kimi_cli"];
 /// macOS and Windows.
 const GO_PROGRAM: &[&[u8]] = &[b"gopclntab", b"Go build ID: "];
 
+/// Names an archive may use for its program that say nothing about which agent
+/// it is. A program on `PATH` with such a name is left alone.
+const COMMON_NAMES: &[&str] = &[
+    "acp", "agent", "bash", "bun", "cli", "code", "deno", "launcher", "main", "node", "python",
+    "python3", "run", "server", "sh", "start",
+];
+
 /// How much of each end of a program is searched for a marker.
 const MARKER_WINDOW: u64 = 1024 * 1024;
 
@@ -65,6 +72,7 @@ pub(super) fn commands(agent: &CatalogAgent) -> Vec<String> {
             Some((stem, "exe" | "cmd" | "bat")) => stem.to_owned(),
             _ => name,
         })
+        .filter(|name| !COMMON_NAMES.contains(&name.as_str()))
         .collect();
     names.dedup();
     names

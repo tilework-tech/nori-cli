@@ -96,9 +96,12 @@ pub(super) fn unpack(download: &Path, url: &Url, folder: &Path, cmd: &Path) -> R
         Format::TarBz2 => unpack_tar(bzip2::read::MultiBzDecoder::new(file), folder)?,
         Format::Zip => {
             let mut archive = zip::ZipArchive::new(file).context("read the zip archive")?;
-            let unpacked = archive.decompressed_size().unwrap_or_default();
+            let mut unpacked = 0;
+            for index in 0..archive.len() {
+                unpacked += archive.by_index_raw(index)?.size();
+            }
             anyhow::ensure!(
-                unpacked <= u128::from(MAX_UNPACKED_BYTES),
+                unpacked <= MAX_UNPACKED_BYTES,
                 "the archive unpacks to more than {MAX_UNPACKED_BYTES} bytes"
             );
             archive.extract(folder).context("unpack the zip archive")?;

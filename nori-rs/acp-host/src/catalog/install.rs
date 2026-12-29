@@ -34,6 +34,8 @@ use super::stand_in::StandIn;
 /// Longest wait for a connection, and for more data on one.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
+/// Several times the largest agent today.
+const MAX_DOWNLOAD_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// A package runner reports no progress, so only its whole run is bounded.
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(600);
 /// Unfinished downloads older than this belong to no running process.
@@ -111,6 +113,9 @@ impl Install {
         hasher.update(target.archive.as_bytes());
         hasher.update([0]);
         hasher.update(target.sha256.as_deref().unwrap_or_default().as_bytes());
+        hasher.update([0]);
+        hasher.update(target.cmd.as_bytes());
+        // Any of these can be corrected without a new version.
         let hash = hex(&hasher.finalize()[..4]);
         let label = format!("{} {}", agent.name, agent.version);
         let unchecked = if target.sha256.is_none() {
@@ -209,7 +214,7 @@ pub async fn make_ready(
     if let Some(install) = launch.install.take()
         && let Some(stand_in) = run(&install, notify).await?
     {
-        stand_in.apply(&mut launch.command, &mut launch.args);
+        stand_in.apply(&mut launch.command, &mut launch.args, &mut launch.auth_hint);
     }
     launch.download_notice = None;
     Ok(())
@@ -221,7 +226,10 @@ pub(crate) async fn run(
     install: &Install,
     notify: &(dyn Fn(String) + Send + Sync),
 ) -> Result<Option<StandIn>> {
-    let program = |path: PathBuf| StandIn::Program(path.to_string_lossy().into_owned());
+    let stand_in_program = |path: PathBuf| StandIn::Program {
+        wanted: install.program().to_string_lossy().into_owned(),
+        program: path.to_string_lossy().into_owned(),
+    };
     match &install.source {
         InstallSource::Archive {
             url,
@@ -238,7 +246,7 @@ pub(crate) async fn run(
             if let Some((_, path)) = &previous
                 && stand_in::failed_lately(&target)
             {
-                return Ok(Some(program(path.clone())));
+                return Ok(Some(stand_in_program(path.clone())));
             }
             notify(install.notice.clone());
             let error = match install_archive(install).await {
@@ -255,7 +263,7 @@ pub(crate) async fn run(
                         "Could not download version {version}; starting {}, which is already downloaded.",
                         record.version
                     ));
-                    Ok(Some(program(path)))
+                    Ok(Some(stand_in_program(path)))
                 }
                 _ => Err(error),
             }
@@ -354,14 +362,22 @@ async fn install_archive(install: &Install) -> Result<()> {
             serde_json::to_vec_pretty(&record)?,
         )?;
         let target = agent_dir.join(folder);
+        // Another process may have installed the same version first. A folder
+        // without its program is damaged and makes way for the new one.
+        if target.exists() {
+            if target.join(FILES).join(&record.cmd).is_file() {
+                return Ok(());
+            }
+            std::fs::remove_dir_all(&target)
+                .with_context(|| format!("replace the damaged {}", target.display()))?;
+        }
         match std::fs::rename(partial.path(), &target) {
             Ok(()) => {
                 // The folder has moved, so there is nothing left to delete.
                 let _ = partial.keep();
                 Ok(())
             }
-            // Another process installed the same version first.
-            Err(_) if target.join(RECORD).is_file() => Ok(()),
+            Err(_) if target.join(FILES).join(&record.cmd).is_file() => Ok(()),
             Err(error) => {
                 Err(error).with_context(|| format!("move the download to {}", target.display()))
             }
@@ -385,8 +401,14 @@ async fn fetch(url: &Url, file: &Path) -> Result<String> {
     let mut hasher = Sha256::new();
     let mut output = tokio::fs::File::create(file).await?;
     let mut body = response.bytes_stream();
+    let mut received = 0;
     while let Some(chunk) = body.next().await {
         let chunk = chunk?;
+        received += chunk.len() as u64;
+        anyhow::ensure!(
+            received <= MAX_DOWNLOAD_BYTES,
+            "the download is larger than {MAX_DOWNLOAD_BYTES} bytes"
+        );
         hasher.update(&chunk);
         output.write_all(&chunk).await?;
     }

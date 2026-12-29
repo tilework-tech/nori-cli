@@ -238,9 +238,17 @@ impl App {
         }
         let tx = self.app_event_tx.clone();
         let prepared_agent_name = agent_name.clone();
+        let (wanted, mut abandoned) = tokio::sync::oneshot::channel();
         tokio::spawn(async move {
-            // The owned host runs in this process, so it finds the download.
-            let result = match super::session_setup::download_agent(&tx, &agent_name).await {
+            // The owned host runs in this process, so it finds the download. The
+            // host has one prepared server per terminal, so a download that ends
+            // after the person moved on must not ask for another.
+            let downloaded = tokio::select! {
+                biased;
+                _ = &mut abandoned => return,
+                downloaded = super::session_setup::download_agent(&tx, &agent_name) => downloaded,
+            };
+            let result = match downloaded {
                 Ok(()) => prepare_and_list(&tx, agent_name.clone(), cwd).await,
                 Err(error) => Err(error),
             };
@@ -255,6 +263,7 @@ impl App {
             generation,
             agent_name: prepared_agent_name,
             purpose,
+            _wanted: wanted,
         });
     }
 
@@ -270,6 +279,7 @@ impl App {
                 generation: current,
                 agent_name: current_agent,
                 purpose,
+                ..
             }) if *current == generation && *current_agent == agent_name => *purpose,
             _ => {
                 if let Ok(PreparedCatalog { selection, .. }) = result {
