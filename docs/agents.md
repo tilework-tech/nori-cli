@@ -340,9 +340,11 @@ This can take a few seconds."""
 ```
 
 `-c tui.loading_message=...` cannot override an agent's own
-`loading_message`: `-c` does not reach into `[[agents]]`. A built-in agent
-has no `loading_message` unless an entry with its slug replaces it, so use
-`[tui] loading_message` for built-ins.
+`loading_message`: `-c` does not reach into `[[agents]]`. A built-in agent, an
+[agent from registry metadata](#agents-from-registry-metadata), or an
+`--agent-command` agent has no `loading_message` of its own, so use
+`[tui] loading_message` for those. An `[[agents]]` entry with the slug of a
+built-in or registry agent replaces it and can set one.
 
 ## Request history replay at startup
 

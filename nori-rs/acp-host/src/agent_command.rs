@@ -41,6 +41,7 @@ pub fn parse_agent_command(command: &str) -> Result<AgentConfigToml, String> {
         context_window_size: None,
         auth_hint: None,
         transcript_base_dir: None,
+        loading_message: None,
         model_override: None,
     })
 }
