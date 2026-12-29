@@ -76,6 +76,12 @@ impl PreparedAgent {
             config.agent_token_providers.get(&config.agent),
         )
         .map_err(|error| AgentPrepareFailure::new(error, Vec::new()))?;
+        // Callers with a start timeout or a screen already did this through
+        // `runtime::make_agent_ready`; then there is nothing left to download.
+        agent_config
+            .make_ready(&|notice| tracing::info!("{notice}"))
+            .await
+            .map_err(|error| AgentPrepareFailure::new(error, Vec::new()))?;
         nori_acp_host::token_provider::prepare_pi_profile(
             &mut agent_config,
             &config.nori_home,

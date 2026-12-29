@@ -61,6 +61,115 @@ exec "$ALIAS_FIXTURE_BIN"
     Ok(())
 }
 
+/// The agents Nori describes by registry metadata start from the user's own
+/// program, under their documented arguments, for `nori exec` too.
+#[cfg(unix)]
+#[test]
+fn exec_launches_featured_agents_installed_on_path() -> Result<(), Box<dyn std::error::Error>> {
+    use std::os::unix::fs::PermissionsExt;
+
+    for (agent, executable, arguments) in [
+        ("goose", "goose", "acp"),
+        ("kimi-code", "kimi", "acp"),
+        ("mistral-vibe", "vibe-acp", ""),
+        ("unreal-agent-acp", "unreal-agent-acp", ""),
+    ] {
+        let home = TempDir::new()?;
+        let program = home.path().join(executable);
+        std::fs::write(
+            &program,
+            r#"#!/bin/sh
+[ "$*" = "$EXPECTED_ARGUMENTS" ] || exit 64
+export MOCK_AGENT_ECHO_PROMPT=1
+exec "$FIXTURE_BIN"
+"#,
+        )?;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))?;
+        let output = Command::cargo_bin("nori")?
+            .env_clear()
+            .current_dir(home.path())
+            .env("PATH", home.path())
+            .env("HOME", home.path())
+            .env("NORI_HOME", home.path())
+            .env("EXPECTED_ARGUMENTS", arguments)
+            .env("FIXTURE_BIN", mock_agent_bin()?)
+            .args(["--agent", agent, "exec", "featured launch fixture"])
+            .output()?;
+        assert!(
+            output.status.success(),
+            "{agent}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(
+            String::from_utf8(output.stdout)?,
+            "featured launch fixture\n"
+        );
+    }
+    Ok(())
+}
+
+/// Standard output stays the agent's reply alone; the download is announced
+/// beside it.
+#[cfg(unix)]
+#[test]
+fn exec_announces_a_first_download_on_stderr() -> Result<(), Box<dyn std::error::Error>> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let home = TempDir::new()?;
+    let npx = home.path().join("npx");
+    std::fs::write(
+        &npx,
+        r#"#!/bin/sh
+case "$*" in *--package=*) exit 0;; esac
+export MOCK_AGENT_ECHO_PROMPT=1
+exec "$FIXTURE_BIN"
+"#,
+    )?;
+    std::fs::set_permissions(&npx, std::fs::Permissions::from_mode(0o755))?;
+    let output = Command::cargo_bin("nori")?
+        .env_clear()
+        .current_dir(home.path())
+        .env("PATH", home.path())
+        .env("HOME", home.path())
+        .env("NORI_HOME", home.path())
+        .env("FIXTURE_BIN", mock_agent_bin()?)
+        .args(["--agent", "kimi-code", "exec", "download fixture"])
+        .output()?;
+
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(output.status.success(), "{stderr}");
+    assert_eq!(String::from_utf8(output.stdout)?, "download fixture\n");
+    assert!(
+        stderr.contains("Downloading Kimi Code")
+            && stderr.contains("from npm (@moonshot-ai/kimi-code)"),
+        "{stderr}"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn exec_says_what_an_agent_that_cannot_be_downloaded_needs()
+-> Result<(), Box<dyn std::error::Error>> {
+    let home = TempDir::new()?;
+    let output = Command::cargo_bin("nori")?
+        .env_clear()
+        .current_dir(home.path())
+        .env("PATH", home.path())
+        .env("HOME", home.path())
+        .env("NORI_HOME", home.path())
+        .args(["--agent", "kimi-code", "exec", "hello"])
+        .output()?;
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(
+        stderr.contains("`npx`, which is not on PATH; install Node.js"),
+        "{stderr}"
+    );
+    Ok(())
+}
+
 #[test]
 fn exec_prints_only_the_final_agent_response() -> Result<(), Box<dyn std::error::Error>> {
     let nori_home = TempDir::new()?;

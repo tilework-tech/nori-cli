@@ -222,6 +222,9 @@ enum CandidateAgent {
         generation: crate::app_event::SessionGeneration,
         agent_name: String,
         purpose: host_candidate::PickerPurpose,
+        /// Dropped with this candidate, which ends a download still running for
+        /// it before that asks the host for a server nobody waits for.
+        _wanted: tokio::sync::oneshot::Sender<()>,
     },
     Prepared {
         agent_name: String,

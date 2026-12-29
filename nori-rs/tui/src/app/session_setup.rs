@@ -2,10 +2,23 @@ use super::*;
 
 const AGENT_PREPARATION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 
+/// Download `agent` if this machine does not have it, saying so on screen.
+pub(super) async fn download_agent(tx: &AppEventSender, agent: &str) -> Result<(), String> {
+    nori_harness::runtime::make_agent_ready(agent, &|notice| {
+        tx.send(AppEvent::InsertHistoryCell(Box::new(
+            crate::history_cell::new_info_event(notice, None),
+        )));
+    })
+    .await
+    .map_err(|error| format!("{error:#}"))
+}
+
 async fn prepare_agent_with_timeout(
     spec: nori_harness::runtime::AgentPrepareSpec,
     list_cwd: Option<PathBuf>,
+    tx: &AppEventSender,
 ) -> Result<nori_harness::runtime::PreparedAgent, String> {
+    download_agent(tx, &spec.config.active_agent).await?;
     match tokio::time::timeout(
         AGENT_PREPARATION_TIMEOUT,
         nori_harness::runtime::prepare_agent_with_list_cwd(spec, list_cwd),
@@ -91,7 +104,7 @@ impl App {
         let list_cwd = (!self.cloud_mode).then(|| self.config.cwd.clone());
         let tx = self.app_event_tx.clone();
         let task = tokio::spawn(async move {
-            let agent = prepare_agent_with_timeout(spec, list_cwd)
+            let agent = prepare_agent_with_timeout(spec, list_cwd, &tx)
                 .await
                 .map(|agent| match fork_parent {
                     Some(parent) => agent.with_fork_parent(parent),

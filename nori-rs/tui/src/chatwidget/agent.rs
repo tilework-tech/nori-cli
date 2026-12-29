@@ -78,8 +78,9 @@ pub(crate) fn spawn_agent(
                 .iter()
                 .map(|a| a.agent_name.clone())
                 .collect();
-            let error_msg = if config.agent_token_providers.contains_key(&slug) {
-                error.to_string()
+            let is_known = known.contains(&slug);
+            let error_msg = if is_known || config.agent_token_providers.contains_key(&slug) {
+                format!("{error:#}")
             } else {
                 format!(
                     "Agent '{agent_name}' is not registered as an ACP agent. \

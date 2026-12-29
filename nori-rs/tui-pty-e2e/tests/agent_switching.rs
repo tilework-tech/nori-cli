@@ -816,6 +816,10 @@ fn test_agent_picker_shows_all_providers_in_debug_build() {
         "Cursor Agent",
         "Hermes Agent",
         "Pi",
+        "goose",
+        "Kimi Code",
+        "Mistral Vibe",
+        "Unreal Agent",
     ]
     .into_iter()
     .enumerate()
@@ -838,8 +842,8 @@ fn test_agent_picker_shows_all_providers_in_debug_build() {
     session.wait_for_text("▏› 1. Mock ACP", TIMEOUT).unwrap();
     session.send_str("\x1b[F").unwrap(); // End
     session
-        .wait_for_text("▏›    Pi", TIMEOUT)
-        .expect("Scrolling to the end should reveal Pi");
+        .wait_for_text("▏›    Unreal Agent", TIMEOUT)
+        .expect("Scrolling to the end should reveal the last agent");
 }
 
 // ============================================================================

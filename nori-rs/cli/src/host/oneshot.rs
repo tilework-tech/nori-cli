@@ -74,12 +74,17 @@ async fn run_on_a_host(
     request: &Request,
 ) -> anyhow::Result<Outcome> {
     let cwd = config.cwd.clone();
+    let agent = request
+        .agent
+        .clone()
+        .unwrap_or_else(|| config.active_agent.clone());
     if !request.own_host
         && let Some(client) = running_host(&config.nori_home).await
     {
         return prompt(&mut Wire::Socket(Box::new(client)), &cwd, request).await;
     }
     let host = super::local_stdio::local_host(config, overrides)?;
+    nori_harness::runtime::make_agent_ready(&agent, &|notice| eprintln!("{notice}")).await?;
     let (to_host, from_client) = mpsc::channel(64);
     let (to_client, from_host) = mpsc::channel(1024);
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();

@@ -106,6 +106,9 @@ allow = [
     # BSL-1.0 - https://www.boost.org/users/license.html
     # Used by: transitive only
     "BSL-1.0",
+    # bzip2-1.0.6 - https://spdx.org/licenses/bzip2-1.0.6.html (BSD-style)
+    # Used by: bzip2, to unpack ACP agents published as .tar.bz2
+    "bzip2-1.0.6",
     # CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
     # Used by: dunce, notify
     "CC0-1.0",

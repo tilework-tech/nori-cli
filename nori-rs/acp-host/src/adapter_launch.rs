@@ -5,6 +5,7 @@
 //! `[acp_adapters.<slug>] command`, then `[acp_adapters.<slug>] version`, then
 //! the built-in package version.
 use std::collections::HashMap;
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::PoisonError;
 use std::sync::RwLock;
@@ -114,19 +115,38 @@ pub(crate) fn version_pin(slug: &str) -> Option<String> {
 /// whose binary runs.
 pub(crate) fn download_notice(manager: PackageManager, specs: &[String]) -> Option<String> {
     let first = specs.first()?;
-    let installed = match manager {
-        PackageManager::Npm => npx_install_dir(specs),
-        PackageManager::Bun => bunx_install_dir(first),
-    }
-    .map(|dir| {
-        dir.join("node_modules")
-            .join(package_name(first))
-            .join("package.json")
-    });
-    if installed.is_some_and(|path| path.is_file()) {
+    let cached = match manager {
+        PackageManager::Npm => npx_has_cached(npm_cache_dir().as_deref(), specs),
+        PackageManager::Bun => bunx_install_dir(first).is_some_and(|dir| has_package(&dir, first)),
+    };
+    if cached {
         return None;
     }
     Some(format!("Downloading {}…", specs.join(", ")))
+}
+
+/// Whether `npx` already has the package set `specs` in the npm cache folder
+/// `cache`.
+pub(crate) fn npx_has_cached(cache: Option<&Path>, specs: &[String]) -> bool {
+    cache
+        .zip(specs.first())
+        .is_some_and(|(cache, first)| has_package(&npx_install_dir(cache, specs), first))
+}
+
+fn has_package(install_dir: &Path, spec: &str) -> bool {
+    install_dir
+        .join("node_modules")
+        .join(package_name(spec))
+        .join("package.json")
+        .is_file()
+}
+
+/// The npm cache folder of this process's environment.
+pub(crate) fn npm_cache_dir() -> Option<PathBuf> {
+    std::env::var_os("npm_config_cache")
+        .or_else(|| std::env::var_os("NPM_CONFIG_CACHE"))
+        .map(PathBuf::from)
+        .or_else(|| dirs::home_dir().map(|home| home.join(".npm")))
 }
 
 fn package_name(spec: &str) -> &str {
@@ -141,16 +161,12 @@ fn package_name(spec: &str) -> &str {
 /// npx installs into `<cache>/_npx/<first 16 hex of sha512(sorted specs joined by "\n")>`
 /// (libnpmexec, npm 10). npm sorts with `localeCompare`; byte order agrees for
 /// the built-in package names.
-fn npx_install_dir(specs: &[String]) -> Option<PathBuf> {
-    let cache = std::env::var_os("npm_config_cache")
-        .or_else(|| std::env::var_os("NPM_CONFIG_CACHE"))
-        .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|home| home.join(".npm")))?;
+fn npx_install_dir(cache: &Path, specs: &[String]) -> PathBuf {
     let mut sorted = specs.to_vec();
     sorted.sort();
     let digest = Sha512::digest(sorted.join("\n").as_bytes());
     let hash: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
-    Some(cache.join("_npx").join(hash))
+    cache.join("_npx").join(hash)
 }
 
 /// bun 1.x installs `bunx <spec>` into `$TMPDIR/bunx-<uid>-<spec>` on Unix.

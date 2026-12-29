@@ -13,6 +13,9 @@
 //! - `hermes` - Nous Research Hermes Agent
 //! - `pi` - Earendil's Pi, through OpenMA's ACP adapter
 //!
+//! Agents described by registry metadata (`crate::catalog`), such as Goose,
+//! follow the built-in and custom agents.
+//!
 //! ## Provider Names
 //! - `anthropic` - Anthropic
 //! - `openai` - OpenAI
@@ -27,12 +30,14 @@ use anyhow::Result;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fmt;
+use std::sync::Arc;
 use std::sync::RwLock;
 use std::time::Duration;
 
 use nori_config::AgentConfigToml;
 
 pub use crate::adapter_launch::set_adapter_launch_overrides;
+use crate::catalog::CatalogAgent;
 use nori_config::ResolvedDistribution;
 
 /// Default idle timeout for ACP streaming (5 minutes)
@@ -455,6 +460,8 @@ pub struct RegisteredAgent {
     /// How to force a model on this agent at spawn time (custom agents only;
     /// built-in agents derive this from their `AgentKind`).
     pub model_injection: ModelInjection,
+    /// The registry metadata this agent launches from (catalog agents only).
+    pub catalog: Option<Arc<CatalogAgent>>,
 }
 
 /// Global agent registry. Protected by RwLock so tests can reset it.
@@ -473,6 +480,7 @@ pub fn build_default_agents() -> Vec<RegisteredAgent> {
             auth_hint: Some(kind.auth_hint().to_string()),
             transcript_base_dir: kind.transcript_base_dir().map(str::to_owned),
             model_injection: kind.model_injection(),
+            catalog: None,
         })
         .collect()
 }
@@ -513,6 +521,7 @@ pub fn build_registry(custom_agents: Vec<AgentConfigToml>) -> Result<Vec<Registe
                 .as_ref()
                 .map(ModelInjection::from_override)
                 .unwrap_or(ModelInjection::None),
+            catalog: None,
         };
 
         // Override built-in if slug matches, otherwise append
@@ -540,14 +549,24 @@ pub fn initialize_registry(custom_agents: Vec<AgentConfigToml>) -> Result<()> {
 }
 
 /// Get the current registry, falling back to defaults if not initialized.
+/// Built-in agents come first, then catalog agents, then custom agents. A
+/// built-in or custom agent keeps its ID when a catalog agent has the same one.
 pub(crate) fn get_registry() -> Vec<RegisteredAgent> {
-    match AGENT_REGISTRY.read() {
+    let mut agents = match AGENT_REGISTRY.read() {
         Ok(guard) => match &*guard {
             Some(agents) => agents.clone(),
             None => build_default_agents(),
         },
         Err(_) => build_default_agents(),
-    }
+    };
+    let catalog: Vec<RegisteredAgent> = crate::catalog::agents()
+        .into_iter()
+        .filter(|entry| agents.iter().all(|agent| agent.slug != entry.id))
+        .map(crate::catalog::registered)
+        .collect();
+    let built_in = AgentKind::all().len().min(agents.len());
+    agents.splice(built_in..built_in, catalog);
+    agents
 }
 
 // =============================================================================
@@ -705,9 +724,30 @@ pub struct AcpAgentConfig {
     /// Status line announcing that the launcher is about to download the
     /// adapter package (npx/bunx cache miss). `None` when nothing is fetched.
     pub download_notice: Option<String>,
+    /// What a catalog agent still has to download before `command` runs.
+    pub(crate) install: Option<crate::catalog::Install>,
 }
 
 impl AcpAgentConfig {
+    /// Whether this machine can start the agent, counting an agent that Nori
+    /// downloads on its first start.
+    pub fn can_start(&self) -> bool {
+        self.install.is_some() || which::which(&self.command).is_ok()
+    }
+
+    /// Download what the agent needs before it starts, telling `notify` first.
+    /// Do this before any start timeout: a first download can take minutes.
+    pub async fn make_ready(&mut self, notify: &(dyn Fn(String) + Send + Sync)) -> Result<()> {
+        let Some(install) = self.install.take() else {
+            return Ok(());
+        };
+        if let Some(stand_in) = crate::catalog::run_install(&install, notify).await? {
+            stand_in.apply(&mut self.command, &mut self.args, &mut self.auth_hint);
+        }
+        self.download_notice = None;
+        Ok(())
+    }
+
     /// Force `model` into this agent's spawn configuration via its out-of-band
     /// channel (env var, CLI flag, or `CODEX_CONFIG` merge). A no-op for agents
     /// with no known channel, so callers may apply it unconditionally.
@@ -795,7 +835,10 @@ pub fn list_available_agents() -> Vec<AcpAgentInfo> {
                 agent: AgentKind::ClaudeCode, // Placeholder for custom agents
                 agent_name: registered.slug.clone(),
                 display_name: registered.name.clone(),
-                description: registered.slug.clone(),
+                description: registered
+                    .catalog
+                    .and_then(|entry| entry.authors.first().cloned())
+                    .unwrap_or_else(|| registered.slug.clone()),
                 provider_slug: registered.slug,
                 is_installed: true,
                 managed_by: None,
@@ -816,7 +859,10 @@ fn registered_slug(name: &str, registry: &[RegisteredAgent]) -> String {
     if registry.iter().any(|entry| entry.slug == normalized) {
         return normalized;
     }
-    AgentKind::from_slug(&normalized).map_or(normalized, |kind| kind.slug().to_owned())
+    AgentKind::from_slug(&normalized)
+        .map(|kind| kind.slug().to_owned())
+        .or_else(|| crate::catalog::id_of_alias(&normalized).map(str::to_owned))
+        .unwrap_or(normalized)
 }
 
 /// Resolve the launch identity and its saved model with the same registry.
@@ -901,12 +947,18 @@ fn agent_command(agent_name: &str, use_native_config: bool) -> Result<AcpAgentCo
     } else {
         crate::adapter_launch::version_pin(&slug)
     };
-    let mut config = default_agent_command(&slug, use_native_config, pin.as_deref())?;
+    let mut config = default_agent_command(
+        &slug,
+        use_native_config,
+        pin.as_deref(),
+        command_override.is_some(),
+    )?;
     if let Some((command, args)) = command_override {
         config.install_hint = format!("ensure '{command}' is in your PATH");
         config.command = command;
         config.args = args;
         config.download_notice = None;
+        config.install = None;
     }
     Ok(config)
 }
@@ -915,6 +967,7 @@ fn default_agent_command(
     normalized: &str,
     use_native_config: bool,
     pin: Option<&str>,
+    has_command_override: bool,
 ) -> Result<AcpAgentConfig> {
     let pin_error = |display: &str| {
         anyhow::anyhow!(
@@ -930,6 +983,13 @@ fn default_agent_command(
 
     // Check the data-driven registry first for custom/overridden agents
     let registry = get_registry();
+    if let Some(entry) = registry
+        .iter()
+        .find(|a| a.slug == normalized)
+        .and_then(|registered| registered.catalog.as_deref())
+    {
+        return crate::catalog::agent_config(entry, pin, has_command_override);
+    }
     if let Some(registered) = registry.iter().find(|a| a.slug == normalized)
         && let Some(ref dist) = registered.distribution
     {
@@ -1023,6 +1083,7 @@ fn default_agent_command(
             install_hint,
             model_injection: registered.model_injection.clone(),
             download_notice: None,
+            install: None,
         });
     }
 
@@ -1169,6 +1230,7 @@ fn default_agent_command(
             install_hint,
             model_injection: agent.model_injection(),
             download_notice,
+            install: None,
         });
     }
 
@@ -1273,6 +1335,7 @@ fn get_mock_agent_config(normalized: &str) -> Option<AcpAgentConfig> {
                     var: "MOCK_AGENT_INJECTED_MODEL".to_string(),
                 },
                 download_notice: None,
+                install: None,
             })
         }
         "mock-model-alt" => {
@@ -1329,6 +1392,7 @@ fn get_mock_agent_config(normalized: &str) -> Option<AcpAgentConfig> {
                     var: "MOCK_AGENT_INJECTED_MODEL".to_string(),
                 },
                 download_notice: None,
+                install: None,
             })
         }
         _ => None,
@@ -1810,7 +1874,8 @@ mod tests {
     fn test_list_available_agents_debug_build() {
         reset_registry();
         let agents = list_available_agents();
-        assert_eq!(agents.len(), AgentKind::all().len() + 2);
+        let featured = crate::catalog::featured().len();
+        assert_eq!(agents.len(), AgentKind::all().len() + featured + 2);
 
         let names: Vec<&str> = agents.iter().map(|a| a.display_name.as_str()).collect();
         assert!(names.contains(&"Mock ACP"), "Should have Mock ACP");

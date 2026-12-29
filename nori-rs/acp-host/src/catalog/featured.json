@@ -1,0 +1,188 @@
+{
+  "version": "1.0.0",
+  "agents": [
+    {
+      "id": "goose",
+      "name": "goose",
+      "version": "1.64.0",
+      "description": "A local, extensible, open source AI agent that automates engineering tasks",
+      "repository": "https://github.com/block/goose",
+      "website": "https://block.github.io/goose/",
+      "authors": [
+        "Block"
+      ],
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/block/goose/blob/main/LICENSE",
+      "distribution": {
+        "binary": {
+          "darwin-aarch64": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-aarch64-apple-darwin.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "b9bd8c8618e0d3d09786c541f80fca02b20e05e1b62b938f3d8d558f0ebbca4c"
+          },
+          "darwin-x86_64": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-x86_64-apple-darwin.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "d761d4af9fdc9adb544a7cf523f97e67d0120004f08e59084da8a8915942afce"
+          },
+          "linux-aarch64": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-aarch64-unknown-linux-gnu.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "0249f932e4018d6989e6ab5333c4fbfc6c886e1e2fffe9f250610008737da0f2"
+          },
+          "linux-x86_64": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-x86_64-unknown-linux-gnu.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "60d18abe7a93a38b4986192e317e11346761c4d25a5bd6faf831a1fc3246f4ad"
+          },
+          "linux-aarch64-musl": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-aarch64-unknown-linux-musl.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "e5a8c242f3e6ebbdab3a9fc9e486d421995f737bff41b4f37fcf216a8276fd53"
+          },
+          "linux-x86_64-musl": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-x86_64-unknown-linux-musl.tar.bz2",
+            "cmd": "./goose",
+            "args": [
+              "acp"
+            ],
+            "sha256": "59eb00c1606c4cae2e2451c90d31c86dbbae871280b7534266180d60e986842c"
+          },
+          "windows-x86_64": {
+            "archive": "https://github.com/block/goose/releases/download/v1.64.0/goose-x86_64-pc-windows-msvc.zip",
+            "cmd": "./goose-package\\goose.exe",
+            "args": [
+              "acp"
+            ],
+            "sha256": "a02da1200886369806c601bc0772acfdd8da6814d20b936a6ff3928b6537ba60"
+          }
+        }
+      }
+    },
+    {
+      "id": "kimi-code",
+      "name": "Kimi Code",
+      "version": "2.11.1",
+      "description": "Moonshot AI's next-gen coding agent",
+      "repository": "https://github.com/MoonshotAI/kimi-code",
+      "website": "https://moonshotai.github.io/kimi-code/",
+      "authors": [
+        "Moonshot AI"
+      ],
+      "license": "MIT",
+      "license_url": "https://github.com/MoonshotAI/kimi-code/blob/main/LICENSE",
+      "distribution": {
+        "npx": {
+          "package": "@moonshot-ai/kimi-code@2.11.1",
+          "args": [
+            "acp"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mistral-vibe",
+      "name": "Mistral Vibe",
+      "version": "3.2.8",
+      "description": "Mistral's open-source coding assistant",
+      "repository": "https://github.com/mistralai/mistral-vibe",
+      "website": "https://mistral.ai/products/vibe",
+      "authors": [
+        "Mistral AI"
+      ],
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/mistralai/mistral-vibe/blob/main/LICENSE",
+      "distribution": {
+        "binary": {
+          "darwin-aarch64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-darwin-aarch64-3.2.8.tar.gz",
+            "cmd": "./vibe-acp",
+            "sha256": "efd81523cf273b56f3f45ee900370dc6e87666370d6acf2161c8f346e60f344a"
+          },
+          "darwin-x86_64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-darwin-x86_64-3.2.8.tar.gz",
+            "cmd": "./vibe-acp",
+            "sha256": "595bc08644ee3f9dc84df72171ced8a37b4d1a32cf98e50eb18b9ea8f67e5e2d"
+          },
+          "linux-aarch64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-linux-aarch64-3.2.8.tar.gz",
+            "cmd": "./vibe-acp",
+            "sha256": "e44903ab505c67b34d331745ad62225ab45750a707d03f064b9191c1c4b2b8e0"
+          },
+          "linux-x86_64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-linux-x86_64-3.2.8.tar.gz",
+            "cmd": "./vibe-acp",
+            "sha256": "4a07c2ac9741ba27055e121c6d52bc4786944f114f3b75e4092f856d36b8283e"
+          },
+          "windows-aarch64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-windows-aarch64-3.2.8.zip",
+            "cmd": "./vibe-acp.exe",
+            "sha256": "60409d52e87f823dec999523ad876a3d60b8ff301b785343e10c3e27608e059e"
+          },
+          "windows-x86_64": {
+            "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.2.8/vibe-acp-windows-x86_64-3.2.8.zip",
+            "cmd": "./vibe-acp.exe",
+            "sha256": "588ea1a30918ee40178a4096012bafc3b66fc77e1b9e70f194611d6d8e0e8c2b"
+          }
+        }
+      }
+    },
+    {
+      "id": "unreal-agent",
+      "name": "Unreal Agent",
+      "version": "0.1.0",
+      "description": "Unreal Labs' async-first agent harness, over ACP",
+      "repository": "https://github.com/tilework-tech/unreal-agent-acp",
+      "authors": [
+        "Unreal Labs",
+        "Tilework"
+      ],
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/tilework-tech/unreal-agent-acp/blob/main/LICENSE",
+      "distribution": {
+        "binary": {
+          "darwin-aarch64": {
+            "archive": "https://github.com/tilework-tech/unreal-agent-acp/releases/download/v0.1.0/unreal-agent-acp-darwin-aarch64.tar.gz",
+            "cmd": "./unreal-agent-acp",
+            "sha256": "08aafe2c6e5f97ae68efff9e94fad205855ca8709246ae3182308982ad9b916d"
+          },
+          "linux-aarch64": {
+            "archive": "https://github.com/tilework-tech/unreal-agent-acp/releases/download/v0.1.0/unreal-agent-acp-linux-aarch64.tar.gz",
+            "cmd": "./unreal-agent-acp",
+            "sha256": "7dc3abc87ae5f0daa56d184c357e3dca5e6bd30e05da1c097112ce680f334194"
+          },
+          "linux-aarch64-musl": {
+            "archive": "https://github.com/tilework-tech/unreal-agent-acp/releases/download/v0.1.0/unreal-agent-acp-linux-aarch64.tar.gz",
+            "cmd": "./unreal-agent-acp",
+            "sha256": "7dc3abc87ae5f0daa56d184c357e3dca5e6bd30e05da1c097112ce680f334194"
+          },
+          "linux-x86_64": {
+            "archive": "https://github.com/tilework-tech/unreal-agent-acp/releases/download/v0.1.0/unreal-agent-acp-linux-x86_64.tar.gz",
+            "cmd": "./unreal-agent-acp",
+            "sha256": "963fcaebb9619cc1211cc955db33b9ebd852b97fcc698aebf83f532a9f303f85"
+          },
+          "linux-x86_64-musl": {
+            "archive": "https://github.com/tilework-tech/unreal-agent-acp/releases/download/v0.1.0/unreal-agent-acp-linux-x86_64.tar.gz",
+            "cmd": "./unreal-agent-acp",
+            "sha256": "963fcaebb9619cc1211cc955db33b9ebd852b97fcc698aebf83f532a9f303f85"
+          }
+        }
+      }
+    }
+  ]
+}

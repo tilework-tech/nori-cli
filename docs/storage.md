@@ -23,6 +23,7 @@ $NORI_HOME/
 │   ├── project.json
 │   └── sessions/<conversation-id>.jsonl
 ├── log/                           logs
+├── acp-agents/<agent ID>/         downloaded agents
 ├── acp-wire/                      ACP wire recordings
 ├── host/                          background host files
 ├── commands/                      custom prompts
@@ -52,6 +53,9 @@ $NORI_HOME/
 | `log/nori-acp.<YYYY-MM-DD>.log` | umask | Every `nori` invocation | One file per day. Nori never deletes old files. Filter: `RUST_LOG`. |
 | `log/nori-tui.log` | `0600` | Created by every TUI start | Appended. Only `nori-tui` writes to it; in `nori`, TUI logs go to `nori-acp.<date>.log`. |
 | `log/session-<YYYYMMDDTHHMMSSZ>.jsonl` | umask | TUI, when `CODEX_TUI_RECORD_SESSION` is set | One per TUI run. `CODEX_TUI_SESSION_LOG_PATH` moves it. |
+| `acp-agents/<agent ID>/<version>-<hash>/` | `0700` | The first start of an [agent from registry metadata](agents.md#agents-from-registry-metadata) that publishes archives | One folder per version: the unpacked archive in `files/`, and its version, address and checksum in `install.json`. Nori never deletes a version. You can delete any folder no running session uses; the next start downloads the agent again. |
+| `acp-agents/<agent ID>/.last-npm-package`, `.last-pypi-package` | umask | A start that downloaded the agent's npm or PyPI package | The last package downloaded, which starts when a newer one cannot be. |
+| `acp-agents/<agent ID>/.partial-*` | `0700` | A download in progress | Renamed when complete, deleted when it fails. A folder left by a killed process is deleted by a download that starts a day later or more. |
 | `acp-wire/<timestamp>-<pid>-<agent>.jsonl` | | Each agent process, when `[acp_proxy] enabled = true` | One per agent process. Holds raw ACP JSON-RPC, which can include prompts and secrets. Nori never deletes it. |
 | `host/` | `0700` | Background host | See [Host files](#host-files). |
 | `commands/` | | You | Custom prompts: `.md` files are prompt text; `.sh`, `.py`, and `.js` files are scripts limited by `[tui] script_timeout`. A host lists its own to every terminal on it and runs their scripts in the session's folder. |
