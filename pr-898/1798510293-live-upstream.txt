@@ -1,0 +1,39 @@
+$ date -u
+Tue Dec 29 02:10:45 UTC 2026
+
+$ nori --agent goose exec 'Say hi'
+Downloading goose 1.64.0 from github.com/block/goose…
+Error: Failed to start ACP session: Failed to resolve provider and model: Configuration value not found: GOOSE_PROVIDER
+
+$ nori --agent kimi-code exec 'Say hi'
+Downloading Kimi Code 2.11.1 from npm (@moonshot-ai/kimi-code)…
+Error: Failed to start ACP session: Kimi Code is not signed in: Authentication required. Run `npx --yes @moonshot-ai/kimi-code@2.11.1 login` in another terminal.
+
+$ nori --agent mistral-vibe exec 'Say hi'
+Downloading Mistral Vibe 3.2.8 from github.com/mistralai/mistral-vibe…
+Error: Failed to start ACP session: Mistral Vibe is not signed in: Sign in to Mistral to continue. Run `$HOME/nori/acp-agents/mistral-vibe/3.2.8-6f01f535/files/vibe-acp --setup` in another terminal, or set MISTRAL_API_KEY.
+
+$ nori --agent unreal-agent exec 'Say hi'
+Downloading Unreal Agent 0.1.0 from github.com/tilework-tech/unreal-agent-acp…
+Error: Failed to start ACP session: Unreal Agent is not signed in: Authentication required: unrealrt: LLM credentials are not configured: UNREAL_HARNESS_LLM_API_KEY or OPENAI_API_KEY must be set. Set OPENAI_API_KEY and restart Nori, or choose another provider 
+
+$ nori --agent qwen-code exec 'Say hi'
+Downloading Qwen Code 0.34.0 from npm (@qwen-code/qwen-code)…
+Error: Failed to start ACP session: Qwen Code is not signed in: Authentication required: Use /auth to sign in or configure a model first. See https://qwenlm.github.io/qwen-code-docs/en/users/overview for how to sign in to Qwen Code.
+
+# same home, no network (HTTPS_PROXY points nowhere)
+
+$ nori --agent goose exec 'Say hi'
+Error: Failed to start ACP session: Failed to resolve provider and model: Configuration value not found: GOOSE_PROVIDER
+
+$ nori --agent kimi-code exec 'Say hi'
+Error: Failed to start ACP session: Kimi Code is not signed in: Authentication required. Run `npx --yes @moonshot-ai/kimi-code@2.11.1 login` in another terminal.
+
+$ nori --agent mistral-vibe exec 'Say hi'
+Error: Failed to start ACP session: Mistral Vibe is not signed in: Sign in to Mistral to continue. Run `$HOME/nori/acp-agents/mistral-vibe/3.2.8-6f01f535/files/vibe-acp --setup` in another terminal, or set MISTRAL_API_KEY.
+
+$ nori --agent unreal-agent exec 'Say hi'
+Error: Failed to start ACP session: Unreal Agent is not signed in: Authentication required: unrealrt: LLM credentials are not configured: UNREAL_HARNESS_LLM_API_KEY or OPENAI_API_KEY must be set. Set OPENAI_API_KEY and restart Nori, or choose another provider 
+
+$ nori --agent qwen-code exec 'Say hi'
+Error: Failed to start ACP session: Qwen Code is not signed in: Authentication required: Use /auth to sign in or configure a model first. See https://qwenlm.github.io/qwen-code-docs/en/users/overview for how to sign in to Qwen Code.
