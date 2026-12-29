@@ -46,7 +46,13 @@ fn picking_pi_prepares_its_native_server_and_completes_a_turn() {
     session.wait_until_ready().unwrap();
     session.submit_input("/agent").unwrap();
     session.wait_for_text("Select agent", TIMEOUT).unwrap();
-    session.send_str("\x1b[F").unwrap();
+    // Pi is below the rows that have digit shortcuts.
+    for _ in 0..30 {
+        if session.settled_screen().contains("▏›    Pi ") {
+            break;
+        }
+        session.send_key(Key::Down).unwrap();
+    }
     session.wait_for_text("▏›    Pi", TIMEOUT).unwrap();
     session.send_key(Key::Enter).unwrap();
     session

@@ -239,7 +239,11 @@ impl App {
         let tx = self.app_event_tx.clone();
         let prepared_agent_name = agent_name.clone();
         tokio::spawn(async move {
-            let result = prepare_and_list(&tx, agent_name.clone(), cwd).await;
+            // The owned host runs in this process, so it finds the download.
+            let result = match super::session_setup::download_agent(&tx, &agent_name).await {
+                Ok(()) => prepare_and_list(&tx, agent_name.clone(), cwd).await,
+                Err(error) => Err(error),
+            };
             tx.send(AppEvent::HostCandidatePrepared {
                 generation,
                 agent_name,

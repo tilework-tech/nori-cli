@@ -20,6 +20,7 @@ about sessions, turns, or terminals. Terms follow
 |---|---|---|
 | `registry.rs` | `AgentKind`, `RegisteredAgent`, `AcpAgentConfig`, `build_registry`, `get_agent_config`, `resolve_agent_slug` | Built-in agents (Claude Code, Codex, Antigravity as `gemini`, Grok Build, OpenCode, Cursor, Hermes, Pi), custom `[[agents]]`, providers |
 | `adapter_launch.rs` | `COMMAND_ENV_PREFIX` | `NORI_ACP_COMMAND_<SLUG>` overrides, adapter version pins, the notice before an `npx`/`bunx` download |
+| `catalog/` | `CatalogAgent`, `Host`, `launch`, `make_ready`, `featured` | Agents described by ACP registry metadata: choose the user's program, an archive, `npx` or `uvx` for this machine, and download what is missing |
 | `agent_command.rs` | `parse_agent_command`, `agent_command_line` | Turn an `--agent-command` line into an `AgentConfigToml` with `distribution.local`; recover the quoted line from its slug |
 | `launch.rs`, `launch/owned_runtime.rs` | | Literal argv for the stdio server and an optional outer launcher; lifetime of materialized runtime folders |
 | `token_launch.rs`, `token_provider.rs` | | Apply the selected credential to the agent child only; write Pi's private provider profile |
@@ -106,6 +107,18 @@ on the ACP SDK (`nori-cli` uses it only as a dev-dependency for tests).
   outside OpenMA's peer range. The registry also defaults
   `PI_ACP_QUIET_STARTUP=1` and `PI_SKIP_VERSION_CHECK=1` for Pi when unset.
   Managed launches use the deployment's adapter path.
+- A catalog agent has no `AgentKind`. `get_registry` places it between the
+  built-in and the custom agents and drops it when either has its ID. Add an
+  upstream fact to `catalog/featured.json`, not to code; code holds only what
+  the registry format cannot say (program names, sign-in commands).
+- `catalog::launch` decides and touches no network, so any caller may ask how
+  an agent would start. `AcpAgentConfig::make_ready` downloads. Call it, or
+  `nori_harness::runtime::make_agent_ready`, before any start timeout.
+- Registry entries are untrusted input: `CatalogAgent::from_registry_entry`
+  rejects an ID, version, program path or address that could leave the agent's
+  folder or skip HTTPS. A version folder is renamed into place when complete,
+  so its existence means it is usable. A checksum mismatch never falls back to
+  an older version.
 - An `--agent-command` agent's slug is its program name plus a hash of the
   program and arguments. So it does not replace a built-in or configured
   agent, and the same command finds its agent again on resume. The arguments

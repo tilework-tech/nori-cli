@@ -939,6 +939,24 @@ pub struct LaunchedSession {
     pub events: UnboundedReceiver<SessionEvent>,
 }
 
+/// Download `agent` when this machine does not have it yet, telling `notify`
+/// before anything is fetched. Do this before a timed [`prepare_agent`]: a
+/// first download can take minutes. An unknown agent is left for the
+/// preparation to report.
+pub async fn make_agent_ready(
+    agent: &str,
+    notify: &(dyn Fn(String) + Send + Sync),
+) -> anyhow::Result<()> {
+    match crate::get_agent_config(agent) {
+        Ok(mut config) => config
+            .make_ready(notify)
+            .await
+            // Later layers print only the outermost message.
+            .map_err(|error| anyhow::Error::msg(format!("{error:#}"))),
+        Err(_) => Ok(()),
+    }
+}
+
 /// Initialize an ACP connection and inspect its session catalog without
 /// creating, loading, or resuming a session.
 pub async fn prepare_agent(spec: AgentPrepareSpec) -> anyhow::Result<PreparedAgent> {
@@ -1124,10 +1142,29 @@ pub(crate) fn launch_session_from(
 
         let startup_output = crate::connect_timeout::StartupOutput::default();
         let connect_startup_output = Arc::clone(&startup_output);
+        let (downloaded, start_timeout) = oneshot::channel::<()>();
+        let download_event_tx = event_tx.clone();
         let connect = async move {
             let agent = match source {
-                SessionAgentSource::Prepared(agent) => *agent,
+                SessionAgentSource::Prepared(agent) => {
+                    let _ = downloaded.send(());
+                    *agent
+                }
                 SessionAgentSource::Prepare(config) => {
+                    let ready = make_agent_ready(&config.agent, &|message| {
+                        let _ = download_event_tx.send(SessionEvent::Nori(NoriEvent::Notice(
+                            nori_protocol::Notice { message },
+                        )));
+                    })
+                    .await;
+                    let _ = downloaded.send(());
+                    if let Err(error) = ready {
+                        let failure_label = match &start {
+                            SessionStart::New => "Failed to start ACP session",
+                            SessionStart::Resume(_) => "Failed to resume ACP session",
+                        };
+                        return Err((failure_label, error));
+                    }
                     let list_cwd = Some(config.cwd.clone());
                     match PreparedAgent::prepare(*config, list_cwd).await {
                         Ok(agent) => agent,
@@ -1170,7 +1207,11 @@ pub(crate) fn launch_session_from(
         // Race backend init against shutdown requests and a timeout.
         // This ensures the user can always exit even if the backend hangs.
         let mut connect = std::pin::pin!(connect);
-        let mut timeout = std::pin::pin!(crate::connect_timeout::spawn_timeout_sequence(&event_tx));
+        // A download has its own limits; the start timeout begins after it.
+        let mut timeout = std::pin::pin!(async {
+            let _ = start_timeout.await;
+            crate::connect_timeout::spawn_timeout_sequence(&event_tx).await;
+        });
         let mut pending_commands = VecDeque::new();
         let mut raw_acp_error_observed = false;
         let mut startup_evidence = Vec::new();

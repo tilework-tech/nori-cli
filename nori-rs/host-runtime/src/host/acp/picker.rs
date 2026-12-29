@@ -60,12 +60,22 @@ impl Selection {
         let (catalog_tx, catalog) = watch::channel(None);
         let (activate, mut request) = oneshot::channel::<oneshot::Sender<PreparedAgent>>();
         let worker = tokio::spawn(async move {
+            let prepare = async {
+                nori_harness::runtime::make_agent_ready(&spec.config.active_agent, &|notice| {
+                    tracing::info!("{notice}");
+                })
+                .await?;
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(20),
+                    nori_harness::runtime::prepare_agent(spec),
+                )
+                .await
+                .unwrap_or_else(|_| Err(anyhow::anyhow!("timed out preparing agent after 20s")))
+            };
             let prepared = tokio::select! {
                 biased;
                 _ = &mut request => return,
-                result = tokio::time::timeout(std::time::Duration::from_secs(20), nori_harness::runtime::prepare_agent(spec)) => {
-                    result.unwrap_or_else(|_| Err(anyhow::anyhow!("timed out preparing agent after 20s")))
-                },
+                result = prepare => result,
             };
             let prepared = match prepared {
                 Ok(agent) => agent,

@@ -117,10 +117,12 @@ To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
   `command` under `[acp_adapters.pi]` to
   `npx --yes --package=pi-acp@0.0.36 --package=@earendil-works/pi-coding-agent@1.11.0 pi-acp`
   in place of `version`.
-- When the runner has not cached the package, the TUI shows
-  "Downloading `<package>`..." before the start.
+- When the runner has not cached the package, Nori logs
+  "Downloading `<package>`…" before the start.
 - Agents with no npm package must be on `PATH`. The start error names the
   install step.
+- More agents need no adapter code of their own: see
+  [Agents from registry metadata](#agents-from-registry-metadata).
 - Debug builds also offer the test agents `mock-model` and `mock-model-alt`.
   They run the binary in `MOCK_ACP_AGENT_BIN`, or `mock_acp_agent` next to the
   `nori` binary.
@@ -150,6 +152,55 @@ To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
   binary is on `PATH`: `claude-agent-acp`, `codex-acp`, `agy`, `grok`,
   `opencode`, `cursor-agent` or `agent`, `hermes`, `openma-pi-acp`.
 
+## Agents from registry metadata
+
+Nori starts these agents from an entry in the format of the official
+[ACP registry](https://github.com/agentclientprotocol/registry/blob/main/FORMAT.md),
+which says where to get the agent and which arguments it takes. The four
+entries below ship with Nori.
+
+| ID | Name | Your own program | Otherwise downloaded from |
+|---|---|---|---|
+| `goose` | goose | `goose acp` | `github.com/block/goose` archive |
+| `kimi-code` | Kimi Code | `kimi acp` | npm `@moonshot-ai/kimi-code`, through `npx` |
+| `mistral-vibe` | Mistral Vibe | `vibe-acp` | `github.com/mistralai/mistral-vibe` archive |
+| `unreal-agent` | Unreal Agent (alias `unreal-agent-acp`) | `unreal-agent-acp` | `github.com/tilework-tech/unreal-agent-acp` archive |
+
+Nori takes the first of these that this machine can use:
+
+1. The agent's program on `PATH`, whatever its version.
+2. The archive for this platform. A Linux machine that uses musl gets only a
+   musl build.
+3. The npm package, through `npx`. Kimi Code asks for Node.js 24.15 or later.
+4. The PyPI package, through `uvx`.
+
+When none fits, the start fails with what is missing, for example a build for
+your platform or `npx`.
+
+- **First start.** Choosing an agent that is not on your machine downloads it,
+  after a line such as "Downloading goose 1.64.0 from
+  github.com/block/goose…". `nori exec` prints that line on stderr. The start
+  timeout begins after the download.
+- **Checksums.** An archive must match the SHA-256 in its entry, or it is
+  deleted and the start fails. When upstream publishes no checksum, the
+  download line says so. Archive addresses must be HTTPS.
+- **Later starts** use the downloaded version and need no network. Archives are
+  kept [under `NORI_HOME`](storage.md); npm and PyPI packages stay in the caches
+  of `npx` and `uvx`. When a newer version cannot be downloaded, Nori says so
+  and starts the version it has.
+- **Two programs named `kimi`.** Kimi Code and the archived Python Kimi CLI
+  both install `kimi`. Nori looks inside the program to tell them apart and
+  never starts one as the other.
+- **Environment.** Variables in the entry are set only when your environment
+  does not set them.
+- `[[agents]]`, `NORI_ACP_COMMAND_<ID>`, and
+  `[acp_adapters.<id>] command` work as for every other agent. A `[[agents]]`
+  entry with the same slug replaces the agent. `[acp_adapters.<id>] version`
+  selects a release of an npm or PyPI agent and skips the program on `PATH`; an
+  archive agent has no such choice.
+- Like custom agents, these agents get no saved API keys and no token
+  provider. When one is not signed in, the error names the command to run.
+
 ## Steering support
 
 Steering hands a message to the agent while its turn runs. The turn rules
@@ -174,8 +225,8 @@ Changes how Nori starts one agent.
 
 - The table key is an agent ID or alias. When several keys resolve to the
   same agent, the exact ID wins, then the alphabetically first alias.
-- `version` on an agent without an npm package, or on a custom agent, fails
-  the start. Set `command` instead.
+- `version` on an agent without an npm or PyPI package, or on a custom agent,
+  fails the start. Set `command` instead.
 - `command` disables the download notice and the version pin.
 - Unknown keys in the table are errors.
 - An invalid entry stops the TUI and `nori host` at startup.

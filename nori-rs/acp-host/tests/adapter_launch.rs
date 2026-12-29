@@ -18,6 +18,7 @@ const LAUNCH_ENV: &[&str] = &[
     "NORI_ACP_COMMAND_CLAUDE_CODE",
     "NORI_ACP_COMMAND_CODEX",
     "NORI_ACP_COMMAND_GROK_BUILD",
+    "NORI_ACP_COMMAND_KIMI_CODE",
     "NORI_ACP_COMMAND_LOCAL_HELPER",
     "NORI_ACP_COMMAND_PI",
     "NORI_MANAGED_BY_BUN",
@@ -669,5 +670,64 @@ command = "/opt/nori/codex-acp --verbose"
             command_line("codex"),
             strings(&["/opt/nori/codex-acp", "--verbose"])
         );
+    });
+}
+
+/// Catalog agents take the same command override and version pin as every
+/// other agent, even where they could not start without one.
+#[test]
+#[serial]
+fn a_catalog_agent_takes_an_explicit_command() {
+    let nothing_installed = TempDir::new().expect("bin");
+    let path = nothing_installed.path().to_str().expect("utf-8");
+    with_launch_env(
+        &[
+            ("PATH", path),
+            (
+                "NORI_ACP_COMMAND_KIMI_CODE",
+                "/opt/kimi/bin/kimi acp --region global",
+            ),
+        ],
+        || {
+            assert_eq!(
+                command_line("kimi-code"),
+                strings(&["/opt/kimi/bin/kimi", "acp", "--region", "global"])
+            );
+            set_adapter_launch_overrides(adapters(&[(
+                "goose",
+                Some("/opt/goose acp --with-builtin developer"),
+                None,
+            )]))
+            .expect("valid override");
+            let config = get_agent_config("goose").expect("goose resolves");
+            assert_eq!(config.command, "/opt/goose");
+            assert_eq!(config.download_notice, None);
+        },
+    );
+}
+
+#[test]
+#[serial]
+fn a_custom_agent_replaces_the_featured_agent_with_its_id() {
+    with_launch_env(&[], || {
+        initialize_registry(vec![
+            toml::from_str(
+                r#"
+                name = "My Goose"
+                slug = "goose"
+                distribution = { local = { command = "/opt/my-goose", args = ["serve"] } }
+                "#,
+            )
+            .expect("agent entry"),
+        ])
+        .expect("registry");
+
+        assert_eq!(command_line("goose"), strings(&["/opt/my-goose", "serve"]));
+        let listed: Vec<String> = nori_acp_host::registry::list_available_agents()
+            .into_iter()
+            .filter(|agent| agent.agent_name == "goose")
+            .map(|agent| agent.display_name)
+            .collect();
+        assert_eq!(listed, strings(&["My Goose"]));
     });
 }

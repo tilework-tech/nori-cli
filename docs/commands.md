@@ -62,7 +62,7 @@ host`, `nori attach`, and `nori exec` read `--agent`, `--cd`, `--add-dir`, and
 | `PROMPT` | | text | none | First prompt of the session. `-` reads the prompt from piped stdin. |
 | `--stdin` | | flag | off | Read piped stdin and append it to `PROMPT` as context. |
 | `--image` | `-i` | `FILE[,FILE...]` | none | Attach images to the first prompt. Repeatable and comma-separated. |
-| `--agent` | `-a` | slug | `agent` key | Agent for this run: `claude-code`, `codex`, `gemini` (Antigravity), `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, or a configured agent. Does not change the saved `agent` key. |
+| `--agent` | `-a` | slug | `agent` key | Agent for this run: `claude-code`, `codex`, `gemini` (Antigravity), `grok-build`, `opencode`, `cursor`, `hermes`, `pi`, `goose`, `kimi-code`, `mistral-vibe`, `unreal-agent`, or a configured agent. Does not change the saved `agent` key. |
 | `--agent-command` | | `COMMAND` | none | Local ACP agent to start for this run, as one quoted value, for example `"goose acp"`. Needs no config entry. Conflicts with `--agent`. `nori cloud` refuses it. See [agents.md](agents.md#run-a-local-agent-once). |
 | `--dangerously-bypass-approvals-and-sandbox` | | flag | off | Alias `--yolo`. Sets `approval_policy = "never"` and `sandbox_mode = "danger-full-access"` for this run. See [permissions.md](permissions.md). |
 | `--cd` | `-C` | `DIR` | current directory | Working folder of the session. |
@@ -421,7 +421,7 @@ documented in [agents.md](agents.md).
 | `CODEX_CONFIG` | Codex agent launch | Merged into the `CODEX_CONFIG` Nori passes to the Codex adapter. |
 | `npm_config_cache`, `NPM_CONFIG_CACHE`, `TMPDIR` | agent launch | Locate adapters that `npx` or `bunx` installed. |
 | Provider credential variables, such as `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` | `nori auth` | Sign-in detection. Full list: [auth.md](auth.md). |
-| `PATH` | all | Finds adapters, `nori-handroll`, `nori-skillsets`, `bunx`, and `npx`. |
+| `PATH` | all | Finds agents, adapters, `nori-handroll`, `nori-skillsets`, `bunx`, `npx`, and `uvx`. |
 
 Debug builds also read `NORI_SYNC_SYSTEM_INFO` and
 `NORI_MOCK_INSTRUCTION_FILES`, which make TUI snapshots deterministic for
