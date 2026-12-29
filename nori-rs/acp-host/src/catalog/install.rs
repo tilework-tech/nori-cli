@@ -7,15 +7,10 @@
 //! folder with its final name is always complete. npm and PyPI packages stay
 //! in the caches of `npx` and `uvx`.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Stdio;
-use std::sync::LazyLock;
-use std::sync::Mutex;
-use std::sync::PoisonError;
 use std::time::Duration;
-use std::time::Instant;
 
 use anyhow::Context;
 use anyhow::Result;
@@ -33,23 +28,19 @@ use super::archive;
 use super::resolve::CatalogLaunch;
 use super::resolve::Host;
 use super::resolve::package_name;
+use super::stand_in;
+use super::stand_in::StandIn;
 
 /// Longest wait for a connection, and for more data on one.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const STALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// A package runner reports no progress, so only its whole run is bounded.
 const PACKAGE_TIMEOUT: Duration = Duration::from_secs(600);
-/// After a failed update, how long the previous version starts without
-/// another attempt.
-const RETRY_UPDATE_AFTER: Duration = Duration::from_secs(300);
 /// Unfinished downloads older than this belong to no running process.
 const ABANDONED_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 const PARTIAL_PREFIX: &str = ".partial-";
-const RECORD: &str = "install.json";
-const FILES: &str = "files";
-
-/// Folders whose download failed, and when.
-static FAILED_UPDATES: LazyLock<Mutex<HashMap<PathBuf, Instant>>> = LazyLock::new(Mutex::default);
+pub(super) const RECORD: &str = "install.json";
+pub(super) const FILES: &str = "files";
 
 /// A download a launch still needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,24 +63,28 @@ pub(super) enum InstallSource {
         folder: String,
         version: String,
     },
+    /// `last_good` is a file that names the last package downloaded. A pinned
+    /// release has none, because no other release may stand in for it.
     Npx {
         npx: String,
         spec: String,
+        last_good: Option<PathBuf>,
     },
     Uvx {
         uvx: String,
         spec: String,
+        last_good: Option<PathBuf>,
     },
 }
 
 /// `install.json`: what a version folder holds.
 #[derive(Debug, Serialize, Deserialize)]
-struct Record {
-    version: String,
+pub(super) struct Record {
+    pub(super) version: String,
     archive: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     sha256: Option<String>,
-    cmd: PathBuf,
+    pub(super) cmd: PathBuf,
 }
 
 /// The published checksum does not match the download. Running an older
@@ -137,21 +132,41 @@ impl Install {
         })
     }
 
-    pub(super) fn npx(name: &str, version: &str, npx: String, spec: String) -> Self {
-        let label = format!("{name} {version}");
+    pub(super) fn npx(
+        agent: &CatalogAgent,
+        version: &str,
+        npx: String,
+        spec: String,
+        last_good: Option<PathBuf>,
+    ) -> Self {
+        let label = format!("{} {version}", agent.name);
         Self {
             notice: format!("Downloading {label} from npm ({})…", package_name(&spec)),
             label,
-            source: InstallSource::Npx { npx, spec },
+            source: InstallSource::Npx {
+                npx,
+                spec,
+                last_good,
+            },
         }
     }
 
-    pub(super) fn uvx(name: &str, version: &str, uvx: String, spec: String) -> Self {
-        let label = format!("{name} {version}");
+    pub(super) fn uvx(
+        agent: &CatalogAgent,
+        version: &str,
+        uvx: String,
+        spec: String,
+        last_good: Option<PathBuf>,
+    ) -> Self {
+        let label = format!("{} {version}", agent.name);
         Self {
             notice: format!("Downloading {label} from PyPI ({})…", package_name(&spec)),
             label,
-            source: InstallSource::Uvx { uvx, spec },
+            source: InstallSource::Uvx {
+                uvx,
+                spec,
+                last_good,
+            },
         }
     }
 
@@ -185,27 +200,28 @@ impl Install {
 }
 
 /// Download what `launch` still needs, telling `notify` before anything is
-/// fetched. When an update cannot be downloaded, the launch starts the newest
-/// version already on disk.
+/// fetched. When an update cannot be downloaded, the launch starts the last
+/// version that was.
 pub async fn make_ready(
     launch: &mut CatalogLaunch,
     notify: &(dyn Fn(String) + Send + Sync),
 ) -> Result<()> {
     if let Some(install) = launch.install.take()
-        && let Some(command) = run(&install, notify).await?
+        && let Some(stand_in) = run(&install, notify).await?
     {
-        launch.command = command;
+        stand_in.apply(&mut launch.command, &mut launch.args);
     }
     launch.download_notice = None;
     Ok(())
 }
 
-/// Run `install`. Returns the program to start instead when an older version
-/// stands in for an update that could not be downloaded.
+/// Run `install`. Returns what to start instead when an older version stands in
+/// for an update that could not be downloaded.
 pub(crate) async fn run(
     install: &Install,
     notify: &(dyn Fn(String) + Send + Sync),
-) -> Result<Option<String>> {
+) -> Result<Option<StandIn>> {
+    let program = |path: PathBuf| StandIn::Program(path.to_string_lossy().into_owned());
     match &install.source {
         InstallSource::Archive {
             url,
@@ -217,14 +233,12 @@ pub(crate) async fn run(
             if install.is_done() {
                 return Ok(None);
             }
-            let previous = previous_install(agent_dir, folder);
+            let previous = stand_in::previous_install(agent_dir, folder);
             let target = agent_dir.join(folder);
-            if let Some((_, program)) = &previous
-                && failed_updates()
-                    .get(&target)
-                    .is_some_and(|failed| failed.elapsed() < RETRY_UPDATE_AFTER)
+            if let Some((_, path)) = &previous
+                && stand_in::failed_lately(&target)
             {
-                return Ok(Some(program.to_string_lossy().into_owned()));
+                return Ok(Some(program(path.clone())));
             }
             notify(install.notice.clone());
             let error = match install_archive(install).await {
@@ -234,19 +248,26 @@ pub(crate) async fn run(
                 }
             };
             match previous {
-                Some((record, program)) if error.downcast_ref::<ChecksumMismatch>().is_none() => {
+                Some((record, path)) if error.downcast_ref::<ChecksumMismatch>().is_none() => {
                     tracing::warn!("{error:#}");
-                    failed_updates().insert(target, Instant::now());
+                    stand_in::remember_failure(target);
                     notify(format!(
                         "Could not download version {version}; starting {}, which is already downloaded.",
                         record.version
                     ));
-                    Ok(Some(program.to_string_lossy().into_owned()))
+                    Ok(Some(program(path)))
                 }
                 _ => Err(error),
             }
         }
-        InstallSource::Npx { npx, spec } => {
+        InstallSource::Npx {
+            npx,
+            spec,
+            last_good,
+        } => {
+            if let Some(stand_in) = stand_in::recent_package(last_good.as_deref(), spec) {
+                return Ok(Some(stand_in));
+            }
             notify(install.notice.clone());
             // Fills the cache folder `npx <spec>` uses, without starting the agent.
             let args = [
@@ -259,53 +280,33 @@ pub(crate) async fn run(
                 "0",
             ]
             .map(str::to_owned);
-            fetch_package(npx, &args)
+            let fetched = fetch_package(npx, &args)
                 .await
-                .with_context(|| format!("Could not download {} with npx", install.label))?;
-            Ok(None)
+                .with_context(|| format!("Could not download {} with npx", install.label));
+            stand_in::package_or_last_good(fetched, last_good.as_deref(), spec, notify)
         }
-        InstallSource::Uvx { uvx, spec } => {
+        InstallSource::Uvx {
+            uvx,
+            spec,
+            last_good,
+        } => {
             let fetch = ["--from", spec, "python", "-c", ""].map(str::to_owned);
             let cached: Vec<String> = std::iter::once("--offline".to_owned())
                 .chain(fetch.iter().cloned())
                 .collect();
             if fetch_package(uvx, &cached).await.is_ok() {
-                return Ok(None);
+                return stand_in::package_or_last_good(Ok(()), last_good.as_deref(), spec, notify);
+            }
+            if let Some(stand_in) = stand_in::recent_package(last_good.as_deref(), spec) {
+                return Ok(Some(stand_in));
             }
             notify(install.notice.clone());
-            fetch_package(uvx, &fetch)
+            let fetched = fetch_package(uvx, &fetch)
                 .await
-                .with_context(|| format!("Could not download {} with uvx", install.label))?;
-            Ok(None)
+                .with_context(|| format!("Could not download {} with uvx", install.label));
+            stand_in::package_or_last_good(fetched, last_good.as_deref(), spec, notify)
         }
     }
-}
-
-fn failed_updates() -> std::sync::MutexGuard<'static, HashMap<PathBuf, Instant>> {
-    FAILED_UPDATES
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-}
-
-/// The most recently downloaded complete version other than `except`.
-fn previous_install(agent_dir: &Path, except: &str) -> Option<(Record, PathBuf)> {
-    std::fs::read_dir(agent_dir)
-        .ok()?
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            let name = entry.file_name();
-            name != except && !name.to_string_lossy().starts_with('.')
-        })
-        .filter_map(|entry| {
-            let record = std::fs::read(entry.path().join(RECORD)).ok()?;
-            let record: Record = serde_json::from_slice(&record).ok()?;
-            let cmd = archive::program_path(record.cmd.to_str()?).ok()?;
-            let program = entry.path().join(FILES).join(cmd);
-            let installed = entry.metadata().ok()?.modified().ok()?;
-            program.is_file().then_some((installed, record, program))
-        })
-        .max_by_key(|(installed, ..)| *installed)
-        .map(|(_, record, program)| (record, program))
 }
 
 async fn install_archive(install: &Install) -> Result<()> {

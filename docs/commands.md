@@ -407,7 +407,7 @@ documented in [agents.md](agents.md).
 | `NORI_HANDROLL_BIN` | `nori cloud` | Path of `nori-handroll`. Must name an existing file. |
 | `NORI_CREDENTIALS_STORE` | `nori auth`, agent launch | `file` (default) or `keyring`. Any other value is an error. See [auth.md](auth.md). |
 | `NORI_ACP_COMMAND_<SLUG>` | agent launch | Adapter command for one agent. Beats `[acp_adapters]`. See [agents.md](agents.md). |
-| `NORI_ACP_REGISTRY_URL` | agent launch | Address of an agent registry to read instead of the official one. HTTPS, or HTTP on this machine. See [agents.md](agents.md#registry-ids). |
+| `NORI_ACP_REGISTRY_URL` | TUI, `exec`, `nori host` | Address of an agent registry to read instead of the official one. HTTPS, or HTTP on this machine. See [agents.md](agents.md#registry-ids). |
 | `NORI_SKILLSETS_COMMAND` | TUI skillset picker (skillsets v2) | Command line that launches the skillsets v2 CLI, split with shell rules. Default: `nori-skillsets` on `PATH`. Not used by `nori skillsets`. |
 | `NORI_MANAGED_BY_BUN`, `NORI_MANAGED_BY_NPM` | TUI, agent launch | The launcher sets one flag to `1`. It selects the update manager, the recorded install source, and `bunx` or `npx` for adapters. |
 | `NORI_NPM_PACKAGE` | TUI | The launcher passes the installed package name. The updater accepts only `@noriagentic/cli` and `nori-ai-cli`. |

@@ -148,9 +148,6 @@ To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
 - **`CODEX_HOME`.** Nori removes `CODEX_HOME` from the environment of every
   agent it starts, so Codex reads `~/.codex`.
 - **Own transcripts** feed the token count in the TUI only.
-- **Installed check.** The agent picker marks an agent as installed when this
-  binary is on `PATH`: `claude-agent-acp`, `codex-acp`, `agy`, `grok`,
-  `opencode`, `cursor-agent` or `agent`, `hermes`, `openma-pi-acp`.
 
 ## Agents from registry metadata
 
@@ -190,7 +187,7 @@ your platform or `npx`.
 - **Later starts** use the downloaded version and need no network. Archives are
   kept [under `NORI_HOME`](storage.md); npm and PyPI packages stay in the caches
   of `npx` and `uvx`. When a newer version cannot be downloaded, Nori says so
-  and starts the version it has.
+  and starts the last one it downloaded, unless you pinned a version.
 - **Versions.** Nori downloads the stable version the registry lists, and for
   Unreal Agent, which the registry does not list, its latest GitHub release.
   Before a start that depends on the registry, Nori reads it again when its copy
@@ -310,7 +307,6 @@ Rules:
 
 - Two entries with the same slug are an error.
 - A custom agent gets no saved API keys and no token provider.
-- A custom agent always shows as installed in the picker.
 - An invalid `[[agents]]` list stops `nori host`. The TUI logs a warning and
   runs with the built-in agents only, unless a token provider is configured;
   then it stops.

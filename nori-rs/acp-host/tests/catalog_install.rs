@@ -390,3 +390,67 @@ async fn a_package_that_cannot_be_downloaded_reports_what_the_runner_said() {
         "{error}"
     );
 }
+
+/// A release the runner cannot fetch, after one it could.
+#[tokio::test]
+async fn a_package_update_that_cannot_be_downloaded_starts_the_previous_release() {
+    for (runner, separator, works) in [
+        ("npx", "@", "*birch@1.0.0*"),
+        ("uvx", "==", "*birch==1.0.0*"),
+    ] {
+        let fixture = Fixture::new().await;
+        package_runner(&fixture, runner, works);
+        let host = Host {
+            path: fixture.home.path().join("runner-bin").into_os_string(),
+            npm_cache: Some(fixture.home.path().join("npm")),
+            ..fixture.host()
+        };
+        let start = async |version: &str| {
+            let agent = CatalogAgent::from_registry_entry(json!({
+                "id": "birch", "name": "Birch", "version": version, "description": "d",
+                "distribution": {(runner): {
+                    "package": format!("birch{separator}{version}"), "args": ["acp"]}},
+            }))
+            .expect("valid entry");
+            let told = Mutex::new(Vec::new());
+            let mut launch = launch(&agent, None, &host).expect("launches");
+            make_ready(&mut launch, &|notice| {
+                told.lock().expect("notices").push(notice);
+            })
+            .await
+            .expect("ready");
+            (launch.args, told.into_inner().expect("notices"))
+        };
+        let (first, _) = start("1.0.0").await;
+
+        let (update, told) = start("1.1.0").await;
+
+        assert_eq!(update, first, "{runner}");
+        let last = told.last().expect("the fallback is announced");
+        assert!(last.contains("1.1.0") && last.contains("1.0.0"), "{last}");
+    }
+}
+
+#[tokio::test]
+async fn nothing_stands_in_for_a_pinned_release() {
+    let fixture = Fixture::new().await;
+    package_runner(&fixture, "npx", "*birch@1.0.0*");
+    let host = Host {
+        path: fixture.home.path().join("runner-bin").into_os_string(),
+        npm_cache: Some(fixture.home.path().join("npm")),
+        ..fixture.host()
+    };
+    let agent = CatalogAgent::from_registry_entry(json!({
+        "id": "birch", "name": "Birch", "version": "1.0.0", "description": "d",
+        "distribution": {"npx": {"package": "birch@1.0.0"}},
+    }))
+    .expect("valid entry");
+    let mut current = launch(&agent, None, &host).expect("launches");
+    make_ready(&mut current, &|_| {}).await.expect("ready");
+
+    let mut pinned = launch(&agent, Some("0.9.0"), &host).expect("launches");
+
+    make_ready(&mut pinned, &|_| {})
+        .await
+        .expect_err("the pinned release is not available");
+}

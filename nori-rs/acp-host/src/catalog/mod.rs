@@ -20,6 +20,7 @@ mod local;
 mod platform;
 mod registered;
 mod resolve;
+mod stand_in;
 mod store;
 
 use std::collections::BTreeMap;

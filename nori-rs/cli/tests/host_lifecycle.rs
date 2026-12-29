@@ -69,7 +69,11 @@ impl Host {
 
     fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_nori"));
-        command.env("NORI_HOME", self.0.path()).args(args);
+        command
+            .env("NORI_HOME", self.0.path())
+            // Nothing listens there, so no test asks the public agent registry.
+            .env("NORI_ACP_REGISTRY_URL", "http://127.0.0.1:9/registry.json")
+            .args(args);
         command
     }
 

@@ -744,8 +744,8 @@ impl AcpAgentConfig {
         let Some(install) = self.install.take() else {
             return Ok(());
         };
-        if let Some(command) = crate::catalog::run_install(&install, notify).await? {
-            self.command = command;
+        if let Some(stand_in) = crate::catalog::run_install(&install, notify).await? {
+            stand_in.apply(&mut self.command, &mut self.args);
         }
         self.download_notice = None;
         Ok(())
@@ -920,6 +920,21 @@ pub fn get_agent_config(agent_name: &str) -> Result<AcpAgentConfig> {
     get_agent_launch_config(agent_name, None)
 }
 
+/// Whether an agent with the ID `slug` can be started. Reads the agent registry
+/// again before saying no, because it may list agents this machine has not heard
+/// of.
+pub async fn knows_agent(slug: &str) -> bool {
+    let is_known = || {
+        list_available_agents()
+            .iter()
+            .any(|known| known.agent_name == slug)
+    };
+    if !is_known() {
+        crate::catalog::refresh_before_launch(None).await;
+    }
+    is_known()
+}
+
 /// Get `agent` ready to start: look for its latest version, then download what
 /// this machine lacks, telling `notify` first. Do this before any start
 /// timeout. An agent that stays unknown is left for the launch to report.
@@ -931,12 +946,14 @@ pub async fn make_agent_ready(agent: &str, notify: &(dyn Fn(String) + Send + Syn
         .into_iter()
         .find(|registered| registered.slug == slug)
         .and_then(|registered| registered.catalog);
-    // The registry may know an agent this machine has not heard of yet.
-    let is_unknown = list_available_agents()
-        .iter()
-        .all(|known| known.agent_name != slug);
-    if !is_overridden && (entry.is_some() || is_unknown) {
-        crate::catalog::refresh_before_launch(entry.as_deref()).await;
+    match entry {
+        Some(entry) if !is_overridden => {
+            crate::catalog::refresh_before_launch(Some(&entry)).await;
+        }
+        Some(_) => {}
+        None => {
+            knows_agent(&slug).await;
+        }
     }
     match get_agent_config(&slug) {
         Ok(mut config) => config.make_ready(notify).await,

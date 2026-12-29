@@ -303,10 +303,7 @@ impl HostService {
             .manager
             .get(id)
             .ok_or_else(|| AcpError::not_found("unknown session"))?;
-        let known = nori_harness::registry::list_available_agents()
-            .iter()
-            .any(|available| available.agent_name == agent);
-        if !known {
+        if !nori_harness::registry::knows_agent(agent).await {
             return Err(AcpError::invalid_params(format!("unknown agent {agent}")));
         }
         if self.has_prompted(id) {
