@@ -179,7 +179,7 @@ fn claude_async_launch_acknowledgement_keeps_child_working_without_printing_it()
 }
 
 #[test]
-fn claude_async_launch_marker_before_result_keeps_child_working() {
+fn claude_async_launch_hook_before_result_keeps_child_working() {
     let (mut chat, mut rx) = parent_running("claude-code", "");
     send(
         &mut chat,
@@ -356,7 +356,7 @@ fn claude_parallel_background_children_each_finish_once_from_their_own_handback(
 }
 
 #[test]
-fn claude_background_child_without_handback_ends_with_unreported_outcome_when_turn_ends() {
+fn claude_background_child_without_handback_ends_without_outcome_when_its_turn_ends() {
     let clock = ManualClock::new();
     let (mut chat, mut rx, _) = make_chatwidget_for_agent_with_clock("claude-code", clock.clock());
     start_prompt(&mut chat);
@@ -379,14 +379,7 @@ fn claude_background_child_without_handback_ends_with_unreported_outcome_when_tu
     assert_eq!(matching.len(), 1, "{cells:?}");
     let cell = matching[0];
     assert!(!cell.contains('✓'), "{cell}");
-    assert!(
-        !cell
-            .chars()
-            .zip(cell.chars().skip(1))
-            .any(|(a, b)| a.is_ascii_digit() && b == ':'),
-        "an unreported outcome shows no duration: {cell}"
-    );
-    assert!(cell.contains("outcome not reported"), "{cell}");
+    assert!(cell.contains("no report when the turn ended"), "{cell}");
     insta::assert_snapshot!("claude_background_unreported_cell", cell);
     assert_no_launch_metadata(&cells);
     assert!(
@@ -440,6 +433,66 @@ fn claude_background_child_outlives_cancelled_turn_and_the_next_turn_until_handb
     assert_no_launch_metadata(&cells);
 }
 
+/// A steered or queued prompt can end a held turn early while its background
+/// child keeps running. The child ends without an outcome, but its later
+/// calls stay out of the parent transcript and its hand-back still reports.
+#[test]
+fn claude_background_child_still_running_after_its_turn_ended_reports_late() {
+    let clock = ManualClock::new();
+    let (mut chat, mut rx, _) = make_chatwidget_for_agent_with_clock("claude-code", clock.clock());
+    start_prompt(&mut chat);
+    send(
+        &mut chat,
+        vec![
+            launch("toolu_bg", "Audit dependencies", true),
+            async_ack("toolu_bg"),
+        ],
+    );
+    complete_prompt(&mut chat, acp::StopReason::EndTurn);
+    let ended = history_cells(&mut rx);
+    assert_eq!(
+        cells_containing(&ended, "Audit dependencies").len(),
+        1,
+        "{ended:?}"
+    );
+
+    start_prompt(&mut chat);
+    clock.advance(Duration::from_secs(40));
+    let mut events = vec![
+        parent_text("Working on your next question; "),
+        child_command("toolu_audit", "toolu_bg", "cargo audit"),
+        child_command_done("toolu_audit", "toolu_bg"),
+        untagged_hook("toolu_audit", "Bash"),
+        parent_text("almost there.\n"),
+    ];
+    events.extend(handback("toolu_hb", "toolu_bg", "No vulnerable crates."));
+    send(&mut chat, events);
+    complete_prompt(&mut chat, acp::StopReason::EndTurn);
+
+    assert_eq!(render_strip(&chat, 100), "");
+    let cells = history_cells(&mut rx);
+    let matching = cells_containing(&cells, "Audit dependencies");
+    assert_eq!(matching.len(), 1, "{cells:?}");
+    assert!(matching[0].contains('✓'), "{}", matching[0]);
+    assert!(matching[0].contains("0:40"), "{}", matching[0]);
+    assert!(
+        matching[0].contains("No vulnerable crates."),
+        "{}",
+        matching[0]
+    );
+    for leaked in ["cargo audit", "SubagentHandback", "Report delivered."] {
+        assert!(
+            cells_containing(&cells, leaked).is_empty(),
+            "{leaked}: {cells:?}"
+        );
+    }
+    assert_eq!(
+        cells_containing(&cells, "Working on your next question; almost there.").len(),
+        1,
+        "{cells:?}"
+    );
+}
+
 /// Hand-back mode for a foreground child: the report arrives in the
 /// hand-back, and the Agent result that follows only points to it.
 #[test]
@@ -484,9 +537,10 @@ fn claude_foreground_handback_prints_one_cell_with_the_report() {
     );
 }
 
-/// A foreground child without hand-back mode keeps its usual result.
+/// Control: without hand-back mode, a foreground child's Agent result is
+/// still its completion.
 #[test]
-fn claude_foreground_child_result_is_its_completion() {
+fn claude_foreground_child_without_handback_keeps_its_result_as_completion() {
     let clock = ManualClock::new();
     let (mut chat, mut rx, _) = make_chatwidget_for_agent_with_clock("claude-code", clock.clock());
     start_prompt(&mut chat);
@@ -513,7 +567,8 @@ fn claude_foreground_child_result_is_its_completion() {
     );
 }
 
-/// The sanitized trace replays four background sleeps end to end.
+/// The sanitized trace that the Linux-only PTY test replays, run here on
+/// every platform.
 #[test]
 fn claude_background_handback_fixture_finishes_each_child_once() {
     let (mut chat, mut rx) = parent_running("claude-code", CLAUDE_BACKGROUND_HANDBACK);

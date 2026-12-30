@@ -14,7 +14,7 @@
 {"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "toolu_b_bash", "status": "pending", "kind": "execute", "title": "sleep 30", "rawInput": {"command": "sleep 30", "description": "Sleep 30 seconds"}, "_meta": {"claudeCode": {"toolName": "Bash", "parentToolUseId": "toolu_sleep_b"}}}}
 {"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "toolu_a_bash", "status": "pending", "kind": "execute", "title": "sleep 10", "rawInput": {"command": "sleep 10", "description": "Sleep 10 seconds"}, "_meta": {"claudeCode": {"toolName": "Bash", "parentToolUseId": "toolu_sleep_a"}}}}
 {"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "waiting on their reports.\n"}}}
-{"mockDelayMs": 100}
+{"mockDelayMs": 1600}
 {"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "toolu_a_bash", "status": "completed", "content": [{"type": "content", "content": {"type": "text", "text": "```console\n(no output)\n```"}}], "_meta": {"claudeCode": {"toolName": "Bash", "parentToolUseId": "toolu_sleep_a"}}}}
 {"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Done sleeping 10s."}, "_meta": {"claudeCode": {"parentToolUseId": "toolu_sleep_a"}}}}
 {"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "toolu_a_handback", "status": "pending", "kind": "other", "title": "SubagentHandback", "rawInput": {}, "_meta": {"claudeCode": {"toolName": "SubagentHandback", "parentToolUseId": "toolu_sleep_a"}}}}

@@ -14,12 +14,13 @@
 //! boundaries until their final update arrives. A Claude background subagent
 //! with no final update ends with the turn that launched it (see
 //! [`HarnessSubagentStrip::settle_turn`]); a cancelled turn keeps it live.
-//! Tool calls of a background subagent show only in its row, so they never
-//! split the parent's streamed answer.
+//! Tool calls of a Claude background subagent show only in its row, so they
+//! never split the parent's streamed answer.
 
 mod completion_cell;
 mod detect;
 mod render;
+mod settled;
 
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -80,6 +81,8 @@ pub(crate) struct HarnessSubagentStrip {
     call_parents: HashMap<String, String>,
     /// Live working rows, kept in insertion (start-time) order.
     children: Vec<Child>,
+    /// Subagents a turn ended without a report, which may still be running.
+    settled: HashMap<String, settled::SettledChild>,
     /// Counts of children settled during the current turn, shown in the header
     /// while at least one live row remains.
     settled_done: i32,
@@ -116,6 +119,7 @@ impl HarnessSubagentStrip {
             suppressed_calls: HashMap::new(),
             call_parents: HashMap::new(),
             children: Vec::new(),
+            settled: HashMap::new(),
             settled_done: 0,
             settled_failed: 0,
             settled_cancelled: 0,
@@ -135,30 +139,6 @@ impl HarnessSubagentStrip {
         self.children.is_empty()
     }
 
-    /// Ends the subagents that the turn which just ended normally launched
-    /// and held open for, without a reported outcome. Children carried over
-    /// from an earlier, cancelled turn stay live.
-    pub(crate) fn settle_turn(&mut self) -> Vec<CompletedSubagent> {
-        let (settled, live): (Vec<Child>, Vec<Child>) = std::mem::take(&mut self.children)
-            .into_iter()
-            .partition(|child| child.settles_with_turn && child.launched_this_turn);
-        self.children = live;
-        settled
-            .into_iter()
-            .map(|child| {
-                self.call_parents.retain(|_, parent| parent != &child.key);
-                self.calls.remove(&child.key);
-                CompletedSubagent {
-                    label: child.label,
-                    task: child.task,
-                    state: ChildState::Unreported,
-                    elapsed: Duration::ZERO,
-                    reply: None,
-                }
-            })
-            .collect()
-    }
-
     /// Drops foreground subagents at a turn boundary while keeping explicit
     /// background subagents alive until their final update arrives.
     pub(crate) fn on_turn_boundary(&mut self) -> bool {
@@ -171,7 +151,7 @@ impl HarnessSubagentStrip {
         self.settled_failed = 0;
         self.settled_cancelled = 0;
 
-        if self.children.is_empty() {
+        if self.children.is_empty() && self.settled.is_empty() {
             self.calls.clear();
             self.suppressed_calls.clear();
             self.call_parents.clear();
@@ -180,6 +160,7 @@ impl HarnessSubagentStrip {
                 .children
                 .iter()
                 .map(|child| child.key.as_str())
+                .chain(self.settled.keys().map(String::as_str))
                 .collect();
             self.call_parents
                 .retain(|_, parent| live_keys.contains(parent.as_str()));
@@ -323,17 +304,22 @@ impl HarnessSubagentStrip {
                 }
                 announced && !finished
             }
-            Signal::Handback { child, failed, .. } => {
-                if *failed {
-                    self.suppressed_calls.remove(&call_id);
-                } else if self.has_child(child) || was_suppressed {
+            Signal::Handback { child, .. } => {
+                if self.has_child(child) || self.settled.contains_key(child) || was_suppressed {
                     self.suppressed_calls.insert(call_id.clone(), child.clone());
                     outcome.suppress_tool_call = Some(call_id.clone());
                 }
                 announced && !finished
             }
             Signal::Activity { child, .. } => {
-                if self.is_background(child) {
+                // Only a Claude background child (one whose launching turn is
+                // held for it) runs beside the parent's streamed answer.
+                let beside_parent = self.settled.contains_key(child)
+                    || self
+                        .children
+                        .iter()
+                        .any(|live| &live.key == child && live.settles_with_turn);
+                if beside_parent {
                     self.suppressed_calls.insert(call_id.clone(), child.clone());
                     outcome.suppress_tool_call = Some(call_id.clone());
                 } else if was_suppressed {
@@ -382,10 +368,13 @@ impl HarnessSubagentStrip {
             Signal::Handback {
                 child,
                 delivered,
-                failed: _,
+                failed,
                 report,
             } => {
-                if delivered {
+                if delivered && let Some(done) = self.finish_settled(&child, report.clone()) {
+                    outcome.changed = true;
+                    outcome.completed.push(done);
+                } else if delivered {
                     let done = ChildReport {
                         key: child,
                         label: None,
@@ -398,7 +387,7 @@ impl HarnessSubagentStrip {
                     if let Some(done) = self.apply(done, false, &mut outcome.changed) {
                         outcome.completed.push(done);
                     }
-                } else {
+                } else if !failed {
                     outcome.changed = self.apply_activity(
                         Some(call_id),
                         child,
@@ -458,12 +447,6 @@ impl HarnessSubagentStrip {
 
     fn has_child(&self, key: &str) -> bool {
         self.children.iter().any(|child| child.key == key)
-    }
-
-    fn is_background(&self, key: &str) -> bool {
-        self.children
-            .iter()
-            .any(|child| child.key == key && child.background)
     }
 
     /// Applies a reported state. Only a working report from a call announced

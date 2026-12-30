@@ -39,7 +39,13 @@ const AMBIGUOUS_TOOLS: &str =
 fn fixture_events(fixture: &str) -> Vec<nori_protocol::SessionEvent> {
     fixture
         .lines()
-        .filter(|line| !line.trim().is_empty() && !line.contains("\"mockDelayMs\""))
+        .filter(|line| {
+            !line.trim().is_empty()
+                && serde_json::from_str::<serde_json::Value>(line)
+                    .ok()
+                    .and_then(|value| value.get("mockDelayMs").cloned())
+                    .is_none()
+        })
         .map(|line| {
             let notification: acp::SessionNotification =
                 serde_json::from_str(line).expect("fixture line is a session notification");

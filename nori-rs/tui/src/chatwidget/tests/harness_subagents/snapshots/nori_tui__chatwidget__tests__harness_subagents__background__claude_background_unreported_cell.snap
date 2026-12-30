@@ -1,6 +1,6 @@
 ---
 source: tui/src/chatwidget/tests/harness_subagents/background.rs
-assertion_line: 367
+assertion_line: 383
 expression: cell
 ---
-• general-purpose  Watch the logs · ended with the turn · outcome not reported
+• general-purpose  Watch the logs · no report when the turn ended

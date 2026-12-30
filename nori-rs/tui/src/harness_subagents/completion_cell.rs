@@ -51,7 +51,7 @@ impl SubagentCompletionCell {
             spans.push("subagent".into());
         }
         if self.completed.state == ChildState::Unreported {
-            spans.push(" · ended with the turn · outcome not reported".dim());
+            spans.push(" · no report when the turn ended".dim());
             return Line::from(spans);
         }
         spans.push(" · ".dim());

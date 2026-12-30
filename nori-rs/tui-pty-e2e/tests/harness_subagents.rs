@@ -96,7 +96,12 @@ fn claude_background_subagents_stay_live_until_their_handbacks() {
         .unwrap_or_else(|err| panic!("{err}\n{}", session.screen_contents()));
     let launched = session.screen_contents();
     assert!(!launched.contains("Async agent launched"), "{launched}");
-    assert!(!launched.contains('✓'), "{launched}");
+    for task in ["Sleep 10s ·", "Sleep 30s ·", "Sleep 60s ·", "Sleep 110s ·"] {
+        assert!(
+            !launched.contains(task),
+            "no completion cell yet: {launched}"
+        );
+    }
 
     // Each child ends once, with its own hand-back report, and the turn ends cleanly.
     session

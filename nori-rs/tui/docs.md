@@ -475,6 +475,11 @@ BottomPane (no view open), top to bottom:
   `ChildState::Unreported` (no `✓`, no duration). Children carried over
   from a cancelled turn are no longer "launched this turn" and stay live
   until a hand-back.
+- Invariant: a steered or queued prompt can end a held turn early, so a
+  child settled by `settle_turn` may still run. The strip keeps it in
+  `settled` (`harness_subagents/settled.rs`): its later tool calls stay
+  suppressed through `call_parents`, and a delivered hand-back prints a
+  normal completion cell with the true elapsed time.
 - Invariant: only a working report from a call announced by `tool_call` in
   the current turn adds a subagent. Late updates to earlier calls, and done,
   failed, or cancelled reports, only change subagents already shown. Codex

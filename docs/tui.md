@@ -235,8 +235,10 @@ Claude Code subagents · 2 working · 1 done
   its own strip while parked.
 - A Claude background agent that never hands back its report ends when the
   turn that launched it ends normally, with a neutral cell (`• <type>
-  <task> · ended with the turn · outcome not reported`, no `✓`, no elapsed
-  time). After a cancelled turn it stays live until it hands back.
+  <task> · no report when the turn ended`, no `✓`, no elapsed time). After
+  a cancelled turn it stays live until it hands back. A steered or queued
+  prompt can end that turn early; if the agent then hands back its report,
+  a normal `✓` cell with the report follows.
 - Foreground subagents' own tool calls still show in the transcript as
   usual. Background subagents' tool calls show only in their row's ticker,
   so they never split the parent's answer.
