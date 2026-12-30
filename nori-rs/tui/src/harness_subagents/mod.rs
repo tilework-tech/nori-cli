@@ -283,13 +283,16 @@ impl HarnessSubagentStrip {
         let keep_call = match &signal {
             Signal::Child(report) => {
                 let keep = announced && !report.state.is_terminal();
-                if keep || report.background {
+                let suppress = announced || was_suppressed || self.has_child(&report.key);
+                // A call that reports an end before it finishes (Codex's
+                // "Complete subagent") stays hidden through its own completion.
+                if keep || report.background || (suppress && !finished) {
                     self.suppressed_calls
                         .insert(call_id.clone(), report.key.clone());
                 } else if was_suppressed {
                     self.suppressed_calls.remove(&call_id);
                 }
-                if announced || was_suppressed || self.has_child(&report.key) {
+                if suppress {
                     outcome.suppress_tool_call = Some(call_id.clone());
                 }
                 keep || (announced && report.background)

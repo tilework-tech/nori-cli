@@ -299,6 +299,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   - a `[label]` used before its `[label]: url` definition arrives stays
     literal. At a narrow width, where the resolved link wraps onto more
     rows than the literal text, a line after it can also print twice.
+- An `agent_message_chunk` whose `messageId` differs from the streaming
+  answer's (`active_answer_message_id`, both present) first finishes that
+  answer, even mid-line, so separate messages that end without a newline
+  never run together. This applies to every agent. Otherwise a trailing
+  line without a newline stays held until the next boundary (new
+  `messageId`, completion cell, tool cell, or turn end).
 - `transcript_reflow::agent_message_consolidation` replaces a reply's cells
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so
@@ -444,6 +450,14 @@ BottomPane (no view open), top to bottom:
   Child-attributed `AgentMessageChunk` and `AgentThoughtChunk` updates drive
   the row's live ticker without streaming into the parent's assistant
   message.
+- Before inserting `SubagentCompletionCell`s (from `observe_harness_update`
+  or `settle_turn_harness_subagents`), `ChatWidget` flushes the parent's
+  streamed answer, so a completion cell lands after the parent text so far,
+  never inside it (such as between list items).
+- A call that reports a subagent's end before it finishes (Codex's
+  "Complete subagent" call, sent `in_progress` then `completed`) stays
+  suppressed through its own `completed` update, so each Codex completion
+  prints once.
 - The strip keeps a merged copy of each tool call announced that may still
   report on a subagent (reusing `presentation::tool_details::merge_meta`),
   holding only kind, title, status, `rawInput`, `_meta`, and
@@ -500,7 +514,11 @@ BottomPane (no view open), top to bottom:
   `mock-acp-agent` (`MOCK_AGENT_REPLAY_UPDATES`, `MOCK_AGENT_REPLAY_HOLD=1`)
   alongside a `/delegate` CLI child session, and replays
   `claude_background_handback.jsonl`, whose `{"mockDelayMs": N}` lines make
-  `mock-acp-agent` pause the replay for N ms.
+  `mock-acp-agent` pause the replay for N ms. It also replays the live
+  `claude_live_staggered.jsonl` (parent messages show between completions,
+  never run together) and `codex_live_staggered.jsonl` (each completion
+  prints once, no raw "Complete subagent" cell). The same live fixtures
+  drive `chatwidget/tests/harness_subagents/live.rs`.
 
 ## Tests
 

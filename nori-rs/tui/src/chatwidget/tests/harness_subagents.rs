@@ -10,6 +10,7 @@ use nori_protocol::acp::v1 as acp;
 use pretty_assertions::assert_eq;
 
 mod background;
+mod live;
 
 const CLAUDE_PARALLEL: &str =
     include_str!("../../../tests/fixtures/harness_subagents/claude_parallel.jsonl");
