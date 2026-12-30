@@ -15,8 +15,10 @@ use ratatui::widgets::Widget;
 
 use super::transcript_cells::TranscriptCells;
 use crate::insert_history::wrap_history_lines_for_width;
+use crate::render::line_utils::push_owned_lines;
 use crate::render::renderable::Renderable;
 use crate::transcript_reflow::MAX_REFLOW_CELLS;
+use crate::wrapping::word_wrap_line;
 
 /// Draw the full-screen view into `area`. Returns where the cursor goes.
 pub(crate) fn render_full_screen(
@@ -98,7 +100,16 @@ impl TranscriptRows {
                     self.has_emitted = true;
                 }
             }
-            self.cells.push(wrap_history_lines_for_width(&lines, width));
+            let mut rows = Vec::new();
+            for line in wrap_history_lines_for_width(&lines, width) {
+                if line.width() > usize::from(width) {
+                    // A link that the scrollback leaves to the terminal to wrap.
+                    push_owned_lines(&word_wrap_line(&line, usize::from(width)), &mut rows);
+                } else {
+                    rows.push(line);
+                }
+            }
+            self.cells.push(rows);
         }
     }
 
@@ -172,6 +183,24 @@ mod tests {
             )));
         }
         insta::assert_snapshot!(frame(&cells, 60, 18).backend());
+    }
+
+    /// The scrollback leaves a long link to the terminal to wrap. Nothing
+    /// wraps it here, so every part of it must get a row.
+    #[test]
+    fn a_link_wider_than_the_screen_is_shown_whole() {
+        let link = format!(
+            "https://accounts.example.com/auth?challenge={}&state=end",
+            "abcde-fghij".repeat(12)
+        );
+        let (cell, _renders) = counted(&link);
+        let mut rows = TranscriptRows::default();
+
+        rows.update(&TranscriptCells::from(vec![cell]), 40);
+
+        let shown = texts(&rows);
+        assert!(shown.iter().all(|row| row.len() <= 40), "{shown:?}");
+        assert_eq!(shown.concat(), link);
     }
 
     /// A cell that counts how often it is rendered.

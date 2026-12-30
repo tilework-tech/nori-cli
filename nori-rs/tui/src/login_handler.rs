@@ -1,6 +1,7 @@
 //! Login handler for /login slash command.
 //!
-//! Codex supports browser login here. Other providers use their native credentials.
+//! Codex supports browser login here, and Antigravity's own sign-in runs in a
+//! panel. Other providers use their native credentials.
 
 use codex_login::ShutdownHandle;
 use nori_harness::AgentKind;
@@ -8,8 +9,16 @@ use nori_harness::AgentKind;
 /// Result of looking up authentication for the selected distribution.
 pub enum AgentLoginSupport {
     OAuthBrowser,
-    NotSupported { instructions: String },
-    Unknown { agent_name: String },
+    /// `agy login` prints a link and takes the code the browser shows.
+    Antigravity {
+        display_name: String,
+    },
+    NotSupported {
+        instructions: String,
+    },
+    Unknown {
+        agent_name: String,
+    },
 }
 
 /// State of the login flow
@@ -47,7 +56,11 @@ impl LoginHandler {
         match nori_harness::get_agent_config(agent_name) {
             Ok(config) => {
                 let instructions = match config.builtin_kind {
-                    Some(AgentKind::Gemini) => "Run agy in another terminal and choose your Google sign-in, or set GEMINI_API_KEY.".to_owned(),
+                    Some(AgentKind::Gemini) => {
+                        return AgentLoginSupport::Antigravity {
+                            display_name: config.display_name,
+                        };
+                    }
                     Some(AgentKind::GrokBuild) => "Run npx --yes @xai-official/grok@latest login in another terminal, or set XAI_API_KEY.".to_owned(),
                     Some(AgentKind::ClaudeCode) => "Run claude in another terminal and use /login, or set ANTHROPIC_API_KEY.".to_owned(),
                     Some(AgentKind::OpenCode) => config.auth_hint,
@@ -123,14 +136,11 @@ mod tests {
     }
 
     #[test]
-    fn google_and_xai_login_identify_the_native_provider() {
-        for (agent, key, command) in [
-            ("agy", "GEMINI_API_KEY", "agy"),
-            ("grok", "XAI_API_KEY", "@xai-official/grok@latest login"),
-        ] {
-            assert!(matches!(LoginHandler::check_agent_support(agent),
-                AgentLoginSupport::NotSupported { instructions } if instructions.contains(key) && instructions.contains(command)));
-        }
+    fn xai_login_identifies_the_native_provider() {
+        assert!(matches!(LoginHandler::check_agent_support("grok"),
+            AgentLoginSupport::NotSupported { instructions }
+                if instructions.contains("XAI_API_KEY")
+                    && instructions.contains("@xai-official/grok@latest login")));
     }
 
     #[test]

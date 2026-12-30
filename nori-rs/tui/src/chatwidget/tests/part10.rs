@@ -2093,3 +2093,26 @@ fn an_error_has_no_payload_block_without_debug_logging() {
     assert!(history.contains("No key found"), "{history}");
     assert!(!history.contains("hints"), "{history}");
 }
+
+/// An approval that opens over the sign-in panel closes it when answered, so
+/// neither form of `/login` starts during a turn.
+#[test]
+fn login_is_refused_during_a_turn_with_or_without_an_agent_name() {
+    for command in ["/login", "/login gemini"] {
+        let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
+        chat.bottom_pane.set_task_running(true);
+
+        chat.set_composer_text(command.to_string());
+        chat.handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+
+        let printed = drain_insert_history(&mut rx)
+            .iter()
+            .map(|lines| lines_to_single_string(lines))
+            .collect::<String>();
+        assert!(
+            printed.contains("'/login' is disabled while a task is in progress."),
+            "{command}: {printed}"
+        );
+        assert!(!chat.bottom_pane.has_active_view());
+    }
+}

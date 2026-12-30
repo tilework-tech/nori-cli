@@ -33,6 +33,8 @@ use serde_json::Value;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ChildState {
     Working,
+    /// Started by a harness that never reports how or when it ends.
+    Launched,
     Done,
     Failed,
     Cancelled,
@@ -43,7 +45,7 @@ pub(crate) enum ChildState {
 impl ChildState {
     pub(crate) fn is_terminal(self) -> bool {
         match self {
-            Self::Working => false,
+            Self::Working | Self::Launched => false,
             Self::Done | Self::Failed | Self::Cancelled | Self::Unreported => true,
         }
     }
@@ -418,7 +420,7 @@ fn classify_agy(call: &acp::ToolCall, input: &Value) -> Option<Signal> {
     });
     let state = match call.status {
         acp::ToolCallStatus::Failed => ChildState::Failed,
-        _ => ChildState::Working,
+        _ => ChildState::Launched,
     };
     Some(Signal::Child(ChildReport {
         key: call.tool_call_id.to_string(),

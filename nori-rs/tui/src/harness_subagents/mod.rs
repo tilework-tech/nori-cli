@@ -16,6 +16,9 @@
 //! [`HarnessSubagentStrip::settle_turn`]); a cancelled turn keeps it live.
 //! Tool calls of a Claude background subagent show only in its row, so they
 //! never split the parent's streamed answer.
+//!
+//! Antigravity reports only that a subagent was launched. Its rows say so and
+//! show no timer, and they leave when the turn ends.
 
 mod completion_cell;
 mod detect;
@@ -94,6 +97,8 @@ struct Child {
     key: String,
     label: Option<String>,
     task: Option<String>,
+    /// Working or launched; a child that reaches an end leaves the strip.
+    state: ChildState,
     activity: Option<String>,
     activity_from_chunk: bool,
     background: bool,
@@ -452,7 +457,7 @@ impl HarnessSubagentStrip {
         self.children.iter().any(|child| child.key == key)
     }
 
-    /// Applies a reported state. Only a working report from a call announced
+    /// Applies a reported state. Only a live report from a call announced
     /// in this turn may add a subagent, so late updates cannot revive one.
     fn apply(
         &mut self,
@@ -464,7 +469,7 @@ impl HarnessSubagentStrip {
             .children
             .iter()
             .position(|child| child.key == report.key);
-        let may_add = may_create && report.state == ChildState::Working;
+        let may_add = may_create && !report.state.is_terminal();
         if position.is_none() && !may_add {
             return None;
         }
@@ -479,7 +484,7 @@ impl HarnessSubagentStrip {
                 ChildState::Done => self.settled_done += 1,
                 ChildState::Failed => self.settled_failed += 1,
                 ChildState::Cancelled => self.settled_cancelled += 1,
-                ChildState::Working | ChildState::Unreported => {}
+                ChildState::Working | ChildState::Launched | ChildState::Unreported => {}
             }
             return Some(CompletedSubagent {
                 label: report.label.or(child.label),
@@ -493,6 +498,7 @@ impl HarnessSubagentStrip {
         match position {
             Some(idx) => {
                 let child = &mut self.children[idx];
+                child.state = report.state;
                 if report.label.is_some() {
                     child.label = report.label;
                 }
@@ -510,6 +516,7 @@ impl HarnessSubagentStrip {
                 key: report.key,
                 label: report.label,
                 task: report.task,
+                state: report.state,
                 activity: None,
                 activity_from_chunk: false,
                 background: report.background,

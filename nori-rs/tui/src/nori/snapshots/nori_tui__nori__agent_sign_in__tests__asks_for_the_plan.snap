@@ -1,0 +1,14 @@
+---
+source: tui/src/nori/agent_sign_in_tests.rs
+expression: sign_in.panel()
+---
+┌ Sign in to Antigravity ──────────────────────────────────────────────┐
+│ Select a plan for dev@example.com:                                   │
+│   1. Example Personal                                                │
+│   2. Example Teams                                                   │
+│ Enter plan number (1-2, or q to cancel):                             │
+│                                                                      │
+│ 〉│                                                                  │
+│                                                                      │
+│ Enter to send · Esc to cancel                                        │
+└──────────────────────────────────────────────────────────────────────┘

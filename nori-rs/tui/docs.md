@@ -29,7 +29,7 @@ UI strings keep that word.
 | `history_cell/`, `exec_cell/`, `client_tool_cell.rs`, `markdown*`, `diff_render.rs` | History cells and their rendering |
 | `host_client/` | Client of a `nori host`: connection, reconnect, reply matching; `drive` (WebSocket) and `drive_pipe` (owned host); `AttachOptions`; `HostEndpoint` keeps the local token and presents it on every reconnect; `HostError` carries the JSON-RPC `code` and `data`; `HostFeatures` and the host's agent list read from its `initialize` capabilities |
 | `program_status/` | OSC 7501 terminal status: `ProgramStatusTracker` (fold over one session's events) and `ProgramStatusReporter` (encode and write) |
-| `nori/` | Nori pickers (agent, agent registry, config, fork, resume, skillset, hotkey, MCP), onboarding, session header, exit card, update prompt |
+| `nori/` | Nori pickers (agent, agent registry, config, fork, resume, skillset, hotkey, MCP), agent sign-in panel, onboarding, session header, exit card, update prompt |
 | `resume_picker/`, `session_*.rs`, `viewonly_transcript.rs` | Resume picker, session preview and stats, view-only transcripts |
 | `tui.rs`, `frame_scheduler.rs`, `custom_terminal.rs`, `insert_history.rs`, `render/` | Terminal setup, frame scheduling, inline viewport, scrollback insertion |
 | `style.rs`, `color.rs`, `terminal_palette.rs`, `shimmer.rs` | Styles and terminal colors |
@@ -210,6 +210,14 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
 - `/registry` is refused in a joined terminal, because `/agent` there shows the
   list the host sent when the terminal connected. Its keys and wording are in
   [`docs/tui.md`](../../docs/tui.md#choose-which-agents-agent-lists).
+- The [sign-in panel](src/nori/agent_sign_in.rs) runs an agent's own sign-in
+  command for `/login`; today that is Antigravity's
+  ([`docs/auth.md`](../../docs/auth.md#sign-in-to-the-agent-itself)). The
+  command lives only while the panel is open: closing the panel kills its
+  process group. Output is relayed, not interpreted, so a new question from
+  the command needs no change here. Only links are picked out, and printed
+  to the transcript on their own lines so the terminal can open or copy them
+  whole. What the user enters goes only to the command.
 - Run `download_agent` (`app/session_setup.rs`) before a timed agent
   preparation. It shows the download line in history and keeps a first
   download out of the preparation timeout.
@@ -471,9 +479,9 @@ BottomPane (no view open), top to bottom:
   `detect.rs`.
 - Per-child rows stay in stable insertion (start-time) order, display
   client-measured `m:ss` elapsed time from `BottomPane`'s injected
-  `answer_guard::Clock`, cap at 5 rows (or 4 oldest + `+N more` at 6+),
-  and shed the ticker first, then shorten task, then shorten type on narrow
-  widths.
+  `answer_guard::Clock` (except `ChildState::Launched` rows), cap at 5 rows
+  (or 4 oldest + `+N more` at 6+), and shed the ticker first, then shorten
+  task, then shorten type on narrow widths.
 - Invariant: `BottomPane::hide_status_indicator` (turn end/cancel/failure)
   and `ChatWidget::start_task_presentation` (turn start) call
   `on_turn_boundary`, which silently drops all foreground children whose
@@ -494,13 +502,16 @@ BottomPane (no view open), top to bottom:
   `settled` (`harness_subagents/settled.rs`): its later tool calls stay
   suppressed through `call_parents`, and a delivered hand-back prints a
   normal completion cell with the true elapsed time.
-- Invariant: only a working report from a call announced by `tool_call` in
-  the current turn adds a subagent. Late updates to earlier calls, and done,
-  failed, or cancelled reports, only change subagents already shown. Codex
-  collaboration states are read only from events carrying `rawInput`, and a
-  timed-out `wait` whose children are still `"running"` keeps their rows
-  without printing a completion cell. Antigravity `invoke_subagent`'s
-  `"completed"` update means launched, never finished.
+- Invariant: only a live report (working or launched) from a call announced
+  by `tool_call` in the current turn adds a subagent. Late updates to earlier
+  calls, and done, failed, or cancelled reports, only change subagents already
+  shown. Codex collaboration states are read only from events carrying
+  `rawInput`, and a timed-out `wait` whose children are still `"running"`
+  keeps their rows without printing a completion cell.
+- Antigravity `invoke_subagent`'s `"completed"` update means launched, never
+  finished, so its children are `ChildState::Launched`: live until the turn
+  boundary, and drawn without a spinner or elapsed time, because Nori cannot
+  tell whether they still run.
 - State is per `ChatWidget`, so a parked session keeps its own strip. Harness
   subagents are never added to `SessionManager`, the session deck, or host
   lists, and the strip and completion cells avoid delegated-session marks

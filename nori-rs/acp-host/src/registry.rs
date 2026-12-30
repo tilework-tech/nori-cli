@@ -264,7 +264,7 @@ impl AgentKind {
         match self {
             AgentKind::ClaudeCode => "Run /login for instructions, or set ANTHROPIC_API_KEY.",
             AgentKind::Codex => "Run /login to authenticate, or set OPENAI_API_KEY.",
-            AgentKind::Gemini => "Run /login for Antigravity instructions, or set GEMINI_API_KEY.",
+            AgentKind::Gemini => "Run /login to sign in, or set GEMINI_API_KEY.",
             AgentKind::Hermes => {
                 "Run `hermes model` in another terminal to configure the provider and its credentials."
             }

@@ -1,4 +1,6 @@
 use super::*;
+use crate::nori::agent_sign_in::AgentSignInView;
+use crate::nori::agent_sign_in::SignInOutcome;
 
 use std::path::Path;
 
@@ -32,6 +34,9 @@ impl ChatWidget {
                         );
 
                 self.start_oauth_login_flow(handler);
+            }
+            AgentLoginSupport::Antigravity { display_name } => {
+                self.start_antigravity_sign_in(display_name);
             }
             AgentLoginSupport::NotSupported { instructions } => {
                 self.add_info_message(instructions, None);
@@ -94,6 +99,57 @@ impl ChatWidget {
             }
             Err(e) => {
                 self.add_error_message(format!("Failed to start login server: {e}"));
+            }
+        }
+    }
+
+    fn start_antigravity_sign_in(&mut self, display_name: String) {
+        let mut command = tokio::process::Command::new("agy");
+        command.args(["login", "--no-browser"]);
+        self.run_agent_sign_in(command, display_name);
+    }
+
+    pub(crate) fn run_agent_sign_in(
+        &mut self,
+        command: tokio::process::Command,
+        display_name: String,
+    ) {
+        // The panel outlives this widget when the session on screen changes,
+        // so its events belong to the App, not to this session.
+        let app_event_tx = AppEventSender::new(self.app_event_tx.app_event_tx.clone());
+        let started = AgentSignInView::start(
+            command,
+            display_name,
+            app_event_tx,
+            self.frame_requester.clone(),
+        );
+        match started {
+            Ok(view) => self.bottom_pane.show_view(Box::new(view)),
+            Err(error) => self.add_error_message(format!(
+                "Couldn't run `agy login`: {error}. Install Antigravity from https://antigravity.google/cli and add `agy` to PATH."
+            )),
+        }
+    }
+
+    /// Close a sign-in panel whose command ended. Returns true when this
+    /// widget held one.
+    pub(crate) fn close_ended_sign_in(&mut self) -> bool {
+        self.bottom_pane.remove_completed_views()
+    }
+
+    pub(crate) fn report_agent_sign_in(&mut self, agent: &str, outcome: SignInOutcome) {
+        match outcome {
+            SignInOutcome::Finished(message) => {
+                self.login_agent_override = None;
+                self.add_info_message(format!("{agent}: {message}"), None);
+            }
+            SignInOutcome::Failed(reason) => {
+                self.add_error_message(format!(
+                    "{agent} sign-in failed: {reason}. Run /login to try again."
+                ));
+            }
+            SignInOutcome::Cancelled => {
+                self.add_info_message(format!("{agent} sign-in cancelled."), None);
             }
         }
     }

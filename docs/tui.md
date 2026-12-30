@@ -209,14 +209,18 @@ Claude Code subagents · 2 working · 1 done
 +2 more
 ```
 
-- The header names the agent and counts subagents that are working, done,
-  failed, or cancelled during the current turn (counts of zero are left
-  out). The harness name appears only in the header, never in individual
-  rows, and the header disappears once no live rows remain.
+- The header names the agent and counts subagents that are working,
+  launched, done, failed, or cancelled during the current turn (counts of
+  zero are left out). The harness name appears only in the header, never in
+  individual rows, and the header disappears once no live rows remain.
 - Each live subagent gets one row in start-time order: working spinner,
   type/role, task, client-measured `m:ss` elapsed time, and a one-line
   live ticker (latest child message chunk, tool title, or `thinking…`)
   when width permits.
+- Antigravity reports only that a subagent was launched, never that it ended.
+  Its rows show a still dot, type, and role or task, with no elapsed time, and
+  the header counts them as `launched`. They leave silently when the turn
+  ends. A launch that fails prints a `✕` cell.
 - Up to 5 live subagents show every row. At 6 or more, the 4 oldest
   (longest-running) rows are shown plus a `+N more` line; when a visible
   row finishes, the next oldest promotes into view.
@@ -590,7 +594,7 @@ Columns:
 | `/first-prompt` | yes | all | Show the first prompt of the session. |
 | `/registry` | yes | all | [Choose which agents `/agent` lists](#choose-which-agents-agent-lists). Not in `nori attach`, where `/agent` lists the host's agents. |
 | `/mcp` | no | all | Manage MCP servers. Changes apply to new sessions. See [mcp.md](mcp.md). |
-| `/login [agent]` | no | all | Sign in to the agent. |
+| `/login [agent]` | no | all | Sign in to the agent. See [auth.md](auth.md#sign-in-to-the-agent-itself). |
 | `/logout` | no | all | Show how to sign out of the agent. |
 | `/api-key` | no | local only | Choose between the agent's own login and a saved API key. See [auth.md](auth.md). |
 | `/quit`, `/exit` | yes | all | Leave Nori. Never disabled. |

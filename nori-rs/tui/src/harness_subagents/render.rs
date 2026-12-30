@@ -7,6 +7,9 @@
 //! +2 more
 //! ```
 //!
+//! A subagent whose harness reports only its launch has a still dot and no
+//! elapsed time, and counts as `launched` in the header.
+//!
 //! Row cap: up to 5 live subagents show every row; 6 or more show the 4
 //! oldest (longest-running) rows plus `+N more`.
 //! Narrow widths drop the ticker first, then shorten the task, then shorten
@@ -27,6 +30,7 @@ use unicode_width::UnicodeWidthStr;
 
 use super::Child;
 use super::HarnessSubagentStrip;
+use super::detect::ChildState;
 use crate::bottom_pane::truncate_line;
 use crate::render::renderable::Renderable;
 
@@ -91,10 +95,14 @@ impl HarnessSubagentStrip {
     }
 
     fn header(&self) -> Line<'static> {
-        let working = i32::try_from(self.children.len()).unwrap_or(i32::MAX);
+        let count = |state: ChildState| {
+            let children = self.children.iter().filter(|child| child.state == state);
+            i32::try_from(children.count()).unwrap_or(i32::MAX)
+        };
         let mut spans: Vec<Span<'static>> = vec![format!("{} subagents", self.harness).bold()];
         let counts = [
-            (working, "working", true, false, false),
+            (count(ChildState::Working), "working", true, false, false),
+            (count(ChildState::Launched), "launched", false, false, false),
             (self.settled_done, "done", false, true, false),
             (self.settled_failed, "failed", false, false, true),
             (self.settled_cancelled, "cancelled", false, false, false),
@@ -126,8 +134,14 @@ impl HarnessSubagentStrip {
         natural_label_col: usize,
         natural_task_col: usize,
     ) -> Line<'static> {
-        let glyph = crate::exec_cell::spinner(Some(child.started_at), self.animations_enabled);
-        let elapsed_str = format_elapsed(now.saturating_duration_since(child.started_at));
+        let (glyph, elapsed_str) = if child.state == ChildState::Launched {
+            ("•".dim(), String::new())
+        } else {
+            (
+                crate::exec_cell::spinner(Some(child.started_at), self.animations_enabled),
+                format_elapsed(now.saturating_duration_since(child.started_at)),
+            )
+        };
         let label_raw = child.label.as_deref().map(single_line);
         let task_raw = child.task.as_deref().map(single_line);
         let ticker_raw = child
@@ -136,7 +150,8 @@ impl HarnessSubagentStrip {
             .map(single_line)
             .filter(|t| !t.is_empty());
 
-        // Fixed widths: "{glyph} " (2) and "  {elapsed}" (2 + elapsed.width()).
+        // Fixed widths: "{glyph} " (2) and "  {elapsed}" (2 + elapsed.width()),
+        // or nothing without an elapsed time.
         let prefix_w = 2;
         let elapsed_w = elapsed_str.width();
         let has_label_col = natural_label_col > 0;
@@ -145,7 +160,7 @@ impl HarnessSubagentStrip {
         // Budget priority: drop ticker first, then shorten task, then shorten type.
         let mut label_w = natural_label_col;
         let label_sep = if has_label_col && has_task_col { 2 } else { 0 };
-        let elapsed_sep = 2;
+        let elapsed_sep = if elapsed_str.is_empty() { 0 } else { 2 };
 
         // Check if we can show the ticker while keeping full label and a readable task.
         let desired_task_w = if has_task_col {
@@ -220,8 +235,10 @@ impl HarnessSubagentStrip {
                 spans.push(" ".repeat(pad).into());
             }
         }
-        spans.push("  ".into());
-        spans.push(elapsed_str.dim());
+        if !elapsed_str.is_empty() {
+            spans.push("  ".into());
+            spans.push(elapsed_str.dim());
+        }
         if ticker_w > 0
             && let Some(ticker) = ticker_raw
         {
@@ -263,7 +280,11 @@ fn fit_cell(text: &str, max_width: usize) -> String {
 
 impl Renderable for HarnessSubagentStrip {
     fn render(&self, area: Rect, buf: &mut Buffer) {
-        if !self.children.is_empty() && self.animations_enabled {
+        let any_working = self
+            .children
+            .iter()
+            .any(|child| child.state == ChildState::Working);
+        if any_working && self.animations_enabled {
             self.frame_requester.schedule_frame_in(FRAME_INTERVAL);
         }
         Paragraph::new(self.lines(area.width)).render(area, buf);

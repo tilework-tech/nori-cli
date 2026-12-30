@@ -261,3 +261,56 @@ fn a_script_result_reaches_only_the_session_that_ran_it() {
         "nothing reached the session on screen's agent"
     );
 }
+
+/// Another session can be brought on screen while the sign-in panel is open.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_sign_in_that_ends_while_its_session_is_parked_reports_there() {
+    let (mut active, mut active_rx, _) = crate::chatwidget::tests::make_scoped_chatwidget_manual();
+    let (mut parked, mut parked_rx, _) = crate::chatwidget::tests::make_scoped_chatwidget_manual();
+    let parked_generation = parked.session_generation();
+    let mut command = tokio::process::Command::new("sh");
+    command.args(["-c", "echo 'Signed in as dev@example.com.'"]);
+    parked.run_agent_sign_in(command, "Antigravity".into());
+    let mut deck = SessionDeck::default();
+    deck.park(
+        parked_generation,
+        ParkedSession {
+            widget: Box::new(parked),
+            transcript: Vec::new(),
+        },
+    );
+
+    let (agent, outcome) = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            match parked_rx.recv().await.expect("sender is alive") {
+                AppEvent::AgentSignInEnded { agent, outcome } => break (agent, outcome),
+                _ => continue,
+            }
+        }
+    })
+    .await
+    .expect("the sign-in ends");
+    deliver_sign_in_outcome(&mut active, &mut deck, &agent, outcome);
+
+    assert!(
+        active_rx.try_recv().is_err(),
+        "the session on screen did not sign in"
+    );
+    let parked = deck.parked_mut(parked_generation).unwrap();
+    assert!(
+        parked.widget.take_bottom_pane_views().is_empty(),
+        "the panel closed"
+    );
+    let mut printed = Vec::new();
+    while let Ok(event) = parked_rx.try_recv() {
+        if let AppEvent::SessionHistory { generation, event } = event {
+            assert_eq!(generation, parked_generation);
+            printed.push(rendered(*event));
+        }
+    }
+    assert!(
+        printed.concat().contains("Signed in as dev@example.com."),
+        "{printed:?}"
+    );
+}

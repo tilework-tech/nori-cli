@@ -145,7 +145,7 @@ calls like any other.
 | Codex, `codex-acp` 2.14.1 and 2.17.0 with Codex 0.177.3 | `rawInput.{agentThreadId, agentPath, activityKind}`; collaboration calls `rawInput.{senderThreadId, receiverThreadIds, agentsStates}` | Per-child row, start/completion/interrupt per thread, collaboration states/prompts/messages, completion cells; timed-out `wait` keeps running rows | No live ticker or task text for v2 subagent activity (Codex encrypts spawn messages and omits child calls without `subagents` capability) | Recorded trace for activity; live staggered trace (2.18.0, Codex 0.180.0, `codex_live_staggered.jsonl`); adapter source for collaboration |
 | OpenCode, `opencode-ai` 1.19.6 | `kind: think` with `rawInput.subagent_type` | Per-child row with description, completion cell unwrapping `<task_result>` or error; explicit `background` survives turn end | No live ticker (the adapter drops child events) | Source only |
 | OpenCode, `@opencode/cli` 2.6.x | `kind: think` with `rawOutput.metadata.{sessionID, status}`; `_meta["opencode/child-session"]` (child tool calls, message/thought chunks) | Per-child row, live ticker (tool titles, chunks, `thinking…`), persists across parent turn end as background | No explicit end event in default mode | Source only |
-| Antigravity, `agy` 1.6.3 | `kind: other` with `rawInput.{TypeName, Prompt}` (and optional `Role`) on `invoke_subagent` | Per-child row with `TypeName` and `Role`/`Prompt`, shown working until turn end (never `✓`); permission-gated child calls (`<childId>:<callId>`) stay plain transcript cells | `invoke_subagent` reports `"completed"` ~20 ms after launch with no child ID or output; no completion signal, no child reads/messages/thinking, and no child calls under `--dangerously-skip-permissions` | 5 live traces (`agy` 1.6.3), sanitized fixtures `agy_shell.jsonl` and `agy_cancel.jsonl` |
+| Antigravity, `agy` 1.6.3 and 1.6.6 | `kind: other` with `rawInput.{TypeName, Prompt}` (and optional `Role`) on `invoke_subagent` | Per-child row with `TypeName` and `Role`/`Prompt`, shown as launched, with no elapsed time, until turn end (never `✓`); a failed launch prints a `✕` cell; permission-gated child calls (`<childId>:<callId>`) stay plain transcript cells | `invoke_subagent` reports `"completed"` ~20 ms after launch with no child ID or output; no completion signal, no child reads/messages/thinking, and no child calls under `--dangerously-skip-permissions`; advertising `clientCapabilities.subagents` changes nothing (1.6.6) | 5 live traces (`agy` 1.6.3), sanitized fixtures `agy_shell.jsonl` and `agy_cancel.jsonl`; live check on 1.6.6 |
 
 Tests: `chatwidget/tests/harness_subagents.rs` in
 [`nori-tui`](../nori-rs/tui/src/chatwidget/tests/harness_subagents.rs)
@@ -171,8 +171,9 @@ code are in [spec-gaps.md](spec-gaps.md).
 6. **Newer stable updates.** Plan operations, subagents, compaction updates,
    notices, and elicitation are not handled. Advertising
    `clientCapabilities.subagents` would give explicit subagent lifecycle
-   updates instead of the tool-call shapes above, but it changes adapter
-   behavior and needs the newer schema crate and host routing.
+   updates instead of the tool-call shapes above (not from Antigravity), but
+   it changes adapter behavior and needs the newer schema crate and host
+   routing.
 7. **Fork on the host.** The host does not advertise or serve `session/fork`.
 8. **Real-adapter coverage.** CI does not run the real adapters, and the
    steering list trails the current adapter releases.
