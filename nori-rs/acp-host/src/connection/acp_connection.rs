@@ -5,6 +5,7 @@
 //! `LocalSet`.
 
 use std::path::Path;
+use std::path::PathBuf;
 use std::process::Stdio;
 
 use agent_client_protocol::Agent;
@@ -38,6 +39,7 @@ use super::wire_log::WireDirection;
 use super::wire_log::WireLogger;
 use crate::agent_error::AgentError;
 use crate::agent_error::agent_error;
+use crate::antigravity::TurnErrors;
 use crate::registry::AcpAgentConfig;
 use nori_config::AcpProxyConfig;
 use nori_protocol::AcpEvent;
@@ -860,11 +862,24 @@ impl AcpConnection {
             }
         });
 
+        let turn_errors = config
+            .env
+            .get("HOME")
+            .map(PathBuf::from)
+            .or_else(dirs::home_dir)
+            .and_then(|home| TurnErrors::for_agent(config.builtin_kind, &home))
+            .map(std::sync::Arc::new);
+        let outgoing_turn_errors = turn_errors.clone();
         let outgoing_logger = wire_logger.clone();
         let outgoing_sink = futures::sink::unfold(
             Box::pin(stdin.compat_write()),
             move |mut writer, line: String| {
                 let logger = outgoing_logger.clone();
+                if let Some(turn_errors) = &outgoing_turn_errors
+                    && let Ok(frame) = serde_json::from_str(&line)
+                {
+                    turn_errors.sent(&frame);
+                }
                 async move {
                     if let Some(logger) = &logger {
                         logger.record(WireDirection::ClientToAgent, &line);
@@ -880,8 +895,9 @@ impl AcpConnection {
         let (bad_stdout, invalid_first_frame) = oneshot::channel();
         let mut wrapper_startup = config.launch.wrapper.as_ref().map(|_| bad_stdout);
         let incoming_logger = wire_logger;
-        let incoming_lines = Box::pin(BufReader::new(stdout.compat()).lines().map(
-            move |line_result| {
+        let incoming_lines = BufReader::new(stdout.compat())
+            .lines()
+            .map(move |line_result| {
                 if let Some(signal) = wrapper_startup.take()
                     && let Ok(line) = &line_result
                     && !serde_json::from_str::<serde_json::Value>(line)
@@ -903,9 +919,22 @@ impl AcpConnection {
                     logger.record(WireDirection::AgentToClient, line);
                 }
                 line_result
-            },
-        ));
-        let transport = Lines::new(outgoing_sink, incoming_lines);
+            });
+        let incoming_lines = incoming_lines.flat_map(move |line| {
+            let lines = match (&turn_errors, line) {
+                (Some(turn_errors), Ok(line)) => match serde_json::from_str(&line) {
+                    Ok(frame) => turn_errors
+                        .received(frame)
+                        .iter()
+                        .map(|frame| Ok(frame.to_string()))
+                        .collect(),
+                    Err(_) => vec![Ok(line)],
+                },
+                (_, line) => vec![line],
+            };
+            futures::stream::iter(lines)
+        });
+        let transport = Lines::new(outgoing_sink, Box::pin(incoming_lines));
 
         // Race initialization against the child dying: an agent that exits
         // immediately (e.g. unauthenticated) must fail spawn fast, with its

@@ -550,8 +550,13 @@ fn start(
     let (output, incoming) = mpsc::channel(64);
     let finished = tokio::spawn(async move {
         let (to_agent, mut writes) = mpsc::channel::<Value>(64);
+        let turn_errors = additions.turn_errors();
+        let sent_turn_errors = turn_errors.clone();
         let write = async move {
             while let Some(message) = writes.recv().await {
+                if let Some(turn_errors) = &sent_turn_errors {
+                    turn_errors.sent(&message);
+                }
                 let mut bytes = serde_json::to_vec(&message)?;
                 bytes.push(b'\n');
                 writer.write_all(&bytes).await?;
@@ -593,7 +598,16 @@ fn start(
                     },
                     Some(event) = shell_events.recv() => state.shell_event(event).await?,
                     line = lines.next() => match line {
-                        Some(line) => state.agent(serde_json::from_str(&line?)?, &to_agent).await?,
+                        Some(line) => {
+                            let message = serde_json::from_str(&line?)?;
+                            let messages = match &turn_errors {
+                                Some(turn_errors) => turn_errors.received(message),
+                                None => vec![message],
+                            };
+                            for message in messages {
+                                state.agent(message, &to_agent).await?;
+                            }
+                        }
                         None => break,
                     }
                 }

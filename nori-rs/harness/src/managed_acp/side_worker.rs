@@ -279,7 +279,8 @@ pub(super) fn start_side(
             spec.agent.clone(),
             false,
             false,
-        );
+        )
+        .with_turn_errors(&connection.home);
         let mut acp = connect(
             connection.stdout,
             connection.stdin,
