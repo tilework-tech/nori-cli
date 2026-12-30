@@ -85,6 +85,16 @@ pub(crate) trait BottomPaneView: Renderable {
         false
     }
 
+    /// Show the agent registry as it is now. Only the `/registry` checklist
+    /// uses this; other views ignore it.
+    fn update_agent_registry(
+        &mut self,
+        _listings: &[nori_harness::agent_picker::AgentListing],
+        _freshness: crate::nori::registry_picker::Freshness,
+    ) -> bool {
+        false
+    }
+
     fn is_session_list(&self) -> bool {
         false
     }

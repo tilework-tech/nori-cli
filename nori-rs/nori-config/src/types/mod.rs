@@ -126,6 +126,21 @@ pub struct AcpAdapterToml {
     pub version: Option<String>,
 }
 
+/// Which agents the agent picker lists, from `[agent_picker]`.
+///
+/// These are changes to the default list, so an agent that a later Nori adds
+/// to it appears without an edit here. Agents are named by ID or alias.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct AgentPickerToml {
+    /// Agents listed besides the default ones.
+    #[serde(default)]
+    pub show: Vec<String>,
+    /// Default agents left out. Wins over `show`.
+    #[serde(default)]
+    pub hide: Vec<String>,
+}
+
 /// How a custom agent accepts a model id at spawn time. Set exactly one of
 /// `env` or `arg`; `env` wins if both are set.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -484,6 +499,10 @@ pub struct NoriConfigToml {
     /// Launch overrides for ACP adapters, keyed by agent slug
     #[serde(default)]
     pub acp_adapters: HashMap<String, AcpAdapterToml>,
+
+    /// Which agents the agent picker lists
+    #[serde(default)]
+    pub agent_picker: AgentPickerToml,
 
     /// Cloud session settings
     #[serde(default)]
@@ -2613,6 +2632,9 @@ pub struct NoriConfig {
     /// Launch overrides for ACP adapters, keyed by agent slug
     pub acp_adapters: HashMap<String, AcpAdapterToml>,
 
+    /// Which agents the agent picker lists
+    pub agent_picker: AgentPickerToml,
+
     /// Cloud broker URL from config (e.g., "https://nori-broker.myorg.fly.dev")
     pub cloud_broker_url: Option<String>,
 }
@@ -2693,6 +2715,7 @@ impl Default for NoriConfig {
             default_model_override_keys: Vec::new(),
             agents: Vec::new(),
             acp_adapters: HashMap::new(),
+            agent_picker: AgentPickerToml::default(),
             cloud_broker_url: None,
         }
     }

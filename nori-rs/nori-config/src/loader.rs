@@ -335,6 +335,7 @@ impl NoriConfig {
             default_model_override_keys,
             agents: toml.agents,
             acp_adapters: toml.acp_adapters,
+            agent_picker: toml.agent_picker,
             cloud_broker_url: toml.cloud.broker_url,
         })
     }

@@ -515,6 +515,7 @@ impl<K: Clone + Eq> Picker<'_, K> {
                 numbered_position.map_or_else(String::new, |position| format!("{position}."));
             let dot = match (self.state.mode, checked) {
                 (PickerMode::Single, _) => "",
+                _ if item.section_heading => "",
                 (PickerMode::Toggle | PickerMode::Multi, true) => "●",
                 (PickerMode::Toggle | PickerMode::Multi, false) => "○",
             };

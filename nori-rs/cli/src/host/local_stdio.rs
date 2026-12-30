@@ -25,6 +25,7 @@ pub(super) fn local_host(
 ) -> anyhow::Result<Arc<HostService>> {
     nori_harness::initialize_registry(config.agents.clone())?;
     nori_harness::set_adapter_launch_overrides(config.acp_adapters.clone())?;
+    nori_harness::agent_picker::set_agent_picker(config.agent_picker.clone());
     HostService::new(config, overrides, None)
 }
 

@@ -21,7 +21,7 @@ UI strings keep that word.
 | Module | Role |
 |---|---|
 | `lib.rs` | `run_main`: config, onboarding, automatic worktree, `nori_host_runtime::launch`, `App::run`; `run_joined_app`: `App::run_joined` on a running host |
-| `app/` | `App`: main `select!` loop (`run_loop.rs`), session deck, session lifecycle and resume, delegation, `host_link.rs` (owned or joined host link), joined session view (`joined_sessions.rs`, `joined_feed.rs`) |
+| `app/` | `App`: main `select!` loop (`run_loop.rs`), session deck, session lifecycle and resume, delegation, `host_link.rs` (owned or joined host link), joined session view (`joined_sessions.rs`, `joined_feed.rs`), `agent_registry.rs` (opens, refreshes and saves the `/registry` checklist) |
 | `chatwidget/` | `ChatWidget`: one session's view, composer submit, approvals, goals, pickers, queue list and recall (a host session's queue is resumed and reclaimed through the host, `queue_host.rs`; its prompt history is recorded, recalled and searched on the host, `history_host.rs`; its custom prompts are listed from the host and their scripts run there, `prompts_host.rs`; its goal is read when the session comes on screen and changed on the host, `goal_host.rs`; `/compact` asks its host to compact it, `compact_host.rs`; `!` commands run on its host when this terminal is local to it, a remote terminal gets the gray `-32018` hint instead, and every `user_shell` event, live or replayed, shows as a `Ran` command cell with its output, `shell_host.rs`; its `/context` report and footer usage come from the host, `context_host.rs`) |
 | `bottom_pane/` | Composer, footer, popups, approval overlay |
 | `harness_subagents/` | `HarnessSubagentStrip`: the per-turn summary of subagents the agent's harness starts (detection from tool-call fields in `detect.rs`, drawing in `render.rs`) |
@@ -29,7 +29,7 @@ UI strings keep that word.
 | `history_cell/`, `exec_cell/`, `client_tool_cell.rs`, `markdown*`, `diff_render.rs` | History cells and their rendering |
 | `host_client/` | Client of a `nori host`: connection, reconnect, reply matching; `drive` (WebSocket) and `drive_pipe` (owned host); `AttachOptions`; `HostEndpoint` keeps the local token and presents it on every reconnect; `HostError` carries the JSON-RPC `code` and `data`; `HostFeatures` and the host's agent list read from its `initialize` capabilities |
 | `program_status/` | OSC 7501 terminal status: `ProgramStatusTracker` (fold over one session's events) and `ProgramStatusReporter` (encode and write) |
-| `nori/` | Nori pickers (agent, config, fork, resume, skillset, hotkey, MCP), onboarding, session header, exit card, update prompt |
+| `nori/` | Nori pickers (agent, agent registry, config, fork, resume, skillset, hotkey, MCP), onboarding, session header, exit card, update prompt |
 | `resume_picker/`, `session_*.rs`, `viewonly_transcript.rs` | Resume picker, session preview and stats, view-only transcripts |
 | `tui.rs`, `frame_scheduler.rs`, `custom_terminal.rs`, `insert_history.rs`, `render/` | Terminal setup, frame scheduling, inline viewport, scrollback insertion |
 | `style.rs`, `color.rs`, `terminal_palette.rs`, `shimmer.rs` | Styles and terminal colors |
@@ -198,6 +198,21 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   A match follows the same saved-session path as a picker selection.
   A held prompt waits for activation. Explicit `/new` and `/resume` during
   preparation override the agent's request.
+- The [`/registry` checklist](src/nori/registry_picker.rs) opens from the
+  registry copy on disk and never waits for the network.
+  [The app](src/app/agent_registry.rs) refreshes an old copy in the background
+  and updates the open view. The update keeps what the user has checked. If the
+  checklist is no longer the top view, the answer is dropped.
+- Saving `/registry` writes `config.toml` first, then replaces the process-wide
+  selection and `App.config.agent_picker` together. A failed write changes
+  neither. `App::agent_listings` leaves out agents that only this run knows
+  (`--agent-command`, `nori cloud`), so their IDs are never saved.
+- `/registry` is refused in a joined terminal, because `/agent` there shows the
+  list the host sent when the terminal connected. Its keys and wording are in
+  [`docs/tui.md`](../../docs/tui.md#choose-which-agents-agent-lists).
+- Run `download_agent` (`app/session_setup.rs`) before a timed agent
+  preparation. It shows the download line in history and keeps a first
+  download out of the preparation timeout.
 - An `--agent-command` agent exists only in its run. `App` does not save it as
   the `agent` key, and the resume commands it gives (on exit and after a
   fork) repeat the flag, because no config entry has the command.

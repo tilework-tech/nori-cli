@@ -347,6 +347,9 @@ impl ChatWidget {
             SlashCommand::Agent => {
                 self.open_agent_popup();
             }
+            SlashCommand::Registry => self.app_event_tx.send(AppEvent::OpenAgentRegistry {
+                opened_from: crate::nori::registry_picker::OpenedFrom::Command,
+            }),
             SlashCommand::Model => {
                 self.open_model_popup();
             }

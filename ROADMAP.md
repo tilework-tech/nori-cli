@@ -7,9 +7,9 @@
      • local agent                         launch          • unstable ACP
        registry                          • side            • fork at a
      • session                             questions         message
-       lifecycle                         • official        • host auto-
-     • session                             agent             start
-       forking                             registry
+       lifecycle                                           • host auto-
+     • session                                               start
+       forking
      • images/
        resources
      • message
@@ -28,11 +28,13 @@
      • agent and
        provider
        tests
+     • official
+       agent
+       registry
 ```
 
-We’re preparing to launch Nori CLI 1.0. Next up are sandbox selection, side
-questions, and agent discovery through the official ACP Registry. Items under
-`later` are candidates. We have no target dates.
+We’re preparing to launch Nori CLI 1.0. Next up are sandbox selection and side
+questions. Items under `later` are candidates. We have no target dates.
 
 Reviewed on 2026-12-15 against `main` at `12d6c0e95`.
 
@@ -94,6 +96,9 @@ To ask for something that is not here, open a feature request (see
 
 ### On `main`
 
+- **Agent discovery.** Choose agents from the official ACP Registry with
+  [`/registry`](docs/tui.md#choose-which-agents-agent-lists). Nori runs the
+  program you have, or downloads the agent on its first start.
 - **[README](README.md).** Install Nori, choose an agent, and start a chat.
 - **[Contributing](CONTRIBUTING.md).** How to report bugs and request features.
 - **Roadmap** (`ROADMAP.md`). What you can use today and what comes next.
@@ -114,8 +119,6 @@ Agreed work, in order.
    terminal app, `nori exec`, and `nori host`.
 2. **Side questions.** Ask a quick question in a side session without
    interrupting the main one (`/btw`).
-
-**Agent discovery.** Find agents through the official ACP Registry.
 
 ## Candidates
 

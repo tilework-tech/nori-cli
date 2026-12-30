@@ -1,0 +1,13 @@
+---
+source: tui/src/nori/registry_picker_tests.rs
+expression: fixture.screen(110)
+---
+  Agents in /agent
+  3 checked · checking the registry… · an agent downloads on its first start
+  ⌕  redcedar
+
+       Agent             Status         Version       Description
+  ▏› ○ Red Cedar         npm            1.4.0         Works through long tasks with a rather long description
+
+
+  ↑↓ move  space check  enter save  esc end search

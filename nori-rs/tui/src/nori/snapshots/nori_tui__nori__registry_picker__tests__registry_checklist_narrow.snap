@@ -1,0 +1,19 @@
+---
+source: tui/src/nori/registry_picker_tests.rs
+expression: "open(OpenedFrom::Command).screen(50)"
+---
+  Agents in /agent
+  3 checked · checking the registry… · an agent
+
+       Agent                     Status
+       Included with Nori
+  ▏› ● Claude Code               npm           ▕
+     ● goose                     installed
+       From your config.toml
+     ● Lab Agent                 installed
+       ACP registry
+     ○ Birch                     download
+     ○ Red Cedar                 npm
+     ○ Willow                    not available
+
+  ↑↓/j/k move  space check  / search  enter save

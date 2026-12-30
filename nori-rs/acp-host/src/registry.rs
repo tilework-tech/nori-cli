@@ -839,20 +839,25 @@ pub fn list_available_agents() -> Vec<AcpAgentInfo> {
     }
 
     // Include all agents from the registry (built-in + custom)
-    for registered in get_registry() {
+    let registry = get_registry();
+    let selection = crate::agent_picker::selection(|name| registered_slug(name, &registry));
+    for registered in registry {
         if let Some(kind) = registered.kind {
             // Built-in agent: use existing detection logic
-            agents.push(AcpAgentInfo::from_agent(kind));
+            agents.push(AcpAgentInfo {
+                in_picker: selection.shows(kind.slug(), true),
+                ..AcpAgentInfo::from_agent(kind)
+            });
         } else {
             // Custom agent: always shown, installation detection not applicable
             agents.push(AcpAgentInfo {
                 agent: AgentKind::ClaudeCode, // Placeholder for custom agents
                 agent_name: registered.slug.clone(),
                 display_name: registered.name.clone(),
-                in_picker: registered
-                    .catalog
-                    .as_ref()
-                    .is_none_or(|entry| crate::catalog::is_featured(&entry.id)),
+                in_picker: selection.shows(
+                    &registered.slug,
+                    crate::agent_picker::is_shown_by_default(&registered),
+                ),
                 description: registered
                     .catalog
                     .and_then(|entry| entry.authors.first().cloned())

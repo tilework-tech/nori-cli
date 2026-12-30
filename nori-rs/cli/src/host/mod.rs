@@ -362,6 +362,7 @@ async fn serve(
     } else {
         nori_harness::initialize_registry(config.agents.clone())?;
         nori_harness::set_adapter_launch_overrides(config.acp_adapters.clone())?;
+        nori_harness::agent_picker::set_agent_picker(config.agent_picker.clone());
         None
     };
     let max_clients = config.host.max_clients.max(1);

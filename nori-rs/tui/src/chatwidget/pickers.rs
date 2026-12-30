@@ -18,6 +18,22 @@ impl ChatWidget {
         self.bottom_pane.show_selection_view(params);
     }
 
+    /// Show the registry as it is now in the open `/registry` checklist.
+    pub(crate) fn update_agent_registry(
+        &mut self,
+        listings: &[nori_harness::agent_picker::AgentListing],
+        freshness: crate::nori::registry_picker::Freshness,
+    ) {
+        self.bottom_pane.update_agent_registry(listings, freshness);
+    }
+
+    pub(crate) fn show_agent_registry(
+        &mut self,
+        view: crate::nori::registry_picker::RegistryPickerView,
+    ) {
+        self.bottom_pane.show_view(Box::new(view));
+    }
+
     pub(crate) fn open_agent_recovery_popup(&mut self, error: &str) {
         let recording_enabled = self.config.acp_proxy.enabled;
         self.bottom_pane

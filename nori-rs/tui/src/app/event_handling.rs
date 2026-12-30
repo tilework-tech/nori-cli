@@ -1302,6 +1302,19 @@ impl App {
                     self.hint_when_sessionless();
                 }
             }
+            AppEvent::OpenAgentRegistry { opened_from } => self.open_agent_registry(opened_from),
+            AppEvent::AgentRegistryChecked { freshness } => {
+                self.chat_widget
+                    .update_agent_registry(&self.agent_listings(), freshness);
+            }
+            AppEvent::SaveAgentPicker {
+                listings,
+                checked,
+                opened_from,
+            } => {
+                self.save_agent_picker(listings, checked, opened_from).await;
+            }
+            AppEvent::ReturnToAgentPicker => self.chat_widget.open_agent_popup(),
             AppEvent::AgentSpawnFailed { agent_name, error } => {
                 tracing::warn!(
                     agent = %agent_name,

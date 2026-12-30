@@ -453,6 +453,11 @@ impl ManagedAgent for HostService {
                 sessions["follow_up"] = json!(1);
             }
             if initialize && let Some(result) = reply.response.get_mut("result") {
+                // A terminal may have saved another `/registry` selection since
+                // this host started.
+                if let Ok(config) = self.config_in(self.config.cwd.clone()).await {
+                    nori_harness::agent_picker::set_agent_picker(config.agent_picker);
+                }
                 super::acp::handshake::initialize(
                     result,
                     &nori_harness::resolve_agent_slug(&self.config.active_agent),

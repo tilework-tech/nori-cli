@@ -48,6 +48,7 @@ pub enum SlashCommand {
     Context,
     Memory,
     FirstPrompt,
+    Registry,
     Mcp,
     Login,
     Logout,
@@ -89,6 +90,7 @@ impl SlashCommand {
             SlashCommand::Settings => "configure nori CLI settings (theme, hotkeys, layout, …)",
             SlashCommand::Vim => "configure Vim mode and Enter key behavior",
             SlashCommand::Goal => "set or view the goal for a long-running task",
+            SlashCommand::Registry => "choose which agents /agent lists",
             SlashCommand::Mcp => "manage MCP server connections",
             SlashCommand::Login => "log in to the current agent",
             SlashCommand::Logout => "show logout instructions",
@@ -142,6 +144,7 @@ impl SlashCommand {
             | SlashCommand::Context
             | SlashCommand::Memory
             | SlashCommand::FirstPrompt
+            | SlashCommand::Registry
             | SlashCommand::Goal
             | SlashCommand::Quit
             | SlashCommand::Exit
@@ -181,6 +184,7 @@ impl SlashCommand {
             | SlashCommand::Context
             | SlashCommand::Memory
             | SlashCommand::FirstPrompt
+            | SlashCommand::Registry
             | SlashCommand::Mcp
             | SlashCommand::Login
             | SlashCommand::Logout

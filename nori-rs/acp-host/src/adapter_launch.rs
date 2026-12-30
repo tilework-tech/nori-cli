@@ -105,6 +105,13 @@ pub(crate) fn command_override(slug: &str) -> Result<Option<(String, Vec<String>
     }
 }
 
+/// Whether the user changed how canonical `slug` starts.
+pub(crate) fn is_overridden(slug: &str) -> bool {
+    std::env::var_os(command_env_var(slug)).is_some()
+        || configured(slug)
+            .is_some_and(|adapter| adapter.command.is_some() || adapter.version.is_some())
+}
+
 /// The configured package version for canonical `slug`, if any.
 pub(crate) fn version_pin(slug: &str) -> Option<String> {
     configured(slug).and_then(|adapter| adapter.version)

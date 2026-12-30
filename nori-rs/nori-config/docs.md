@@ -18,7 +18,7 @@ this page does not restate them. Terms follow [`GLOSSARY.md`](../../GLOSSARY.md)
 | Module | Main items | Role |
 |---|---|---|
 | `loader.rs` | `find_nori_home`, `NORI_HOME_ENV`, `NORI_HOME_DIR`, `CONFIG_FILE`, `NoriConfig::load*` | Finds `NORI_HOME`, parses TOML, merges `-c` overrides, resolves the project table |
-| `types/mod.rs` | `NoriConfigToml` (raw), `NoriConfig` (resolved), `NoriConfigOverrides`, `HostConfig`, `TuiConfig`, agent and distribution tables | The schema of `config.toml` and the resolved shape |
+| `types/mod.rs` | `NoriConfigToml` (raw), `NoriConfig` (resolved), `NoriConfigOverrides`, `HostConfig`, `TuiConfig`, `AgentPickerToml`, agent and distribution tables | The schema of `config.toml` and the resolved shape |
 | `config_types.rs` | `McpServerConfig`, `McpServerTransportConfig`, `SandboxMode`, `TrustLevel`, `ShellEnvironmentPolicy` | Policy value types |
 | `policy.rs` | `AskForApproval`, `SandboxPolicy`, `WritableRoot` | Approval and sandbox policy |
 | `edits.rs` | `NoriConfigEdits` | Comment-preserving writes to `config.toml` (`toml_edit`) |
@@ -53,12 +53,15 @@ depend on `nori-protocol` or any `codex-*` crate.
 - Resolve once, then pass `Arc<NoriConfig>` down. The session runtime and the
   ACP host take a resolved config; they do not reload ambient config while
   they prepare, refresh, launch, or resume an agent. The host reloads only to
-  apply a session folder's project table (`HostService` in
-  `nori-rs/host-runtime`).
+  apply a session folder's project table and to reread `[agent_picker]` when a
+  client connects (`HostService` in `nori-rs/host-runtime`).
 - Keep policy types here, not in `nori-protocol`. They are configuration
   semantics, not session events.
 - Write user config only through `NoriConfigEdits`. It keeps comments and
   unrelated keys.
+- `[agent_picker]` holds changes to the default list, never the list itself.
+  So an agent that a later Nori adds to the default list appears without an
+  edit. This crate does not check the names; `nori-acp-host` resolves them.
 - `NORI_HOME` is Nori's only home. Do not read or write `~/.codex` or
   `CODEX_HOME` from config code. Reading the Codex agent's own `~/.codex` for
   that agent is allowed elsewhere.

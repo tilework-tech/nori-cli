@@ -44,6 +44,17 @@ pub fn agent_picker_params_with_subtitle(
     let available_agents = nori_harness::list_picker_agents(current_agent);
     let current_normalized = nori_harness::resolve_agent_slug(current_agent);
 
+    let browse_registry = SelectionItem {
+        name: "Browse registry…".to_string(),
+        description: Some("Choose which agents are listed here".to_string()),
+        actions: vec![Box::new(|tx| {
+            tx.send(AppEvent::OpenAgentRegistry {
+                opened_from: super::registry_picker::OpenedFrom::AgentPicker,
+            });
+        })],
+        dismiss_on_select: true,
+        ..Default::default()
+    };
     let items: Vec<SelectionItem> = available_agents
         .into_iter()
         .map(|agent| {
@@ -68,6 +79,7 @@ pub fn agent_picker_params_with_subtitle(
                 ..Default::default()
             }
         })
+        .chain([browse_registry])
         .collect();
 
     SelectionViewParams {

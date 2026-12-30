@@ -666,6 +666,18 @@ impl BottomPane {
         }
     }
 
+    pub(crate) fn update_agent_registry(
+        &mut self,
+        listings: &[nori_harness::agent_picker::AgentListing],
+        freshness: crate::nori::registry_picker::Freshness,
+    ) {
+        if let Some(view) = self.view_stack.last_mut()
+            && view.update_agent_registry(listings, freshness)
+        {
+            self.request_redraw();
+        }
+    }
+
     pub(crate) fn show_component_picker(&mut self, params: ComponentPickerParams) {
         let view =
             component_picker_view::ComponentPickerView::new(params, self.app_event_tx.clone());

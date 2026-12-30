@@ -37,6 +37,7 @@ pub use install::make_ready;
 pub(crate) use install::run as run_install;
 pub use platform::target_for;
 pub(crate) use registered::agent_config;
+pub(crate) use registered::agent_config_on;
 pub(crate) use registered::registered;
 pub use resolve::CatalogLaunch;
 pub use resolve::Host;

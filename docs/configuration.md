@@ -25,7 +25,7 @@ Facts owned elsewhere:
 - A file that does not parse stops every command that loads configuration.
 - Unknown keys are ignored, except inside tables that reject unknown fields:
   `[host]`, `[host.dedicated_roots]`, `[acp_adapters.<slug>]`,
-  `[auth.<agent>]`, and `[[token_providers]]`.
+  `[agent_picker]`, `[auth.<agent>]`, and `[[token_providers]]`.
 - These keys are errors:
 
 | Key | Error |
@@ -109,6 +109,7 @@ saved for the Git project root, or for the folder outside Git.
 | `default_models` | table: agent slug to model | empty | Model for new sessions of each agent. See [agents.md](agents.md). |
 | `agents` | array of tables | empty | Custom agents. See [`[[agents]]`](#agents). |
 | `acp_adapters` | table | empty | Adapter launch overrides. See [`[acp_adapters.<slug>]`](#acp_adaptersslug). |
+| `agent_picker` | table | empty | Which agents `/agent` lists. See [`[agent_picker]`](#agent_picker). |
 | `auth` | table | empty | Per-agent login choice. See [`[auth.<agent>]`](#authagent). |
 | `token_providers` | array of tables | empty | Named API connections. See [`[[token_providers]]`](#token_providers). |
 | `agent_token_providers` | table: agent slug to provider name | empty | Binds an agent to a token provider. Keys must be canonical agent slugs. An unknown provider name is an error. |
@@ -490,12 +491,28 @@ Unknown keys are errors. Behaviour: [agents.md](agents.md).
 | `command` | string | unset | Command line that launches the adapter, split with shell rules. |
 | `version` | string | unset | Package version, range, or dist-tag overriding the built-in adapter version for `npx` or `bunx` launches. |
 
+## `[agent_picker]`
+
+Changes to the agents that `/agent` and a host's agent list show. By default
+they show the agents included with Nori and your `[[agents]]`. `/registry` edits
+this table; see [tui.md](tui.md#choose-which-agents-agent-lists). Unknown keys
+are errors.
+
+| Key | Type | Default | Effect |
+|---|---|---|---|
+| `show` | array of agent IDs or aliases | empty | Agents to list besides the default ones. |
+| `hide` | array of agent IDs or aliases | empty | Default agents to leave out. Wins over `show`. |
+
+The table never decides what can run: a hidden agent still starts by its ID. A
+running host reads the table again when a client connects.
+
 ## Keys Nori writes
 
 | Key | Written by |
 |---|---|
 | `agent` | Agent picker |
 | `default_models.<agent>` | Model picker |
+| `agent_picker.show`, `agent_picker.hide` | `/registry` |
 | `projects."<path>".trust_level` | Trust prompt |
 | `projects."<path>".tool_output` | Trust prompt |
 | `projects."<path>".approval_policy` | Trust prompt (Approve all only) |

@@ -473,6 +473,27 @@ pub(crate) enum AppEvent {
     /// Abandon the prepared candidate while keeping the active session.
     CancelAgentCandidate,
 
+    /// Open the checklist of agents that `/agent` lists.
+    OpenAgentRegistry {
+        opened_from: crate::nori::registry_picker::OpenedFrom,
+    },
+
+    /// The registry answered, or did not, while the checklist was open.
+    AgentRegistryChecked {
+        freshness: crate::nori::registry_picker::Freshness,
+    },
+
+    /// Make `/agent` list exactly the `checked` agents of the checklist, which
+    /// had these `listings` on screen.
+    SaveAgentPicker {
+        listings: Vec<nori_harness::agent_picker::AgentListing>,
+        checked: Vec<String>,
+        opened_from: crate::nori::registry_picker::OpenedFrom,
+    },
+
+    /// Show `/agent` again after the checklist it opened was cancelled.
+    ReturnToAgentPicker,
+
     /// Agent failed to spawn (ACP or HTTP backend). Show error and prompt user
     /// to select a different agent.
     AgentSpawnFailed {

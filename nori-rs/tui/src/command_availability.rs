@@ -67,6 +67,7 @@ fn route(command: SlashCommand) -> Route {
         | SlashCommand::Context
         | SlashCommand::Memory
         | SlashCommand::FirstPrompt
+        | SlashCommand::Registry
         | SlashCommand::Mcp
         | SlashCommand::Login
         | SlashCommand::ApiKey
@@ -137,6 +138,7 @@ fn served_by_host(command: SlashCommand, features: HostFeatures) -> Option<HostS
         | SlashCommand::Status
         | SlashCommand::Memory
         | SlashCommand::FirstPrompt
+        | SlashCommand::Registry
         | SlashCommand::Mcp
         | SlashCommand::Login
         | SlashCommand::ApiKey
@@ -177,6 +179,7 @@ fn runs_when_joined(command: SlashCommand) -> bool {
         | SlashCommand::Context
         | SlashCommand::Memory
         | SlashCommand::FirstPrompt
+        | SlashCommand::Registry
         | SlashCommand::Mcp
         | SlashCommand::Login
         | SlashCommand::ApiKey
@@ -394,6 +397,29 @@ mod tests {
                 "/agent in {surface:?}"
             );
         }
+    }
+
+    /// A joined terminal lists the host's agents, which the checklist of its
+    /// own machine does not change. A cloud terminal's `/agent` is local.
+    #[test]
+    fn the_registry_checklist_runs_where_the_agent_picker_is_local() {
+        let owned = |cloud_mode| Surface::Owned {
+            cloud_mode,
+            agent_session_close: false,
+        };
+        let joined = Surface::Joined {
+            watching: false,
+            connected: true,
+            features: HostFeatures {
+                agents: true,
+                ..HostFeatures::default()
+            },
+        };
+        assert_eq!(
+            [owned(false), owned(true), joined]
+                .map(|surface| unavailable_reason(SlashCommand::Registry, surface)),
+            [None, None, Some(NOT_ON_THIS_HOST.to_string())]
+        );
     }
 
     #[test]

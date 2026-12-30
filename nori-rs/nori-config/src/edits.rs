@@ -1,5 +1,6 @@
 //! Comment-preserving edits for Nori's user configuration.
 
+use crate::AgentPickerToml;
 use crate::AskForApproval;
 use crate::CONFIG_FILE;
 use crate::McpServerConfig;
@@ -115,6 +116,20 @@ impl NoriConfigEdits {
             path: path.iter().map(|segment| (*segment).to_string()).collect(),
             value: value.into(),
         });
+        self
+    }
+
+    /// Save which agents the agent picker lists. A list that is empty is left
+    /// out of the file.
+    pub fn set_agent_picker(mut self, picker: &AgentPickerToml) -> Self {
+        for (key, agents) in [("show", &picker.show), ("hide", &picker.hide)] {
+            let path = ["agent_picker", key];
+            self = if agents.is_empty() {
+                self.clear_path(&path)
+            } else {
+                self.set_path(&path, agents.iter().collect::<toml_edit::Array>())
+            };
+        }
         self
     }
 

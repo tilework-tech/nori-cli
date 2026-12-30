@@ -10,6 +10,7 @@ pub(crate) mod exit_card;
 pub(crate) mod fork_picker;
 pub(crate) mod launch_notices;
 pub(crate) mod onboarding;
+pub(crate) mod registry_picker;
 pub(crate) mod resume_session_picker;
 pub(crate) mod session_config_history;
 pub(crate) mod session_config_mode;
