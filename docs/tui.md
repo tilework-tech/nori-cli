@@ -228,11 +228,18 @@ Claude Code subagents · 2 working · 1 done
   error (replacing the raw launch tool cell so there is no duplicate).
 - Foreground subagents whose outcome was never reported are removed
   silently when the turn ends or a new turn starts — never shown as `✓`.
-  Explicit background subagents (Claude `run_in_background`, OpenCode
-  background) stay live across parent turn boundaries until their final
-  update arrives. Each session keeps its own strip while parked.
-- The subagents' own child tool calls still show in the transcript as
-  usual.
+  Background subagents (Claude background agents, OpenCode background) stay
+  live across parent turn boundaries until their final update arrives. A
+  Claude background agent's launch acknowledgement (`Async agent
+  launched…`) is never printed and never counts as done. Each session keeps
+  its own strip while parked.
+- A Claude background agent that never hands back its report ends when the
+  turn that launched it ends normally, with a neutral cell (`• <type>
+  <task> · ended with the turn · outcome not reported`, no `✓`, no elapsed
+  time). After a cancelled turn it stays live until it hands back.
+- Foreground subagents' own tool calls still show in the transcript as
+  usual. Background subagents' tool calls show only in their row's ticker,
+  so they never split the parent's answer.
 
 Harness subagents are not sessions: they never appear in the session list
 and cannot be switched to, steered, or closed. Sessions you or the agent

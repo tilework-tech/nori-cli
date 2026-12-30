@@ -436,10 +436,14 @@ BottomPane (no view open), top to bottom:
   claimed by `harness_subagents` suppress their raw `ClientToolCell` (and
   discard any pending placeholder cell, such as OpenCode 1.x's initial empty
   `task` call) so each finished subagent produces exactly one
-  `SubagentCompletionCell` with no duplicate. Child tool calls stay plain
-  transcript cells; child-attributed `AgentMessageChunk` and
-  `AgentThoughtChunk` updates drive the row's live ticker without
-  streaming into the parent's assistant message.
+  `SubagentCompletionCell` with no duplicate. A Claude child's
+  `SubagentHandback` call is suppressed the same way and ends that child
+  once with its `rawInput.message` report (a failed hand-back is shown).
+  Foreground children's tool calls stay plain transcript cells; background
+  children's tool calls are suppressed and only drive the row ticker.
+  Child-attributed `AgentMessageChunk` and `AgentThoughtChunk` updates drive
+  the row's live ticker without streaming into the parent's assistant
+  message.
 - The strip keeps a merged copy of each tool call announced that may still
   report on a subagent (reusing `presentation::tool_details::merge_meta`),
   holding only kind, title, status, `rawInput`, `_meta`, and
@@ -459,9 +463,18 @@ BottomPane (no view open), top to bottom:
 - Invariant: `BottomPane::hide_status_indicator` (turn end/cancel/failure)
   and `ChatWidget::start_task_presentation` (turn start) call
   `on_turn_boundary`, which silently drops all foreground children whose
-  outcome was unreported (never printing `✓`) while keeping explicitly
-  launched background children (Claude `run_in_background`, OpenCode
-  background) alive until their final update arrives.
+  outcome was unreported (never printing `✓`) while keeping background
+  children (Claude `run_in_background` or an async-launch acknowledgement,
+  OpenCode background) alive until their final update arrives.
+- Invariant: legacy `claude-agent-acp` holds a prompt turn open until the
+  background subagents it launched settle, and sends no per-child end
+  event. So when a turn completes neither cancelled nor failed,
+  `ChatWidget` calls `BottomPane::settle_turn_harness_subagents`
+  (`HarnessSubagentStrip::settle_turn`) before the boundary, ending the
+  children marked `settles_with_turn` and launched in that turn as
+  `ChildState::Unreported` (no `✓`, no duration). Children carried over
+  from a cancelled turn are no longer "launched this turn" and stay live
+  until a hand-back.
 - Invariant: only a working report from a call announced by `tool_call` in
   the current turn adds a subagent. Late updates to earlier calls, and done,
   failed, or cancelled reports, only change subagents already shown. Codex
@@ -480,7 +493,9 @@ BottomPane (no view open), top to bottom:
   `session/update` lines; their `README.md` names each adapter version and
   source. The PTY test replays `claude_parallel.jsonl` through
   `mock-acp-agent` (`MOCK_AGENT_REPLAY_UPDATES`, `MOCK_AGENT_REPLAY_HOLD=1`)
-  alongside a `/delegate` CLI child session.
+  alongside a `/delegate` CLI child session, and replays
+  `claude_background_handback.jsonl`, whose `{"mockDelayMs": N}` lines make
+  `mock-acp-agent` pause the replay for N ms.
 
 ## Tests
 
