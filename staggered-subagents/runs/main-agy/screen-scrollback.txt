@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/staggered-demo
+  Agent        Antigravity
+
+• Antigravity options: Model=Gemini 4 Neon, Thinking Level=High, Mode=Default (/config to change)
+
+
+〉Use your own built-in subagent feature (not shell background jobs, not the Nori delegate tool) to start exactly four subagents
+  at the same time so that all four run concurrently. Launch them in this order, longest first: ALPHA-110 (N=110), BRAVO-60
+  (N=60), CHARLIE-30 (N=30), DELTA-10 (N=10). Use the label as each subagent's name or description. Each subagent must run this
+  single shell command in the foreground, with its own LABEL and N filled in: s=$(date -u +%T); sleep N; echo "LABEL start=$s
+  end=$(date -u +%T)" -- and then reply with exactly that one output line as its final message. While they run, keep working
+  visibly yourself: read README.md in this folder and write three short numbered progress notes about it. Do not run any sleep
+  yourself. When a subagent finishes, say which one. After all four results have arrived, print one summary table of label, start
+  and end in the order they finished.
+
+
+• ⚠ agent executor error: generating and executing: Error 402, Message: Your prepayment credits are depleted.
+  Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Learn more at
+  https://aistudio.google.com/docs/billing#prepay. , Status: RESOURCE_EXHAUSTED, Details: []
+
+                                                                                                                       [ Default ]
+〉
+
+  / commands · ! shell · @ files · ? help · Approvals: Approve all                                                      0% / 1.05M

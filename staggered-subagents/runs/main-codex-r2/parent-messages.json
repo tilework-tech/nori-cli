@@ -1,0 +1,65 @@
+[
+ {
+  "messageId": "msg_0af4274bf5adae71016b34949fe53887d2bd35360323b30b93",
+  "sent_first": 1.5,
+  "sent_last": 2.2,
+  "first_paragraph": "I’ll launch the four subagents longest first, then read `README.md` an",
+  "first_paragraph_seen": 16.2,
+  "last_paragraph": "I’ll launch the four subagents longest first, then read `README.md` an",
+  "last_paragraph_seen": 16.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b3494af4c6487d2a50cf953281e86f9",
+  "sent_first": 17.1,
+  "sent_last": 17.8,
+  "first_paragraph": "1. The README calls this project “Tide table demo.”",
+  "first_paragraph_seen": 18.2,
+  "last_paragraph": "3. The README says all the data is fictional and no files need editing",
+  "last_paragraph_seen": 18.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b3494bbd4fc87d28fc65c7b113d755e",
+  "sent_first": 29.5,
+  "sent_last": 29.8,
+  "first_paragraph": "DELTA-10 finished first at 05:20:56 UTC.",
+  "first_paragraph_seen": 30.2,
+  "last_paragraph": "DELTA-10 finished first at 05:20:56 UTC.",
+  "last_paragraph_seen": 30.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b3494cc5b4c87d2a6635802715d5faf",
+  "sent_first": 46.0,
+  "sent_last": 46.3,
+  "first_paragraph": "CHARLIE-30 finished second at 05:21:13 UTC.",
+  "first_paragraph_seen": 47.2,
+  "last_paragraph": "CHARLIE-30 finished second at 05:21:13 UTC.",
+  "last_paragraph_seen": 47.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b3494e8410087d283700cced67cc150",
+  "sent_first": 73.9,
+  "sent_last": 74.2,
+  "first_paragraph": "BRAVO-60 finished third at 05:21:40 UTC. ALPHA-110 is still running.",
+  "first_paragraph_seen": 75.2,
+  "last_paragraph": "BRAVO-60 finished third at 05:21:40 UTC. ALPHA-110 is still running.",
+  "last_paragraph_seen": 75.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b349516c16487d2b17a2a24f7e07074",
+  "sent_first": 120.4,
+  "sent_last": 120.7,
+  "first_paragraph": "ALPHA-110 finished fourth at 05:22:28 UTC.",
+  "first_paragraph_seen": 121.2,
+  "last_paragraph": "ALPHA-110 finished fourth at 05:22:28 UTC.",
+  "last_paragraph_seen": 121.2
+ },
+ {
+  "messageId": "msg_0af4274bf5adae71016b3495170e3487d28395230fd6a11588",
+  "sent_first": 120.7,
+  "sent_last": 122.8,
+  "first_paragraph": "All four subagents ran concurrently and completed successfully.",
+  "first_paragraph_seen": 121.2,
+  "last_paragraph": "All four subagents ran concurrently and completed successfully.",
+  "last_paragraph_seen": 121.2
+ }
+]

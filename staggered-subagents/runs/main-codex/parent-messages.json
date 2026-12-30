@@ -1,0 +1,56 @@
+[
+ {
+  "messageId": "msg_0e3c98730cf2374a016b34938f49dc87d299571c60f238aceb",
+  "sent_first": 1.9,
+  "sent_last": 2.6,
+  "first_paragraph": "I’ll launch the agents in order and check whether the four-slot limit ",
+  "first_paragraph_seen": 17.1,
+  "last_paragraph": "I’ll launch the agents in order and check whether the four-slot limit ",
+  "last_paragraph_seen": 17.1
+ },
+ {
+  "messageId": "msg_0e3c98730cf2374a016b34939ef43087d2a6338ff667710b49",
+  "sent_first": 17.6,
+  "sent_last": 19.1,
+  "first_paragraph": "The four-slot limit includes my session, so only three subagents can r",
+  "first_paragraph_seen": 19.1,
+  "last_paragraph": "3. It says the data is fictional and no files need editing.",
+  "last_paragraph_seen": 20.1
+ },
+ {
+  "messageId": "msg_0e3c98730cf2374a016b3493bd5c9887d28b8e29d6b8fde563",
+  "sent_first": 48.0,
+  "sent_last": 48.3,
+  "first_paragraph": "CHARLIE-30 finished first. I’ll retry DELTA-10 now.",
+  "first_paragraph_seen": 52.1,
+  "last_paragraph": "CHARLIE-30 finished first. I’ll retry DELTA-10 now.",
+  "last_paragraph_seen": 52.1
+ },
+ {
+  "messageId": "msg_0e3c98730cf2374a016b3493cf948487d2b70666e36abeb1bd",
+  "sent_first": 66.2,
+  "sent_last": 66.2,
+  "first_paragraph": "DELTA-10 finished second.",
+  "first_paragraph_seen": 67.1,
+  "last_paragraph": "DELTA-10 finished second.",
+  "last_paragraph_seen": 67.1
+ },
+ {
+  "messageId": "msg_0e3c98730cf2374a016b3493d9b2a487d2a524aafcd548ddb4",
+  "sent_first": 76.3,
+  "sent_last": 76.6,
+  "first_paragraph": "BRAVO-60 finished third. ALPHA-110 is still running.",
+  "first_paragraph_seen": 77.1,
+  "last_paragraph": "BRAVO-60 finished third. ALPHA-110 is still running.",
+  "last_paragraph_seen": 77.1
+ },
+ {
+  "messageId": "msg_0e3c98730cf2374a016b34940723fc87d2af50122e27c8cc59",
+  "sent_first": 121.7,
+  "sent_last": 124.4,
+  "first_paragraph": "ALPHA-110 finished fourth. All four subagents completed successfully.",
+  "first_paragraph_seen": 122.1,
+  "last_paragraph": "The platform allowed only three concurrent subagents, so DELTA-10 star",
+  "last_paragraph_seen": 123.1
+ }
+]

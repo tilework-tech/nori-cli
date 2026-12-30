@@ -1,0 +1,64 @@
+{
+ "run": "main-codex-r2",
+ "submitted_utc": "2026-12-30T05:20:30.303+00:00",
+ "parent_turn_end": 122.9,
+ "max_concurrent_child_shells": 4,
+ "children": [
+  {
+   "label": "ALPHA-110",
+   "child_id": "01a2c564-9987-7ec1-ac82-c0b5ebc3d709",
+   "shell_start": 7.6,
+   "shell_end": 117.7,
+   "final_text": "ALPHA-110 start=05:20:37 end=05:22:28",
+   "child_final": 119.1,
+   "wire_launch": 3.9,
+   "wire_result": 119.1,
+   "tui_row_first": 4.2,
+   "tui_row_last": 118.2,
+   "tui_done_at": 119.2,
+   "tui_done_text": "✓ alpha_110 · 1:55"
+  },
+  {
+   "label": "BRAVO-60",
+   "child_id": "01a2c564-a518-70d1-b3ac-fb24d9bd64ad",
+   "shell_start": 9.7,
+   "shell_end": 69.7,
+   "final_text": "BRAVO-60 start=05:20:40 end=05:21:40",
+   "child_final": 72.0,
+   "wire_launch": 6.9,
+   "wire_result": 72.0,
+   "tui_row_first": 7.2,
+   "tui_row_last": 71.2,
+   "tui_done_at": 72.2,
+   "tui_done_text": "✓ bravo_60 · 1:05"
+  },
+  {
+   "label": "CHARLIE-30",
+   "child_id": "01a2c564-b0c8-7981-8c34-876ce2596c30",
+   "shell_start": 12.9,
+   "shell_end": 42.9,
+   "final_text": "CHARLIE-30 start=05:20:43 end=05:21:13",
+   "child_final": 44.3,
+   "wire_launch": 9.8,
+   "wire_result": 44.3,
+   "tui_row_first": 10.2,
+   "tui_row_last": 44.2,
+   "tui_done_at": 45.2,
+   "tui_done_text": "✓ charlie_30 · 0:34"
+  },
+  {
+   "label": "DELTA-10",
+   "child_id": "01a2c564-bcf2-7032-9bb6-7584d97b4fa2",
+   "shell_start": 16.2,
+   "shell_end": 26.2,
+   "final_text": "DELTA-10 start=05:20:46 end=05:20:56",
+   "child_final": 28.1,
+   "wire_launch": 13.0,
+   "wire_result": 28.1,
+   "tui_row_first": 13.2,
+   "tui_row_last": 27.2,
+   "tui_done_at": 28.2,
+   "tui_done_text": "✓ delta_10 · 0:15"
+  }
+ ]
+}

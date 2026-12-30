@@ -1,0 +1,4 @@
+{"t": -13.775, "agentInfo": {"name": "Antigravity ACP Server", "version": "1.6.6"}}
+{"t": 0.006, "clientSent": "session/prompt"}
+{"t": 0.187, "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "\n⚠ agent executor error: generating and executing: Error 402, Message: Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Learn more at https://aistudio.google.com/docs/billing#prepay. , Status: RESOURCE_EXHAUSTED, Details: []\n"}, "messageId": "step-1"}}
+{"t": 0.188, "promptResult": "end_turn"}

@@ -1,0 +1,47 @@
+[
+ {
+  "messageId": "msg_011CiXLnKvtwywxh2fHrkCR6",
+  "sent_first": 6.6,
+  "sent_last": 6.6,
+  "first_paragraph": "All four subagents are running, launched in the order ALPHA-110, BRAVO",
+  "first_paragraph_seen": 7.1,
+  "last_paragraph": "I'll report each subagent as it finishes.",
+  "last_paragraph_seen": 16.1
+ },
+ {
+  "messageId": "msg_011CiXLoCzD8dFryHsgvJuJT",
+  "sent_first": 17.3,
+  "sent_last": 17.7,
+  "first_paragraph": "DELTA-10 has finished (05:16:03 to 05:16:13). ALPHA-110, BRAVO-60 and ",
+  "first_paragraph_seen": 36.1,
+  "last_paragraph": "DELTA-10 has finished (05:16:03 to 05:16:13). ALPHA-110, BRAVO-60 and ",
+  "last_paragraph_seen": 36.1
+ },
+ {
+  "messageId": "msg_011CiXLpgGpGhsh2SPh2Cydi",
+  "sent_first": 37.1,
+  "sent_last": 37.4,
+  "first_paragraph": "CHARLIE-30 has finished (05:16:03 to 05:16:33). ALPHA-110 and BRAVO-60",
+  "first_paragraph_seen": 67.1,
+  "last_paragraph": "CHARLIE-30 has finished (05:16:03 to 05:16:33). ALPHA-110 and BRAVO-60",
+  "last_paragraph_seen": 67.1
+ },
+ {
+  "messageId": "msg_011CiXLrugXDbMk4eTAYCtNb",
+  "sent_first": 67.6,
+  "sent_last": 67.8,
+  "first_paragraph": "BRAVO-60 has finished (05:16:03 to 05:17:03). Only ALPHA-110 is still ",
+  "first_paragraph_seen": 116.1,
+  "last_paragraph": "BRAVO-60 has finished (05:16:03 to 05:17:03). Only ALPHA-110 is still ",
+  "last_paragraph_seen": 116.1
+ },
+ {
+  "messageId": "msg_011CiXLvbEcuQ78wk9PmaPvi",
+  "sent_first": 118.0,
+  "sent_last": 119.1,
+  "first_paragraph": "ALPHA-110 has finished, so all four results are in. In the order they ",
+  "first_paragraph_seen": 119.1,
+  "last_paragraph": "All four started in the same second, so they ran concurrently. Each ra",
+  "last_paragraph_seen": 120.1
+ }
+]

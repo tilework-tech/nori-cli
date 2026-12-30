@@ -1,0 +1,145 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/staggered-demo
+  Agent        Codex
+
+• Codex options: Model=6.3 Astra, Reasoning effort=Medium, Speed=Standard, Mode=Auto review, Collaboration mode=Default (/config
+to change)
+
+
+〉Use your own built-in subagent feature (not shell background jobs, not the Nori delegate tool) to start exactly four subagents
+  at the same time so that all four run concurrently. Launch them in this order, longest first: ALPHA-110 (N=110), BRAVO-60
+  (N=60), CHARLIE-30 (N=30), DELTA-10 (N=10). Use the label as each subagent's name or description. Each subagent must run this
+  single shell command in the foreground, with its own LABEL and N filled in: s=$(date -u +%T); sleep N; echo "LABEL start=$s
+  end=$(date -u +%T)" -- and then reply with exactly that one output line as its final message. While they run, keep working
+  visibly yourself: read README.md in this folder and write three short numbered progress notes about it. Do not run any sleep
+  yourself. When a subagent finishes, say which one. After all four results have arrived, print one summary table of label, start
+  and end in the order they finished.
+
+
+• Codex 2.18.0 session updated:
+  status=active
+
+• Codex 2.18.0 session updated:
+  title=Concurrent subagent timing test
+
+─ Worked for 1s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• I’ll launch the four subagents longest first, then read README.md and share three numbered notes while they run.
+
+• Explored 1 read
+  • Read README.md
+
+─ Worked for 17s ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• 1. The README calls this project “Tide table demo.”
+  2. It covers high and low tide for one imaginary harbor.
+  3. The README says all the data is fictional and no files need editing.
+
+• Tool [in progress]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"01a2c564-7999-7f40-9b87-2d64bd329eed","receiverThreadIds":[],"agentsStates":
+{},"model":null,"reasoningEffort":null,"status":"inProgress"}
+
+✓ delta_10 · 0:15
+
+• Tool [completed]: Complete subagent delta_10 (Other)
+  └ Tool: Complete subagent delta_10 {"agentThreadId":"01a2c564-bcf2-7032-9bb6-7584d97b4fa2","agentPath":"/root/
+delta_10","activityKind":"completed"}
+
+─ Worked for 29s ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• DELTA-10 finished first at 05:20:56 UTC.
+
+• Tool [in progress]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"01a2c564-7999-7f40-9b87-2d64bd329eed","receiverThreadIds":[],"agentsStates":
+{},"model":null,"reasoningEffort":null,"status":"inProgress"}
+
+✓ charlie_30 · 0:34
+
+• Tool [completed]: Complete subagent charlie_30 (Other)
+  └ Tool: Complete subagent charlie_30 {"agentThreadId":"01a2c564-b0c8-7981-8c34-876ce2596c30","agentPath":"/root/
+charlie_30","activityKind":"completed"}
+
+─ Worked for 45s ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• CHARLIE-30 finished second at 05:21:13 UTC.
+
+• Tool [in progress]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"01a2c564-7999-7f40-9b87-2d64bd329eed","receiverThreadIds":[],"agentsStates":
+{},"model":null,"reasoningEffort":null,"status":"inProgress"}
+
+✓ bravo_60 · 1:05
+
+• Tool [completed]: Complete subagent bravo_60 (Other)
+  └ Tool: Complete subagent bravo_60 {"agentThreadId":"01a2c564-a518-70d1-b3ac-fb24d9bd64ad","agentPath":"/root/
+bravo_60","activityKind":"completed"}
+
+─ Worked for 1m 13s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• BRAVO-60 finished third at 05:21:40 UTC. ALPHA-110 is still running.
+
+• Tool [in progress]: wait (Other)
+  └ Tool: wait {"prompt":null,"senderThreadId":"01a2c564-7999-7f40-9b87-2d64bd329eed","receiverThreadIds":[],"agentsStates":
+{},"model":null,"reasoningEffort":null,"status":"inProgress"}
+
+✓ alpha_110 · 1:55
+
+• Tool [completed]: Complete subagent alpha_110 (Other)
+  └ Tool: Complete subagent alpha_110 {"agentThreadId":"01a2c564-9987-7ec1-ac82-c0b5ebc3d709","agentPath":"/root/
+alpha_110","activityKind":"completed"}
+
+─ Worked for 2m 00s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• ALPHA-110 finished fourth at 05:22:28 UTC.All four subagents ran concurrently and completed successfully.
+
+• Codex 2.18.0 session updated:
+  status=idle
+
+  Label       Start (UTC)  End (UTC)
+  ━━━━━━━━━━  ━━━━━━━━━━━  ━━━━━━━━━
+  DELTA-10    05:20:46     05:20:56
+  ──────────  ───────────  ─────────
+  CHARLIE-30  05:20:43     05:21:13
+  ──────────  ───────────  ─────────
+  BRAVO-60    05:20:40     05:21:40
+  ──────────  ───────────  ─────────
+  ALPHA-110   05:20:37     05:22:28
+
+                                                                                                                   [ Auto review ]
+〉
+
+  / commands · ! shell · @ files · ? help · Approvals: Approve all                                                       5% / 258k
