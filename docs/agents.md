@@ -427,7 +427,10 @@ way, at startup, on a prompt, and on a settings change:
 - **Only the code says what kind of failure it was.** `-32000` means the agent
   is not signed in, and `-32002` that a session or file was not found. Nori
   Cloud's own codes cover an unreachable, busy or ended session. Any other
-  code is a generic failure.
+  code is a generic failure. One exception: Nori Cloud marks an error that came
+  from the agent it runs (`nori/error` in `data`, which is never shown). When
+  that agent's model provider refused its credentials, the error says so and
+  points at the provider's connection, not at `nori-handroll login`.
 - **The text only adds advice**, after the agent's words: a sign-in hint, a
   suggestion to use `/compact`, or a note that a server error is usually
   temporary. A `loop_count` run also uses the text to decide whether to
