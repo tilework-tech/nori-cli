@@ -382,3 +382,29 @@ fn unreadable_store_is_reported_without_hiding_detection() {
     );
     assert_eq!(agent(&report, "codex")["status"], "signed_in");
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn unavailable_os_keyring_is_reported_with_its_cause() {
+    let home = tempfile::tempdir().unwrap();
+    let bus = format!("unix:path={}", home.path().join("no-bus").display());
+    let output = nori_with_env(
+        home.path(),
+        &[
+            ("NORI_CREDENTIALS_STORE", "keyring"),
+            ("DBUS_SESSION_BUS_ADDRESS", &bus),
+        ],
+        &["auth"],
+        None,
+    );
+    let all = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let warning = all
+        .lines()
+        .find(|line| line.contains("could not read saved credentials from the OS keyring"))
+        .unwrap_or_else(|| panic!("no keyring warning in: {all}"));
+    assert!(warning.contains(&bus), "cause missing from: {warning}");
+}

@@ -64,7 +64,9 @@ impl KeyringStore for ForbiddenKeyring {
 }
 
 fn unavailable() -> CredentialStoreError {
-    CredentialStoreError::new(keyring::Error::NoStorageAccess("no secret service".into()))
+    CredentialStoreError::new(keyring_core::Error::NoStorageAccess(
+        "no secret service".into(),
+    ))
 }
 
 pub struct Fixture {
