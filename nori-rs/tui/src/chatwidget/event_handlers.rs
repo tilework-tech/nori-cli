@@ -1214,6 +1214,15 @@ impl ChatWidget {
             self.session_stats.record_assistant_message();
         }
         self.assistant_stream_seen_for_stats = false;
+        if completed.stop_reason != nori_protocol::acp::v1::StopReason::Cancelled
+            && completed.failure.is_none()
+        {
+            for settled in self.bottom_pane.settle_turn_harness_subagents() {
+                self.add_boxed_history(Box::new(
+                    crate::harness_subagents::SubagentCompletionCell::new(settled),
+                ));
+            }
+        }
         self.on_task_complete(completed.last_agent_message);
         if interrupted {
             self.add_to_history(history_cell::new_error_event(

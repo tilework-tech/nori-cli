@@ -10,8 +10,12 @@
 //! live row is removed and handed back to `ChatWidget` as a
 //! [`CompletedSubagent`] so a single [`SubagentCompletionCell`] prints in the
 //! transcript. Foreground rows whose outcome was never reported are dropped
-//! silently at turn end; explicit background subagents stay live across turn
-//! boundaries until their final update arrives.
+//! silently at turn end; background subagents stay live across turn
+//! boundaries until their final update arrives. A Claude background subagent
+//! with no final update ends with the turn that launched it (see
+//! [`HarnessSubagentStrip::settle_turn`]); a cancelled turn keeps it live.
+//! Tool calls of a background subagent show only in its row, so they never
+//! split the parent's streamed answer.
 
 mod completion_cell;
 mod detect;
@@ -90,6 +94,9 @@ struct Child {
     activity: Option<String>,
     activity_from_chunk: bool,
     background: bool,
+    /// Launched by a harness that holds the launching turn open until it settles.
+    settles_with_turn: bool,
+    launched_this_turn: bool,
     started_at: Instant,
 }
 
@@ -128,11 +135,38 @@ impl HarnessSubagentStrip {
         self.children.is_empty()
     }
 
+    /// Ends the subagents that the turn which just ended normally launched
+    /// and held open for, without a reported outcome. Children carried over
+    /// from an earlier, cancelled turn stay live.
+    pub(crate) fn settle_turn(&mut self) -> Vec<CompletedSubagent> {
+        let (settled, live): (Vec<Child>, Vec<Child>) = std::mem::take(&mut self.children)
+            .into_iter()
+            .partition(|child| child.settles_with_turn && child.launched_this_turn);
+        self.children = live;
+        settled
+            .into_iter()
+            .map(|child| {
+                self.call_parents.retain(|_, parent| parent != &child.key);
+                self.calls.remove(&child.key);
+                CompletedSubagent {
+                    label: child.label,
+                    task: child.task,
+                    state: ChildState::Unreported,
+                    elapsed: Duration::ZERO,
+                    reply: None,
+                }
+            })
+            .collect()
+    }
+
     /// Drops foreground subagents at a turn boundary while keeping explicit
     /// background subagents alive until their final update arrives.
     pub(crate) fn on_turn_boundary(&mut self) -> bool {
         let had_any = !self.children.is_empty();
         self.children.retain(|child| child.background);
+        for child in &mut self.children {
+            child.launched_this_turn = false;
+        }
         self.settled_done = 0;
         self.settled_failed = 0;
         self.settled_cancelled = 0;
@@ -289,7 +323,24 @@ impl HarnessSubagentStrip {
                 }
                 announced && !finished
             }
-            Signal::Activity { .. } => announced && !finished,
+            Signal::Handback { child, failed, .. } => {
+                if *failed {
+                    self.suppressed_calls.remove(&call_id);
+                } else if self.has_child(child) || was_suppressed {
+                    self.suppressed_calls.insert(call_id.clone(), child.clone());
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                }
+                announced && !finished
+            }
+            Signal::Activity { child, .. } => {
+                if self.is_background(child) {
+                    self.suppressed_calls.insert(call_id.clone(), child.clone());
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                } else if was_suppressed {
+                    outcome.suppress_tool_call = Some(call_id.clone());
+                }
+                announced && !finished
+            }
             Signal::None => {
                 if was_suppressed {
                     outcome.suppress_tool_call = Some(call_id.clone());
@@ -327,6 +378,36 @@ impl HarnessSubagentStrip {
                 outcome
                     .completed
                     .extend(completed_with_order.into_iter().map(|(_, done)| done));
+            }
+            Signal::Handback {
+                child,
+                delivered,
+                failed: _,
+                report,
+            } => {
+                if delivered {
+                    let done = ChildReport {
+                        key: child,
+                        label: None,
+                        task: None,
+                        state: ChildState::Done,
+                        background: false,
+                        settles_with_turn: false,
+                        reply: report,
+                    };
+                    if let Some(done) = self.apply(done, false, &mut outcome.changed) {
+                        outcome.completed.push(done);
+                    }
+                } else {
+                    outcome.changed = self.apply_activity(
+                        Some(call_id),
+                        child,
+                        "handing back its report".to_string(),
+                        true,
+                        None,
+                        false,
+                    );
+                }
             }
             Signal::Activity {
                 child,
@@ -379,6 +460,12 @@ impl HarnessSubagentStrip {
         self.children.iter().any(|child| child.key == key)
     }
 
+    fn is_background(&self, key: &str) -> bool {
+        self.children
+            .iter()
+            .any(|child| child.key == key && child.background)
+    }
+
     /// Applies a reported state. Only a working report from a call announced
     /// in this turn may add a subagent, so late updates cannot revive one.
     fn apply(
@@ -406,7 +493,7 @@ impl HarnessSubagentStrip {
                 ChildState::Done => self.settled_done += 1,
                 ChildState::Failed => self.settled_failed += 1,
                 ChildState::Cancelled => self.settled_cancelled += 1,
-                ChildState::Working => {}
+                ChildState::Working | ChildState::Unreported => {}
             }
             return Some(CompletedSubagent {
                 label: report.label.or(child.label),
@@ -429,6 +516,9 @@ impl HarnessSubagentStrip {
                 if report.background {
                     child.background = true;
                 }
+                if report.settles_with_turn {
+                    child.settles_with_turn = true;
+                }
             }
             None => self.children.push(Child {
                 key: report.key,
@@ -437,6 +527,8 @@ impl HarnessSubagentStrip {
                 activity: None,
                 activity_from_chunk: false,
                 background: report.background,
+                settles_with_turn: report.settles_with_turn,
+                launched_this_turn: true,
                 started_at: self.clock.now(),
             }),
         }
@@ -466,6 +558,7 @@ impl HarnessSubagentStrip {
                     task: Some(task),
                     state: ChildState::Working,
                     background: false,
+                    settles_with_turn: false,
                     reply: None,
                 },
                 live,
