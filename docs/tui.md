@@ -738,11 +738,12 @@ prompt does not answer it. When several requests wait, the newest shows first.
     the prompt.
 - **`_nori/session/shell`** {sessionId, command, operationId?, private?} is the
   host method. It replies once the command starts. `operationId` names the
-  command in its events; a repeated ID runs nothing. A watcher gets `-32016`; a
-  remote controller then gets `-32018` with the message above, before the
-  session is looked up; an empty command gets `-32602`, and an unknown session
-  `-32002`. `_nori/session/shell/cancel` {sessionId, operationId?} stops one
-  command, or all of them, under the same rules. The command, its output and
+  command in its events; a repeated ID runs nothing, so an ID must be unique
+  across every client and process that uses the session. A watcher gets
+  `-32016`; a remote controller then gets `-32018` with the message above, before
+  the session is looked up; an empty command gets `-32602`, and an unknown
+  session `-32002`. `_nori/session/shell/cancel` {sessionId, operationId?} stops
+  one command, or all of them, under the same rules. The command, its output and
   its exit code arrive as that session's `user_shell` events, so every terminal
   following the session shows a `Ran` cell, also on replay. A failed command's
   bullet is red. `initialize` advertises `capabilities.nori_sessions.shell` per
