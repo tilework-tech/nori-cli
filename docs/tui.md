@@ -594,7 +594,7 @@ Columns:
 | `/first-prompt` | yes | all | Show the first prompt of the session. |
 | `/registry` | yes | all | [Choose which agents `/agent` lists](#choose-which-agents-agent-lists). Not in `nori attach`, where `/agent` lists the host's agents. |
 | `/mcp` | no | all | Manage MCP servers. Changes apply to new sessions. See [mcp.md](mcp.md). |
-| `/login [agent]` | no | all | Sign in to the agent. See [auth.md](auth.md#sign-in-to-the-agent-itself). |
+| `/login [agent]` | no | all | Sign in to the agent. |
 | `/logout` | no | all | Show how to sign out of the agent. |
 | `/api-key` | no | local only | Choose between the agent's own login and a saved API key. See [auth.md](auth.md). |
 | `/quit`, `/exit` | yes | all | Leave Nori. Never disabled. |

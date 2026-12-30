@@ -6,7 +6,6 @@
 pub(crate) mod agent_config_state;
 pub(crate) mod agent_mode_history;
 pub(crate) mod agent_picker;
-pub(crate) mod agent_sign_in;
 pub(crate) mod exit_card;
 pub(crate) mod fork_picker;
 pub(crate) mod launch_notices;

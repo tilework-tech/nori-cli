@@ -123,21 +123,6 @@ impl ChatWidget {
         if let Some(agent_name) = text.strip_prefix("/login ").map(str::trim)
             && !agent_name.is_empty()
         {
-            let unavailable = crate::command_availability::unavailable_reason(
-                SlashCommand::Login,
-                self.command_surface(),
-            )
-            .map(|reason| format!("/login: {reason}"));
-            let refusal = unavailable.or_else(|| {
-                self.bottom_pane
-                    .is_task_running()
-                    .then(|| "'/login' is disabled while a task is in progress.".to_string())
-            });
-            if let Some(refusal) = refusal {
-                self.add_error_message(refusal);
-                self.set_composer_text(text);
-                return;
-            }
             self.handle_login_command_with_agent(agent_name);
             return;
         }

@@ -82,7 +82,7 @@ pub(crate) struct HarnessSubagentStrip {
     suppressed_calls: HashMap<String, String>,
     /// The subagent each child tool call belongs to, from its first tagged event.
     call_parents: HashMap<String, String>,
-    /// Live working rows, kept in insertion (start-time) order.
+    /// Live rows, kept in insertion (start-time) order.
     children: Vec<Child>,
     /// Subagents a turn ended without a report, which may still be running.
     settled: HashMap<String, settled::SettledChild>,
@@ -634,7 +634,10 @@ fn lean_output(output: Option<&serde_json::Value>) -> Option<serde_json::Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::renderable::Renderable;
     use pretty_assertions::assert_eq;
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
 
     fn update(value: serde_json::Value) -> acp::SessionUpdate {
         serde_json::from_value(value).expect("session update")
@@ -694,5 +697,40 @@ mod tests {
         assert_eq!(outcome.completed.len(), 1);
         assert_eq!(strip.tracked_calls(), 0);
         assert!(strip.is_empty());
+    }
+
+    /// Only a subagent known to be working animates. One that was merely
+    /// launched may have ended, so its row asks for no redraws.
+    #[test]
+    fn launched_rows_stay_still_while_working_rows_animate() {
+        let requests_a_frame = |harness: &str, launch: serde_json::Value| {
+            let (frame_requester, mut frames) = FrameRequester::test_channel();
+            let mut strip =
+                HarnessSubagentStrip::new(harness.into(), frame_requester, true, Clock::system());
+            strip.observe(&update(launch));
+            assert!(!strip.is_empty(), "{harness} shows a row");
+
+            let area = Rect::new(0, 0, 60, strip.desired_height(60));
+            strip.render(area, &mut Buffer::empty(area));
+            frames.try_recv().is_ok()
+        };
+
+        assert!(requests_a_frame(
+            "Claude Code",
+            serde_json::json!({
+                "sessionUpdate": "tool_call", "toolCallId": "toolu_1", "kind": "think",
+                "title": "Map the router", "status": "pending",
+                "rawInput": {"description": "Map the router", "subagent_type": "Explore"},
+                "_meta": {"claudeCode": {"toolName": "Agent"}}
+            })
+        ));
+        assert!(!requests_a_frame(
+            "Antigravity",
+            serde_json::json!({
+                "sessionUpdate": "tool_call", "toolCallId": "call_1", "kind": "other",
+                "title": "Run invoke_subagent", "status": "in_progress",
+                "rawInput": {"Prompt": "Map the router.", "TypeName": "self"}
+            })
+        ));
     }
 }

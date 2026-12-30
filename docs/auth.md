@@ -64,14 +64,6 @@ In the TUI, `/login` signs in to the current agent:
 
 - **Codex:** Nori runs the OpenAI browser sign-in and writes the result to
   `~/.codex/auth.json`, where the Codex agent reads it.
-- **Antigravity:** Nori runs `agy login --no-browser`, so `agy` must be on
-  `PATH`. Open the link Nori prints, then paste the authorization code or the
-  callback URL into the panel and answer what `agy` asks next, such as a plan
-  number. Esc or Ctrl+C stops the sign-in. Nori then prints the result in
-  `agy`'s own words. If `agy` uses `GEMINI_API_KEY`, that is a line saying
-  sign-in is not needed. `agy` stores the credentials itself. Nori never sees
-  them, and keeps the code out of the transcript. With no session on screen,
-  start one with `/new`.
 - **Every other agent:** Nori shows the agent's own sign-in steps, for
   example "Run `claude` in another terminal and use /login".
 

@@ -411,25 +411,6 @@ pub(crate) fn route_session_history_event(
     None
 }
 
-/// Report how a sign-in ended in the session that holds its panel, on screen
-/// or parked. A panel the user closed is gone, and is reported on screen.
-pub(crate) fn deliver_sign_in_outcome(
-    active: &mut ChatWidget,
-    deck: &mut super::session_deck::SessionDeck<Box<ChatWidget>>,
-    agent: &str,
-    outcome: crate::nori::agent_sign_in::SignInOutcome,
-) {
-    if !active.close_ended_sign_in()
-        && let Some(parked) = deck
-            .parked_sessions_mut()
-            .find_map(|(_, parked)| parked.widget.close_ended_sign_in().then_some(parked))
-    {
-        parked.widget.report_agent_sign_in(agent, outcome);
-    } else {
-        active.report_agent_sign_in(agent, outcome);
-    }
-}
-
 #[cfg(test)]
 #[path = "session_view_tests.rs"]
 mod action_failure_tests;

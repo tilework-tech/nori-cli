@@ -240,23 +240,3 @@ fn ctrl_d_leaves_a_joined_host_even_with_a_draft() {
     let (text, _) = printed(&mut rx);
     assert!(text.contains("Left the host"), "{text}");
 }
-
-/// Agents run on the host's machine, so signing in on this one would not
-/// reach them. Naming the agent does not get around that.
-#[test]
-fn a_joined_terminal_refuses_login_with_or_without_an_agent_name() {
-    for command in ["/login", "/login gemini"] {
-        let (mut chat, mut rx, _op_rx) = make_chatwidget_manual();
-        chat.set_host_connection(joined(ControlRole::Controller, true));
-
-        type_text(&mut chat, command);
-        chat.handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-
-        let (text, _events) = printed(&mut rx);
-        assert!(
-            text.contains("not available on this host yet"),
-            "{command}: {text}"
-        );
-        assert_eq!(chat.composer_text(), command);
-    }
-}

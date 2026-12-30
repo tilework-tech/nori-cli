@@ -960,23 +960,15 @@ impl BottomPane {
         for view in &mut self.view_stack {
             dismissed |= view.dismiss_request(request_id);
         }
-        self.remove_completed_views();
+        let open = self.view_stack.len();
+        self.view_stack.retain(|view| !view.is_complete());
+        if self.view_stack.len() != open {
+            self.on_active_view_complete();
+        }
         if dismissed {
             self.request_redraw();
         }
         dismissed
-    }
-
-    /// Close every view that finished without a key press. Returns true when
-    /// there was one.
-    pub(crate) fn remove_completed_views(&mut self) -> bool {
-        let open = self.view_stack.len();
-        self.view_stack.retain(|view| !view.is_complete());
-        let removed = self.view_stack.len() != open;
-        if removed {
-            self.on_active_view_complete();
-        }
-        removed
     }
 
     /// Called when the agent requests user approval.

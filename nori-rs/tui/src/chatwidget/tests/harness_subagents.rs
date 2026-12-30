@@ -635,7 +635,7 @@ fn agy_rows_say_launched_without_a_timer_and_keep_gated_child_calls_in_transcrip
     clock.advance(Duration::from_secs(12));
 
     // Both children have finished by now, but agy never says so: the rows may
-    // only claim what agy reported, and nothing on them moves.
+    // only claim what agy reported, so they show no passing time.
     let strip = render_strip(&chat, 100);
     assert_eq!(strip, at_launch);
     assert!(strip.contains("subagents · 2 launched"), "{strip}");

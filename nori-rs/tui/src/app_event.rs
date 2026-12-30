@@ -580,13 +580,6 @@ pub(crate) enum AppEvent {
         success: bool,
     },
 
-    /// An agent's own sign-in, relayed by `/login`, ended.
-    AgentSignInEnded {
-        /// Display name of the agent.
-        agent: String,
-        outcome: crate::nori::agent_sign_in::SignInOutcome,
-    },
-
     /// Set the TUI vertical footer config setting.
     SetConfigVerticalFooter(bool),
 

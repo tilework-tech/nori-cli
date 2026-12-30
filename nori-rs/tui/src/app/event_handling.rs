@@ -1453,21 +1453,6 @@ impl App {
             AppEvent::LoginComplete { success } => {
                 self.chat_widget.handle_login_complete(success);
             }
-            AppEvent::AgentSignInEnded { agent, outcome } => {
-                let finished = matches!(
-                    outcome,
-                    crate::nori::agent_sign_in::SignInOutcome::Finished(_)
-                );
-                super::session_view::deliver_sign_in_outcome(
-                    &mut self.chat_widget,
-                    &mut self.session_deck,
-                    &agent,
-                    outcome,
-                );
-                if finished {
-                    self.hint_when_sessionless();
-                }
-            }
             AppEvent::SetConfigVerticalFooter(enabled) => {
                 self.persist_config_setting("vertical_footer", enabled)
                     .await;
