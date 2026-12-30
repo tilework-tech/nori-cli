@@ -11,6 +11,7 @@ use crate::tui;
 impl App {
     pub(super) fn handle_resize_reflow_draw(&mut self, tui: &mut tui::Tui) -> Result<()> {
         let width = tui.terminal.size()?.width;
+        let history_rows_blank = tui.take_history_rows_blank();
         if !self.config.resize_reflow {
             self.transcript_reflow.cancel();
             return Ok(());
@@ -23,6 +24,9 @@ impl App {
                 self.transcript_reflow.mark_resize_requested_during_stream();
             }
             tui.frame_requester().schedule_frame_in(REFLOW_DEBOUNCE);
+        }
+        if history_rows_blank {
+            self.transcript_reflow.schedule_immediate();
         }
         self.maybe_run_resize_reflow(tui, width)
     }

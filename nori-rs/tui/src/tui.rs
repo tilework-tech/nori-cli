@@ -202,6 +202,11 @@ pub struct Tui {
     // True when terminal/tab is focused; updated internally from crossterm events
     terminal_focused: Arc<AtomicBool>,
     enhanced_keys_supported: bool,
+    // The inline viewport grew over every row, so all history on screen moved
+    // to the scrollback.
+    history_covered: bool,
+    // The viewport gave those rows back and there was nothing to put in them.
+    history_rows_blank: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -256,6 +261,8 @@ impl Tui {
             alt_screen_active: Arc::new(AtomicBool::new(false)),
             terminal_focused: Arc::new(AtomicBool::new(true)),
             enhanced_keys_supported,
+            history_covered: false,
+            history_rows_blank: false,
         }
     }
 
@@ -463,6 +470,12 @@ impl Tui {
         self.pending_history_lines.clear();
     }
 
+    /// True once after a viewport that covered the whole screen shrank and left
+    /// blank rows where history was. The caller reprints the transcript.
+    pub(crate) fn take_history_rows_blank(&mut self) -> bool {
+        std::mem::take(&mut self.history_rows_blank)
+    }
+
     pub(crate) fn is_alt_screen_active(&self) -> bool {
         self.alt_screen_active.load(Ordering::Relaxed)
     }
@@ -528,6 +541,7 @@ impl Tui {
                     .backend_mut()
                     .scroll_region_up(0..area.top(), area.bottom() - size.height)?;
                 area.y = size.height - area.height;
+                self.history_covered |= area.y == 0;
             } else if area.y == 0 && area.height < size.height {
                 // Viewport was full-screen (y=0) and has shrunk. Reposition
                 // to bottom so insert_history_lines has room above.
@@ -543,12 +557,12 @@ impl Tui {
 
                 // Write pending history lines directly into the vacated rows
                 // to avoid pushing stale viewport content into scrollback.
-                if !self.pending_history_lines.is_empty() {
+                let rows_written = if !self.pending_history_lines.is_empty() {
                     crate::insert_history::write_pending_lines_directly(
                         terminal,
                         &mut self.pending_history_lines,
                         new_y,
-                    )?;
+                    )?
                 } else {
                     // No pending lines — just clear the stale rows.
                     let writer = terminal.backend_mut();
@@ -561,6 +575,11 @@ impl Tui {
                             )
                         )?;
                     }
+                    0
+                };
+                if std::mem::take(&mut self.history_covered) && rows_written < new_y {
+                    self.history_rows_blank = true;
+                    let _ = self.frame_schedule_tx.send(Instant::now());
                 }
             }
             if area != terminal.viewport_area {
