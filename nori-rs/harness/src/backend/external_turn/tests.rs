@@ -149,3 +149,42 @@ fn a_turn_joined_mid_flight_ends_on_its_identified_idle() {
     );
     assert_eq!(turns.current(&session.unwrap()), None);
 }
+
+/// Claude's adapter ends a turn that a background task woke with only the
+/// turn's cost. Without this, the end of its reply waited for the next prompt.
+#[test]
+fn the_cost_of_a_claude_turn_ends_it() {
+    let mut turns = ExternalActivity::default();
+    let sid = acp::SessionId::new("synthetic-session");
+    let content = update(
+        json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"1. Nori Sessions\n2. Something else"}}),
+    );
+    let usage = |extra: Value| {
+        let mut usage = json!({"sessionUpdate":"usage_update","used":45257,"size":1000000});
+        for (key, value) in extra.as_object().expect("object") {
+            usage[key] = value.clone();
+        }
+        update(usage)
+    };
+    let cost = json!({"amount":0.43,"currency":"USD"});
+    let origin = json!({"_claude/origin":{"kind":"task-notification"}});
+
+    let start = turns.observe(&sid, &content).remove(0);
+    for during in [
+        json!({}),
+        json!({"_meta":{"_claude/model":"claude-opus-5-6"}}),
+        json!({"cost":cost}),
+        json!({"_meta":origin}),
+    ] {
+        assert!(turns.observe(&sid, &usage(during)).is_empty());
+    }
+    let end = usage(json!({"cost":cost,"_meta":origin}));
+    assert_eq!(
+        turns.observe(&sid, &end),
+        [ExternalTurn {
+            id: start.id.clone(),
+            state: ExternalTurnState::Idle
+        }]
+    );
+    assert!(turns.observe(&sid, &end).is_empty());
+}
