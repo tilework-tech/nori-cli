@@ -79,6 +79,8 @@ ignore = [
     { id = "RUSTSEC-2026-0195", reason = "quick-xml <0.41 pinned transitively by plist (via os_info/syntect); no untrusted XML is parsed. Remove once parents move to quick-xml 0.41" },
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained and has no patched version. Migrate off chrono in a follow-up." },
     { id = "RUSTSEC-2026-0724", reason = "zbus 4.4 is pinned by keyring 3.6 via secret-service 4 on Linux, and no zbus 4.x is patched. Nori is only a session-bus client of the secret service, so a malicious peer can at worst stop keyring reads and writes until restart. Remove when keyring moves to 4.x (zbus 6)." },
+    { id = "RUSTSEC-2026-0740", reason = "zbus 4.4 is pinned by keyring 3.6 via secret-service 4 on Linux, and no zbus 4.x is patched (zbus 5 is updated to 5.19.2). Nori is only a session-bus client of the secret service, so a malicious session-bus peer can at worst end keyring access or use memory until restart. Remove when keyring moves to 4.x (zbus 6)." },
+    { id = "RUSTSEC-2026-0741", reason = "zvariant 4.2 is pinned by zbus 4.4 via keyring 3.6/secret-service 4 on Linux, and no zvariant 4.x is patched (zvariant 5 is updated to 5.15.2). It only decodes session-bus replies for keyring reads and writes. Remove when keyring moves to 4.x (zbus 6)." },
 ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
 # If this is false, then it uses a built-in git library.
