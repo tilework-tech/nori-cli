@@ -9,6 +9,9 @@ use crate::answer_guard::ManualClock;
 use nori_protocol::acp::v1 as acp;
 use pretty_assertions::assert_eq;
 
+mod background;
+mod live;
+
 const CLAUDE_PARALLEL: &str =
     include_str!("../../../tests/fixtures/harness_subagents/claude_parallel.jsonl");
 const CLAUDE_OUTCOMES: &str =
@@ -37,7 +40,13 @@ const AMBIGUOUS_TOOLS: &str =
 fn fixture_events(fixture: &str) -> Vec<nori_protocol::SessionEvent> {
     fixture
         .lines()
-        .filter(|line| !line.trim().is_empty())
+        .filter(|line| {
+            !line.trim().is_empty()
+                && serde_json::from_str::<serde_json::Value>(line)
+                    .ok()
+                    .and_then(|value| value.get("mockDelayMs").cloned())
+                    .is_none()
+        })
         .map(|line| {
             let notification: acp::SessionNotification =
                 serde_json::from_str(line).expect("fixture line is a session notification");
@@ -377,8 +386,8 @@ fn claude_background_child_survives_turn_boundary_until_final_update() {
     let before_end = history(&mut rx);
     assert!(!before_end.contains("Launched."), "{before_end}");
 
-    // Parent turn ends and a new turn starts: the explicit background child stays alive.
-    complete_prompt(&mut chat, acp::StopReason::EndTurn);
+    // A cancelled parent turn does not end the child, so it stays alive into the next turn.
+    complete_prompt(&mut chat, acp::StopReason::Cancelled);
     assert!(
         render_strip(&chat, 100).contains("Watch the build"),
         "{}",

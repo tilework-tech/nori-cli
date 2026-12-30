@@ -160,6 +160,8 @@ pub(crate) struct ChatWidget {
     bottom_pane: BottomPane,
     active_cell: Option<Box<dyn HistoryCell>>,
     active_user_message_id: Option<String>,
+    /// The `messageId` of the answer being streamed; a new one finishes it.
+    active_answer_message_id: Option<String>,
     config: Config,
     auth_manager: Arc<AuthManager>,
     initial_user_message: Option<UserMessage>,

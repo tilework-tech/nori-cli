@@ -1,0 +1,7 @@
+---
+source: tui/src/chatwidget/tests/harness_subagents/background.rs
+assertion_line: 268
+expression: strip
+---
+Claude Code subagents · 1 working · 3 done
+• general-purpose  Sleep 110s  1:00  Still sleeping.

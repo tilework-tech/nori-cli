@@ -299,6 +299,12 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   - a `[label]` used before its `[label]: url` definition arrives stays
     literal. At a narrow width, where the resolved link wraps onto more
     rows than the literal text, a line after it can also print twice.
+- An `agent_message_chunk` whose `messageId` differs from the streaming
+  answer's (`active_answer_message_id`, both present) first finishes that
+  answer, even mid-line, so separate messages that end without a newline
+  never run together. This applies to every agent. Otherwise a trailing
+  line without a newline stays held until the next boundary (new
+  `messageId`, completion cell, tool cell, or turn end).
 - `transcript_reflow::agent_message_consolidation` replaces a reply's cells
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so
@@ -436,10 +442,22 @@ BottomPane (no view open), top to bottom:
   claimed by `harness_subagents` suppress their raw `ClientToolCell` (and
   discard any pending placeholder cell, such as OpenCode 1.x's initial empty
   `task` call) so each finished subagent produces exactly one
-  `SubagentCompletionCell` with no duplicate. Child tool calls stay plain
-  transcript cells; child-attributed `AgentMessageChunk` and
-  `AgentThoughtChunk` updates drive the row's live ticker without
-  streaming into the parent's assistant message.
+  `SubagentCompletionCell` with no duplicate. A Claude child's
+  `SubagentHandback` call is suppressed the same way and ends that child
+  once with its `rawInput.message` report (a failed hand-back is shown).
+  Foreground children's tool calls stay plain transcript cells; background
+  children's tool calls are suppressed and only drive the row ticker.
+  Child-attributed `AgentMessageChunk` and `AgentThoughtChunk` updates drive
+  the row's live ticker without streaming into the parent's assistant
+  message.
+- Before inserting `SubagentCompletionCell`s (from `observe_harness_update`
+  or `settle_turn_harness_subagents`), `ChatWidget` flushes the parent's
+  streamed answer, so a completion cell lands after the parent text so far,
+  never inside it (such as between list items).
+- A call that reports a subagent's end before it finishes (Codex's
+  "Complete subagent" call, sent `in_progress` then `completed`) stays
+  suppressed through its own `completed` update, so each Codex completion
+  prints once.
 - The strip keeps a merged copy of each tool call announced that may still
   report on a subagent (reusing `presentation::tool_details::merge_meta`),
   holding only kind, title, status, `rawInput`, `_meta`, and
@@ -459,9 +477,23 @@ BottomPane (no view open), top to bottom:
 - Invariant: `BottomPane::hide_status_indicator` (turn end/cancel/failure)
   and `ChatWidget::start_task_presentation` (turn start) call
   `on_turn_boundary`, which silently drops all foreground children whose
-  outcome was unreported (never printing `✓`) while keeping explicitly
-  launched background children (Claude `run_in_background`, OpenCode
-  background) alive until their final update arrives.
+  outcome was unreported (never printing `✓`) while keeping background
+  children (Claude `run_in_background` or an async-launch acknowledgement,
+  OpenCode background) alive until their final update arrives.
+- Invariant: legacy `claude-agent-acp` holds a prompt turn open until the
+  background subagents it launched settle, and sends no per-child end
+  event. So when a turn completes neither cancelled nor failed,
+  `ChatWidget` calls `BottomPane::settle_turn_harness_subagents`
+  (`HarnessSubagentStrip::settle_turn`) before the boundary, ending the
+  children marked `settles_with_turn` and launched in that turn as
+  `ChildState::Unreported` (no `✓`, no duration). Children carried over
+  from a cancelled turn are no longer "launched this turn" and stay live
+  until a hand-back.
+- Invariant: a steered or queued prompt can end a held turn early, so a
+  child settled by `settle_turn` may still run. The strip keeps it in
+  `settled` (`harness_subagents/settled.rs`): its later tool calls stay
+  suppressed through `call_parents`, and a delivered hand-back prints a
+  normal completion cell with the true elapsed time.
 - Invariant: only a working report from a call announced by `tool_call` in
   the current turn adds a subagent. Late updates to earlier calls, and done,
   failed, or cancelled reports, only change subagents already shown. Codex
@@ -480,7 +512,13 @@ BottomPane (no view open), top to bottom:
   `session/update` lines; their `README.md` names each adapter version and
   source. The PTY test replays `claude_parallel.jsonl` through
   `mock-acp-agent` (`MOCK_AGENT_REPLAY_UPDATES`, `MOCK_AGENT_REPLAY_HOLD=1`)
-  alongside a `/delegate` CLI child session.
+  alongside a `/delegate` CLI child session, and replays
+  `claude_background_handback.jsonl`, whose `{"mockDelayMs": N}` lines make
+  `mock-acp-agent` pause the replay for N ms. It also replays the live
+  `claude_live_staggered.jsonl` (parent messages show between completions,
+  never run together) and `codex_live_staggered.jsonl` (each completion
+  prints once, no raw "Complete subagent" cell). The same live fixtures
+  drive `chatwidget/tests/harness_subagents/live.rs`.
 
 ## Tests
 

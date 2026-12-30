@@ -6,7 +6,7 @@
 //!
 //! | Adapter | Shape |
 //! |---|---|
-//! | `claude-agent-acp` | `_meta.claudeCode.toolName` is `Agent` or `Task` (launch); `_meta.claudeCode.parentToolUseId` (child tool calls, message chunks, thought chunks) |
+//! | `claude-agent-acp` | `_meta.claudeCode.toolName` is `Agent` or `Task` (launch); `_meta.claudeCode.parentToolUseId` (child tool calls, message chunks, thought chunks); a child's `SubagentHandback` call (its end in hand-back mode) |
 //! | `codex-acp`, subagent activity | `rawInput.{agentThreadId, agentPath, activityKind}` |
 //! | `codex-acp`, collaboration call | `rawInput.{senderThreadId, receiverThreadIds, agentsStates}` |
 //! | `opencode` 1.x `task` | `kind: think` with `rawInput.subagent_type` |
@@ -15,6 +15,16 @@
 //!
 //! The fixtures in `tui/tests/fixtures/harness_subagents/` record each shape
 //! and the adapter version it comes from.
+//!
+//! A Claude Agent/Task call that completes with an async-launch
+//! acknowledgement started a background subagent; it is not finished. The
+//! acknowledgement is recognized by the PostToolUse hook's
+//! `_meta.claudeCode.toolResponse.status: "async_launched"` (or `isAsync`),
+//! which usually arrives just after the result, or by the result text opening
+//! with `Async agent launched`, the prefix `claude-agent-acp` itself matches
+//! when it replays history. Such a subagent ends with its `SubagentHandback`
+//! call or, failing that, when the parent turn that launched it ends: the
+//! adapter holds that turn open until the subagents it launched settle.
 
 use nori_protocol::acp::v1 as acp;
 use serde_json::Value;
@@ -26,13 +36,15 @@ pub(crate) enum ChildState {
     Done,
     Failed,
     Cancelled,
+    /// Ended without any report of its outcome.
+    Unreported,
 }
 
 impl ChildState {
     pub(crate) fn is_terminal(self) -> bool {
         match self {
             Self::Working => false,
-            Self::Done | Self::Failed | Self::Cancelled => true,
+            Self::Done | Self::Failed | Self::Cancelled | Self::Unreported => true,
         }
     }
 }
@@ -44,6 +56,14 @@ pub(super) enum Signal {
     Child(ChildReport),
     /// Several subagents reported their states at once.
     Children(Vec<ChildReport>),
+    /// A subagent's `SubagentHandback` call. A delivered hand-back ends the
+    /// subagent with `report`.
+    Handback {
+        child: String,
+        delivered: bool,
+        failed: bool,
+        report: Option<String>,
+    },
     /// A tool call or streamed chunk that a subagent made, attributed to it.
     Activity {
         child: String,
@@ -67,6 +87,8 @@ pub(super) struct ChildReport {
     pub(super) state: ChildState,
     /// Explicitly launched to run in the background across parent turns.
     pub(super) background: bool,
+    /// Ends at the latest when the parent turn that launched it ends.
+    pub(super) settles_with_turn: bool,
     /// Final reply or error text carried by a terminal event.
     pub(super) reply: Option<String>,
 }
@@ -189,7 +211,14 @@ fn classify_claude(
     if matches!(tool_name, Some("Agent" | "Task")) {
         let input = call.raw_input.as_ref();
         let description = string_field(input, "description");
-        let background = bool_field(input, "run_in_background");
+        let tool_response = claude.get("toolResponse");
+        let async_launched = string_field(tool_response, "status").as_deref()
+            == Some("async_launched")
+            || bool_field(tool_response, "isAsync")
+            || (call.status == acp::ToolCallStatus::Completed
+                && extract_reply(event.content, None)
+                    .is_some_and(|text| text.starts_with("Async agent launched")));
+        let background = bool_field(input, "run_in_background") || async_launched;
         let state = match call.status {
             acp::ToolCallStatus::Pending | acp::ToolCallStatus::InProgress => ChildState::Working,
             acp::ToolCallStatus::Completed => {
@@ -217,6 +246,7 @@ fn classify_claude(
             task: description,
             state,
             background,
+            settles_with_turn: background,
             reply,
         });
     }
@@ -224,6 +254,16 @@ fn classify_claude(
         .get("parentToolUseId")
         .and_then(Value::as_str)
         .or(remembered_parent);
+    if tool_name == Some("SubagentHandback")
+        && let Some(parent) = parent
+    {
+        return Signal::Handback {
+            child: parent.to_string(),
+            delivered: call.status == acp::ToolCallStatus::Completed,
+            failed: call.status == acp::ToolCallStatus::Failed,
+            report: string_field(call.raw_input.as_ref(), "message"),
+        };
+    }
     match parent {
         Some(parent) => Signal::Activity {
             child: parent.to_string(),
@@ -264,6 +304,7 @@ fn classify_codex(input: &Value, event: Event<'_>) -> Option<Signal> {
             task: None,
             state,
             background: false,
+            settles_with_turn: false,
             reply,
         }));
     }
@@ -298,6 +339,7 @@ fn classify_codex(input: &Value, event: Event<'_>) -> Option<Signal> {
                 task: prompt.clone().filter(|_| addressed),
                 state,
                 background: false,
+                settles_with_turn: false,
                 reply,
             })
         })
@@ -339,6 +381,7 @@ fn classify_opencode(call: &acp::ToolCall, event: Event<'_>) -> Signal {
             task,
             state,
             background,
+            settles_with_turn: false,
             reply,
         });
     }
@@ -351,6 +394,7 @@ fn classify_opencode(call: &acp::ToolCall, event: Event<'_>) -> Signal {
             task,
             state: ChildState::Working,
             background: true,
+            settles_with_turn: false,
             reply: None,
         });
     }
@@ -382,6 +426,7 @@ fn classify_agy(call: &acp::ToolCall, input: &Value) -> Option<Signal> {
         task,
         state,
         background: false,
+        settles_with_turn: false,
         reply: None,
     }))
 }
