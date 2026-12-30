@@ -27,4 +27,4 @@ tracing = { workspace = true }
 [dev-dependencies]
 pretty_assertions = { workspace = true }
 nori-config = { workspace = true }
-keyring = { workspace = true }
+keyring-core = { workspace = true }
