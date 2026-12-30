@@ -629,12 +629,17 @@ fn opencode_2x_child_session_shows_live_ticker_and_survives_turn_end() {
 }
 
 #[test]
-fn agy_invoke_subagent_shows_running_rows_and_keeps_gated_child_calls_in_transcript() {
+fn agy_rows_say_launched_without_a_timer_and_keep_gated_child_calls_in_transcript() {
     let (mut chat, mut rx, clock) = parent_running_with_clock("gemini", AGY_SHELL);
+    let at_launch = render_strip(&chat, 100);
     clock.advance(Duration::from_secs(12));
 
+    // Both children have finished by now, but agy never says so: the rows may
+    // only claim what agy reported, so they show no passing time.
     let strip = render_strip(&chat, 100);
-    assert!(strip.contains("subagents · 2 working"), "{strip}");
+    assert_eq!(strip, at_launch);
+    assert!(strip.contains("subagents · 2 launched"), "{strip}");
+    assert!(!strip.contains("working"), "{strip}");
     assert!(strip.contains("self"), "{strip}");
     assert!(strip.contains("Sleeper A"), "{strip}");
     assert!(strip.contains("research"), "{strip}");
@@ -669,10 +674,9 @@ fn agy_cancel_removes_row_silently_at_turn_cancel() {
     clock.advance(Duration::from_secs(45));
 
     let strip = render_strip(&chat, 100);
-    assert!(strip.contains("subagents · 1 working"), "{strip}");
+    assert!(strip.contains("subagents · 1 launched"), "{strip}");
     assert!(strip.contains("self"), "{strip}");
     assert!(strip.contains("Long Sleeper"), "{strip}");
-    assert!(strip.contains("0:45"), "{strip}");
     insta::assert_snapshot!("agy_cancel_row", strip);
 
     complete_prompt(&mut chat, acp::StopReason::Cancelled);
@@ -680,6 +684,34 @@ fn agy_cancel_removes_row_silently_at_turn_cancel() {
     let transcript = history(&mut rx);
     assert!(transcript.contains("sleep 90 && cat a.txt"), "{transcript}");
     assert!(!transcript.contains("Long Sleeper"), "{transcript}");
+}
+
+#[test]
+fn agy_launch_that_fails_prints_a_failure_and_leaves_no_row() {
+    let (mut chat, mut rx, _clock) = parent_running_with_clock("gemini", "");
+    let launch = |kind: &str, status: &str| {
+        serde_json::json!({"sessionId": "root", "update": {
+            "sessionUpdate": kind, "toolCallId": "call_agy_bad", "kind": "other",
+            "title": "Run invoke_subagent", "status": status,
+            "rawInput": {"Prompt": "Count the files.", "Role": "Counter", "TypeName": "self"}
+        }})
+        .to_string()
+    };
+    send(
+        &mut chat,
+        fixture_events(&launch("tool_call", "in_progress")),
+    );
+    assert!(render_strip(&chat, 100).contains("1 launched"));
+
+    send(
+        &mut chat,
+        fixture_events(&launch("tool_call_update", "failed")),
+    );
+
+    assert_eq!(render_strip(&chat, 100), "");
+    let transcript = history(&mut rx);
+    assert!(transcript.contains("Counter"), "{transcript}");
+    assert!(transcript.contains('✕'), "{transcript}");
 }
 
 #[test]

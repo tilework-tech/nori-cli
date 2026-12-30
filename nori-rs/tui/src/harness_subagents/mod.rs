@@ -16,6 +16,9 @@
 //! [`HarnessSubagentStrip::settle_turn`]); a cancelled turn keeps it live.
 //! Tool calls of a Claude background subagent show only in its row, so they
 //! never split the parent's streamed answer.
+//!
+//! Antigravity reports only that a subagent was launched. Its rows say so and
+//! show no timer, and they leave when the turn ends.
 
 mod completion_cell;
 mod detect;
@@ -79,7 +82,7 @@ pub(crate) struct HarnessSubagentStrip {
     suppressed_calls: HashMap<String, String>,
     /// The subagent each child tool call belongs to, from its first tagged event.
     call_parents: HashMap<String, String>,
-    /// Live working rows, kept in insertion (start-time) order.
+    /// Live rows, kept in insertion (start-time) order.
     children: Vec<Child>,
     /// Subagents a turn ended without a report, which may still be running.
     settled: HashMap<String, settled::SettledChild>,
@@ -94,6 +97,8 @@ struct Child {
     key: String,
     label: Option<String>,
     task: Option<String>,
+    /// Working or launched; a child that reaches an end leaves the strip.
+    state: ChildState,
     activity: Option<String>,
     activity_from_chunk: bool,
     background: bool,
@@ -452,7 +457,7 @@ impl HarnessSubagentStrip {
         self.children.iter().any(|child| child.key == key)
     }
 
-    /// Applies a reported state. Only a working report from a call announced
+    /// Applies a reported state. Only a live report from a call announced
     /// in this turn may add a subagent, so late updates cannot revive one.
     fn apply(
         &mut self,
@@ -464,7 +469,7 @@ impl HarnessSubagentStrip {
             .children
             .iter()
             .position(|child| child.key == report.key);
-        let may_add = may_create && report.state == ChildState::Working;
+        let may_add = may_create && !report.state.is_terminal();
         if position.is_none() && !may_add {
             return None;
         }
@@ -479,7 +484,7 @@ impl HarnessSubagentStrip {
                 ChildState::Done => self.settled_done += 1,
                 ChildState::Failed => self.settled_failed += 1,
                 ChildState::Cancelled => self.settled_cancelled += 1,
-                ChildState::Working | ChildState::Unreported => {}
+                ChildState::Working | ChildState::Launched | ChildState::Unreported => {}
             }
             return Some(CompletedSubagent {
                 label: report.label.or(child.label),
@@ -493,6 +498,7 @@ impl HarnessSubagentStrip {
         match position {
             Some(idx) => {
                 let child = &mut self.children[idx];
+                child.state = report.state;
                 if report.label.is_some() {
                     child.label = report.label;
                 }
@@ -510,6 +516,7 @@ impl HarnessSubagentStrip {
                 key: report.key,
                 label: report.label,
                 task: report.task,
+                state: report.state,
                 activity: None,
                 activity_from_chunk: false,
                 background: report.background,
@@ -627,7 +634,10 @@ fn lean_output(output: Option<&serde_json::Value>) -> Option<serde_json::Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::renderable::Renderable;
     use pretty_assertions::assert_eq;
+    use ratatui::buffer::Buffer;
+    use ratatui::layout::Rect;
 
     fn update(value: serde_json::Value) -> acp::SessionUpdate {
         serde_json::from_value(value).expect("session update")
@@ -687,5 +697,40 @@ mod tests {
         assert_eq!(outcome.completed.len(), 1);
         assert_eq!(strip.tracked_calls(), 0);
         assert!(strip.is_empty());
+    }
+
+    /// Only a subagent known to be working animates. One that was merely
+    /// launched may have ended, so its row asks for no redraws.
+    #[test]
+    fn launched_rows_stay_still_while_working_rows_animate() {
+        let requests_a_frame = |harness: &str, launch: serde_json::Value| {
+            let (frame_requester, mut frames) = FrameRequester::test_channel();
+            let mut strip =
+                HarnessSubagentStrip::new(harness.into(), frame_requester, true, Clock::system());
+            strip.observe(&update(launch));
+            assert!(!strip.is_empty(), "{harness} shows a row");
+
+            let area = Rect::new(0, 0, 60, strip.desired_height(60));
+            strip.render(area, &mut Buffer::empty(area));
+            frames.try_recv().is_ok()
+        };
+
+        assert!(requests_a_frame(
+            "Claude Code",
+            serde_json::json!({
+                "sessionUpdate": "tool_call", "toolCallId": "toolu_1", "kind": "think",
+                "title": "Map the router", "status": "pending",
+                "rawInput": {"description": "Map the router", "subagent_type": "Explore"},
+                "_meta": {"claudeCode": {"toolName": "Agent"}}
+            })
+        ));
+        assert!(!requests_a_frame(
+            "Antigravity",
+            serde_json::json!({
+                "sessionUpdate": "tool_call", "toolCallId": "call_1", "kind": "other",
+                "title": "Run invoke_subagent", "status": "in_progress",
+                "rawInput": {"Prompt": "Map the router.", "TypeName": "self"}
+            })
+        ));
     }
 }

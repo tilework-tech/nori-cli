@@ -36,7 +36,9 @@ impl SubagentCompletionCell {
             ChildState::Done => vec!["✓ ".green()],
             ChildState::Failed => vec!["✕ ".red()],
             ChildState::Cancelled => vec!["✕ ".dim()],
-            ChildState::Working | ChildState::Unreported => vec!["• ".dim()],
+            ChildState::Working | ChildState::Launched | ChildState::Unreported => {
+                vec!["• ".dim()]
+            }
         };
         if let Some(label) = &self.completed.label {
             spans.push(label.clone().cyan());
@@ -64,6 +66,7 @@ impl SubagentCompletionCell {
             ChildState::Done
             | ChildState::Failed
             | ChildState::Working
+            | ChildState::Launched
             | ChildState::Unreported => {}
         }
         Line::from(spans)
@@ -92,6 +95,7 @@ impl SubagentCompletionCell {
                     ChildState::Done
                     | ChildState::Cancelled
                     | ChildState::Working
+                    | ChildState::Launched
                     | ChildState::Unreported => Line::from((*line).to_owned()),
                 };
                 crate::wrapping::word_wrap_lines(

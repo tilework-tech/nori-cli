@@ -221,10 +221,13 @@ impl FrameRequester {
 impl FrameRequester {
     /// Create a no-op frame requester for tests.
     pub(crate) fn test_dummy() -> Self {
-        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-        FrameRequester {
-            frame_schedule_tx: tx,
-        }
+        Self::test_channel().0
+    }
+
+    /// Create a frame requester whose requests the test can read.
+    pub(crate) fn test_channel() -> (Self, tokio::sync::mpsc::UnboundedReceiver<Instant>) {
+        let (frame_schedule_tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        (FrameRequester { frame_schedule_tx }, rx)
     }
 }
 

@@ -209,14 +209,18 @@ Claude Code subagents · 2 working · 1 done
 +2 more
 ```
 
-- The header names the agent and counts subagents that are working, done,
-  failed, or cancelled during the current turn (counts of zero are left
-  out). The harness name appears only in the header, never in individual
-  rows, and the header disappears once no live rows remain.
+- The header names the agent and counts subagents that are working,
+  launched, done, failed, or cancelled during the current turn (counts of
+  zero are left out). The harness name appears only in the header, never in
+  individual rows, and the header disappears once no live rows remain.
 - Each live subagent gets one row in start-time order: working spinner,
   type/role, task, client-measured `m:ss` elapsed time, and a one-line
   live ticker (latest child message chunk, tool title, or `thinking…`)
   when width permits.
+- Antigravity reports only that a subagent was launched, never that it ended.
+  Its rows show a still dot, type, and role or task, with no elapsed time, and
+  the header counts them as `launched`. They leave silently when the turn
+  ends. A launch that fails prints a `✕` cell.
 - Up to 5 live subagents show every row. At 6 or more, the 4 oldest
   (longest-running) rows are shown plus a `+N more` line; when a visible
   row finishes, the next oldest promotes into view.
