@@ -1,0 +1,47 @@
+[
+ {
+  "messageId": "msg_011CiXRHST5fBZ5wECSy2ty2",
+  "sent_first": 5.9,
+  "sent_last": 5.9,
+  "first_paragraph": "All four subagents are running: ALPHA-110, BRAVO-60, CHARLIE-30 and DE",
+  "first_paragraph_seen": 6.3,
+  "last_paragraph": "I'll report each subagent as it finishes.",
+  "last_paragraph_seen": 17.3
+ },
+ {
+  "messageId": "msg_011CiXRJLQxx9LyGsVDtttcB",
+  "sent_first": 16.9,
+  "sent_last": 17.3,
+  "first_paragraph": "DELTA-10 has finished. ALPHA-110, BRAVO-60 and CHARLIE-30 haven't repo",
+  "first_paragraph_seen": 37.3,
+  "last_paragraph": "DELTA-10 has finished. ALPHA-110, BRAVO-60 and CHARLIE-30 haven't repo",
+  "last_paragraph_seen": 37.3
+ },
+ {
+  "messageId": "msg_011CiXRKqAsdBVX9ugZoKBvA",
+  "sent_first": 37.2,
+  "sent_last": 37.4,
+  "first_paragraph": "CHARLIE-30 has finished. ALPHA-110 and BRAVO-60 haven't reported yet.",
+  "first_paragraph_seen": 67.3,
+  "last_paragraph": "CHARLIE-30 has finished. ALPHA-110 and BRAVO-60 haven't reported yet.",
+  "last_paragraph_seen": 67.3
+ },
+ {
+  "messageId": "msg_011CiXRN3AkMGdATKXKQb8nF",
+  "sent_first": 67.0,
+  "sent_last": 67.3,
+  "first_paragraph": "BRAVO-60 has finished. Only ALPHA-110 is still outstanding.",
+  "first_paragraph_seen": 117.3,
+  "last_paragraph": "BRAVO-60 has finished. Only ALPHA-110 is still outstanding.",
+  "last_paragraph_seen": 117.3
+ },
+ {
+  "messageId": "msg_011CiXRRid97jbKLZYCqnpjK",
+  "sent_first": 117.7,
+  "sent_last": 118.8,
+  "first_paragraph": "ALPHA-110 has finished, so all four results are in. Here they are in t",
+  "first_paragraph_seen": 118.3,
+  "last_paragraph": "All four report the same start second, so they ran concurrently. Each ",
+  "last_paragraph_seen": 119.3
+ }
+]

@@ -1,0 +1,112 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  〉nori CLI v0.0.0
+
+  System       /tmp/staggered-demo
+  Agent        Claude
+
+• Claude Code options: Model=Default (recommended), Effort=Default, Ultracode=Off, Mode=Auto (/config to change)
+
+
+〉Use your own built-in subagent feature (not shell background jobs, not the Nori delegate tool) to start exactly four subagents
+  at the same time so that all four run concurrently. Launch them in this order, longest first: ALPHA-110 (N=110), BRAVO-60
+  (N=60), CHARLIE-30 (N=30), DELTA-10 (N=10). Use the label as each subagent's name or description. Each subagent must run this
+  single shell command in the foreground, with its own LABEL and N filled in: s=$(date -u +%T); sleep N; echo "LABEL start=$s
+  end=$(date -u +%T)" -- and then reply with exactly that one output line as its final message. While they run, keep working
+  visibly yourself: read README.md in this folder and write three short numbered progress notes about it. Do not run any sleep
+  yourself. When a subagent finishes, say which one. After all four results have arrived, print one summary table of label, start
+  and end in the order they finished.
+
+
+• Claude Agent 0.120.1 session updated:
+  title=Concurrent subagent sleep timing run, updated_at=2026-12-30T06:15:00.779Z
+
+• Explored 1 read
+  • Read README.md · 5 lines
+
+─ Worked for 5s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• All four subagents are launched. While they run, here are my notes on README.md:
+
+  1. Subject: it's a small demo folder called "Tide table demo".
+  2. Contents: it says it lists high and low tide for one imaginary harbor.
+  3. Constraints: it says nothing here is real and no file needs editing, so I'm only reading.
+
+  I'll report each subagent as it finishes.
+
+✓ DELTA-10 · 0:13
+  ▏ DELTA-10 start=06:15:05 end=06:15:15
+
+─ Worked for 17s ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• DELTA-10 has finished (start 06:15:05, end 06:15:15). Three are still running: ALPHA-110, BRAVO-60 and CHARLIE-30.
+
+✓ CHARLIE-30 · 0:33
+  ▏ CHARLIE-30 start=06:15:05 end=06:15:35
+
+─ Worked for 36s ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• CHARLIE-30 has finished (start 06:15:05, end 06:15:35). ALPHA-110 and BRAVO-60 are still running.
+
+✓ BRAVO-60 · 1:05
+  ▏ BRAVO-60 start=06:15:05 end=06:16:05
+
+─ Worked for 1m 07s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• BRAVO-60 has finished (start 06:15:05, end 06:16:05). Only ALPHA-110 is still running.
+
+✓ ALPHA-110 · 1:55
+  ▏ ALPHA-110 start=06:15:05 end=06:16:55
+
+─ Worked for 1m 58s ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+• ALPHA-110 has finished, so all four results are in. They're listed in the order they finished (times in UTC):
+
+  Label       Start     End
+  ━━━━━━━━━━  ━━━━━━━━  ━━━━━━━━
+  DELTA-10    06:15:05  06:15:15
+  ──────────  ────────  ────────
+  CHARLIE-30  06:15:05  06:15:35
+  ──────────  ────────  ────────
+  BRAVO-60    06:15:05  06:16:05
+  ──────────  ────────  ────────
+  ALPHA-110   06:15:05  06:16:55
+
+  All four started in the same second, so they ran concurrently, and each ran for its full N seconds.
+
+                                                                                                                          [ Auto ]
+〉
+
+  / commands · ! shell · @ files · ? help · Approvals: Approve all                                                      2% / 1.00M

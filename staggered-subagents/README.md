@@ -1,5 +1,7 @@
 # Staggered subagents: live TUI acceptance (2026-12-30)
 
+**Newer run:** [PR #910 at `0f6c33024`](pr-910-0f6c33024/README.md). It fixes the failures below, except that Claude's parent messages are still 20–50 s late.
+
 Real signed-in turns in the interactive Nori TUI (130x45 tmux). Every run used the same [prompt](prompt.txt): four native subagents, launched longest first, sleeping 110, 60, 30 and 10 seconds.
 
 | Harness | Harness result | `main` display | Fix branch display |

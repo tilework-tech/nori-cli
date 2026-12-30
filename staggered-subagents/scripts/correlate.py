@@ -59,7 +59,7 @@ for l,k in kids.items():
             if key not in ln: continue
             if re.match(r"\s*[✓✕]",ln):
                 k.setdefault("tui_done_at",t); k.setdefault("tui_done_text",ln.strip())
-            elif re.search(r"\s\d+:\d\d(\s|$)",ln) and not re.match(r"\s*[└│▏]",ln) and "Ran" not in ln and "start=" not in ln:
+            elif re.match(r"\s*\S\s+(\S+\s+)?"+re.escape(key)+r"\s+\d+:\d\d(\s|$)",ln):
                 k.setdefault("tui_row_first",t); k["tui_row_last"]=t
     if "tui_done_at" not in k:
         for ln in open(f"runs/{r}/scrollback.txt"):

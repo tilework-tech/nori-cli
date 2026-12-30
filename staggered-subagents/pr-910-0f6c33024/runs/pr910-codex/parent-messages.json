@@ -1,0 +1,65 @@
+[
+ {
+  "messageId": "msg_0080a56346da75ed016b34a165cac087d2b980160da4138a62",
+  "sent_first": 1.6,
+  "sent_last": 1.9,
+  "first_paragraph": "I’ll launch all four in the requested order, then read README.md and s",
+  "first_paragraph_seen": 18.3,
+  "last_paragraph": "I’ll launch all four in the requested order, then read README.md and s",
+  "last_paragraph_seen": 18.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a178c22487d2a33f56a990078fc0",
+  "sent_first": 20.6,
+  "sent_last": 21.2,
+  "first_paragraph": "1. The README calls this project “Tide table demo.”",
+  "first_paragraph_seen": 21.3,
+  "last_paragraph": "3. The README says the data is fictional and no files need editing.",
+  "last_paragraph_seen": 22.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a183ca2087d2adfeb6f2c14fe312",
+  "sent_first": 31.6,
+  "sent_last": 31.9,
+  "first_paragraph": "DELTA-10 finished first at 06:15:28 UTC.",
+  "first_paragraph_seen": 32.3,
+  "last_paragraph": "DELTA-10 finished first at 06:15:28 UTC.",
+  "last_paragraph_seen": 32.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a1960a5c87d29594ccc6a5d63771",
+  "sent_first": 49.9,
+  "sent_last": 50.2,
+  "first_paragraph": "CHARLIE-30 finished second at 06:15:45 UTC.",
+  "first_paragraph_seen": 51.3,
+  "last_paragraph": "CHARLIE-30 finished second at 06:15:45 UTC.",
+  "last_paragraph_seen": 51.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a1afc02887d285e4b7683f51dbe4",
+  "sent_first": 75.6,
+  "sent_last": 75.9,
+  "first_paragraph": "BRAVO-60 finished third at 06:16:11 UTC.",
+  "first_paragraph_seen": 76.3,
+  "last_paragraph": "BRAVO-60 finished third at 06:16:11 UTC.",
+  "last_paragraph_seen": 76.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a1dd57ec87d2b2439ad548d1f4ee",
+  "sent_first": 121.2,
+  "sent_last": 121.5,
+  "first_paragraph": "ALPHA-110 finished last at 06:16:58 UTC.",
+  "first_paragraph_seen": 122.3,
+  "last_paragraph": "ALPHA-110 finished last at 06:16:58 UTC.",
+  "last_paragraph_seen": 122.3
+ },
+ {
+  "messageId": "msg_0080a56346da75ed016b34a1dda4f887d29b0c9aa5458bb3f6",
+  "sent_first": 121.5,
+  "sent_last": 123.6,
+  "first_paragraph": "All four subagents ran concurrently and completed successfully.",
+  "first_paragraph_seen": 122.3,
+  "last_paragraph": "All four subagents ran concurrently and completed successfully.",
+  "last_paragraph_seen": 122.3
+ }
+]
