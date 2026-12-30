@@ -73,9 +73,9 @@ To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
 |---|---|---|---|---|---|
 | `claude-code` | Claude Code | `claude`, `claude-acp`, `claude-4.5` | `<runner> @agentclientprotocol/claude-agent-acp@latest` | Adapter | `@agentclientprotocol/claude-agent-acp` |
 | `codex` | Codex | `codex-acp` | `<runner> @agentclientprotocol/codex-acp@latest` | Adapter | `@agentclientprotocol/codex-acp` |
-| `gemini` | Antigravity | `gemini-acp`, `gemini-2.5-flash`, `antigravity`, `agy` | `agy acp --disable-telemetry` | Native | none |
+| `gemini` | Antigravity | `gemini-acp`, `gemini-2.5-flash`, `antigravity`, `antigravity-acp`, `agy` | `agy acp --disable-telemetry` | Native | none |
 | `grok-build` | Grok Build | `grok` | `grok agent stdio` on `PATH`, or `npx --yes @xai-official/grok@latest agent stdio` | Native | `@xai-official/grok` |
-| `opencode` | OpenCode | none | `opencode acp` | Native | none |
+| `opencode` | OpenCode | `opencode-v2` | `opencode acp` | Native | none |
 | `cursor` | Cursor Agent | `cursor-agent` | `cursor-agent acp`, or `agent acp` when `cursor-agent` is not on `PATH` | Native | none |
 | `hermes` | Hermes Agent | `hermes-agent` | `hermes acp` | Native | none |
 | `pi` | Pi | `pi-acp` | `openma-pi-acp` via `npx` with OpenMA 0.1.9 (user's compatible Pi, or bundled Pi 1.11.0 fallback) | Adapter | `@openma/pi-acp` |
@@ -153,8 +153,9 @@ To keep an agent, add it under [`[[agents]]`](#custom-agents-agents).
 
 Nori starts these agents from an entry in the format of the official
 [ACP registry](https://github.com/agentclientprotocol/registry/blob/main/FORMAT.md),
-which says where to get the agent and which arguments it takes. The four
-entries below ship with Nori.
+which says where to get the agent and which arguments it takes. Four entries
+ship with Nori and are in the agent picker from the start. Every other agent in
+the registry starts by its ID, for example `nori --agent qwen-code`.
 
 | ID | Name | Your own program | Otherwise downloaded from |
 |---|---|---|---|
@@ -165,7 +166,9 @@ entries below ship with Nori.
 
 Nori takes the first of these that this machine can use:
 
-1. The agent's program on `PATH`, whatever its version.
+1. The agent's program on `PATH`, whatever its version. Some registry agents
+   always run from their package, because the registry does not say what their
+   program is called or the name is too common to trust.
 2. The archive for this platform. A Linux machine that uses musl gets only a
    musl build.
 3. The npm package, through `npx`. Kimi Code asks for Node.js 24.15 or later.
@@ -186,6 +189,11 @@ your platform or `npx`.
   kept [under `NORI_HOME`](storage.md); npm and PyPI packages stay in the caches
   of `npx` and `uvx`. When a newer version cannot be downloaded, Nori says so
   and starts the last one it downloaded, unless you pinned a version.
+- **Versions.** Nori downloads the stable version the registry lists, and for
+  Unreal Agent, which the registry does not list, its latest GitHub release.
+  Before a start that depends on the registry, Nori reads it again when its copy
+  is over an hour old. It waits at most four seconds, then uses the copy it has.
+  A program on `PATH` starts without asking the registry.
 - **Shared program names.** Kimi Code and the archived Python Kimi CLI both
   install `kimi`, and a database migration tool is also called `goose`. Nori
   looks inside the program to tell them apart and skips the wrong one.
@@ -198,6 +206,19 @@ your platform or `npx`.
   archive agent has no such choice.
 - Like custom agents, these agents get no saved API keys and no token
   provider. When one is not signed in, the error names the command to run.
+
+### Registry IDs
+
+An ID is the registry's own, with these exceptions:
+
+| Registry ID | In Nori |
+|---|---|
+| `antigravity-acp`, `claude-acp`, `codex-acp`, `cursor`, `grok-build`, `opencode`, `opencode-v2`, `pi-acp` | The [built-in agent](#built-in-agents) for that harness, which Nori starts its own way. The registry ID is an alias. |
+| `gemini` (Gemini CLI) | `gemini-cli`, because `gemini` is Antigravity in Nori |
+| `kimi` (the archived Python Kimi CLI) | `kimi`; the current agent is `kimi-code` |
+
+`NORI_ACP_REGISTRY_URL` reads another registry in the same format, such as a
+company mirror, instead of the official one and the Unreal Agent releases.
 
 ## Steering support
 

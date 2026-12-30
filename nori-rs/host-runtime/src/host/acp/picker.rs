@@ -174,10 +174,7 @@ impl HostService {
         };
         let agent =
             nori_harness::resolve_agent_slug(agent.as_deref().unwrap_or(&base.active_agent));
-        if !nori_harness::registry::list_available_agents()
-            .iter()
-            .any(|a| a.agent_name == agent)
-        {
+        if !nori_harness::registry::knows_agent(&agent).await {
             return Err(AcpError::invalid_params(format!(
                 "Unknown ACP agent: {agent}"
             )));

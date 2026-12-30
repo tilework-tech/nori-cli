@@ -9,16 +9,19 @@
 //!    distribution that fits this machine. It touches no network.
 //! 2. [`make_ready`] downloads what that launch still needs.
 //!
-//! `featured.json` holds the entries Nori ships with, so they work before any
-//! registry has been read.
+//! [`CatalogStore`] holds the entries: `featured.json` ships with Nori, so
+//! those agents work before any registry has been read, and the official
+//! registry adds the rest.
 
 mod archive;
+mod identity;
 mod install;
 mod local;
 mod platform;
 mod registered;
 mod resolve;
 mod stand_in;
+mod store;
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
@@ -28,17 +31,21 @@ use anyhow::Result;
 use serde::Deserialize;
 use serde::Serialize;
 
+pub(crate) use identity::id_of_alias;
 pub(crate) use install::Install;
 pub use install::make_ready;
 pub(crate) use install::run as run_install;
 pub use platform::target_for;
 pub(crate) use registered::agent_config;
-pub(crate) use registered::agents;
-pub(crate) use registered::id_of_alias;
 pub(crate) use registered::registered;
 pub use resolve::CatalogLaunch;
 pub use resolve::Host;
 pub use resolve::launch;
+pub use store::CatalogStore;
+pub use store::REGISTRY_URL_ENV;
+pub use store::Sources;
+pub(crate) use store::agents;
+pub(crate) use store::refresh_before_launch;
 
 /// One agent, as an ACP registry entry describes it. Fields Nori does not use
 /// are ignored.
@@ -108,12 +115,13 @@ impl CatalogAgent {
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
             "invalid agent ID {id:?}"
         );
+        // The registry's root version is always a stable X.Y.Z release.
         anyhow::ensure!(
-            agent.version.starts_with(|c: char| c.is_ascii_digit())
+            agent.version.split('.').count() == 3
                 && agent
                     .version
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || ".-+_".contains(c)),
+                    .split('.')
+                    .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit())),
             "{id}: invalid version {:?}",
             agent.version
         );
@@ -142,6 +150,11 @@ impl CatalogAgent {
         }
         Ok(agent)
     }
+}
+
+/// Whether `id` is an agent Nori ships with.
+pub(crate) fn is_featured(id: &str) -> bool {
+    featured().iter().any(|agent| agent.id == id)
 }
 
 /// The agents Nori ships with, whether or not a registry was ever read.

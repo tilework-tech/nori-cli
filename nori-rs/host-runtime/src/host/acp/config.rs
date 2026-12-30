@@ -122,7 +122,7 @@ fn select(id: &str, name: &str, category: &str, current: &str, choices: Vec<Valu
 
 /// The agents this host can start, each saying whether it can start now.
 pub(super) fn agent_option(current: &str) -> Value {
-    let choices = nori_harness::registry::list_available_agents()
+    let choices = nori_harness::registry::list_picker_agents(current)
         .into_iter()
         .map(|agent| {
             // The adapter can start when its launch command resolves here.
@@ -303,10 +303,7 @@ impl HostService {
             .manager
             .get(id)
             .ok_or_else(|| AcpError::not_found("unknown session"))?;
-        let known = nori_harness::registry::list_available_agents()
-            .iter()
-            .any(|available| available.agent_name == agent);
-        if !known {
+        if !nori_harness::registry::knows_agent(agent).await {
             return Err(AcpError::invalid_params(format!("unknown agent {agent}")));
         }
         if self.has_prompted(id) {

@@ -90,19 +90,19 @@ pub fn launch(agent: &CatalogAgent, pin: Option<&str>, host: &Host) -> Result<Ca
         distribution,
         ..
     } = agent;
-    let program = local::commands(agent).into_iter().next();
-    let install_hint = format!(
-        "install {name}{} and add {} to PATH",
-        agent
-            .website
-            .as_ref()
-            .or(agent.repository.as_ref())
-            .map(|page| format!(" ({page})"))
-            .unwrap_or_default(),
-        program
-            .as_ref()
-            .map_or_else(|| "its program".to_owned(), |name| format!("`{name}`"))
-    );
+    let override_hint = format!("set `command` under [acp_adapters.{id}]");
+    let install_hint = match local::commands(agent).first() {
+        Some(program) => format!(
+            "install {name}{} and add `{program}` to PATH, or {override_hint}",
+            agent
+                .website
+                .as_ref()
+                .or(agent.repository.as_ref())
+                .map(|page| format!(" ({page})"))
+                .unwrap_or_default(),
+        ),
+        None => override_hint,
+    };
     let started = |command: String,
                    args: Vec<String>,
                    env: &std::collections::BTreeMap<String, String>,
@@ -226,10 +226,7 @@ pub fn launch(agent: &CatalogAgent, pin: Option<&str>, host: &Host) -> Result<Ca
             "{name} runs with `uvx`, which is not on PATH; install uv (https://docs.astral.sh/uv)"
         ));
     }
-    anyhow::bail!(
-        "{}. You can also {install_hint}, or set `command` under [acp_adapters.{id}]",
-        missing.join(". ")
-    )
+    anyhow::bail!("{}. You can also {install_hint}", missing.join(". "))
 }
 
 /// `package` and its version, moved to the release `pin` when one is set.

@@ -106,13 +106,10 @@ impl HostService {
             agent: meta.agent.as_deref().map(nori_harness::resolve_agent_slug),
             ..meta
         };
-        if let Some(agent) = &meta.agent {
-            let known = nori_harness::registry::list_available_agents()
-                .iter()
-                .any(|available| available.agent_name == *agent);
-            if !known {
-                return Err(AcpError::invalid_params(format!("unknown agent {agent}")));
-            }
+        if let Some(agent) = &meta.agent
+            && !nori_harness::registry::knows_agent(agent).await
+        {
+            return Err(AcpError::invalid_params(format!("unknown agent {agent}")));
         }
         let mut config = self.config_in(folder).await?;
         if let Some(agent) = meta.agent {

@@ -6,6 +6,10 @@ use assert_cmd::Command;
 use pretty_assertions::assert_eq;
 use tempfile::TempDir;
 
+/// Nothing listens there, so a test never asks the public agent registry.
+#[cfg(unix)]
+const NO_REGISTRY: &str = "http://127.0.0.1:9/registry.json";
+
 fn mock_agent_bin() -> io::Result<String> {
     std::env::var("MOCK_ACP_AGENT_BIN").map_err(|_| {
         io::Error::new(
@@ -92,6 +96,7 @@ exec "$FIXTURE_BIN"
             .env("HOME", home.path())
             .env("NORI_HOME", home.path())
             .env("EXPECTED_ARGUMENTS", arguments)
+            .env("NORI_ACP_REGISTRY_URL", NO_REGISTRY)
             .env("FIXTURE_BIN", mock_agent_bin()?)
             .args(["--agent", agent, "exec", "featured launch fixture"])
             .output()?;
@@ -133,6 +138,7 @@ exec "$FIXTURE_BIN"
         .env("HOME", home.path())
         .env("NORI_HOME", home.path())
         .env("FIXTURE_BIN", mock_agent_bin()?)
+        .env("NORI_ACP_REGISTRY_URL", NO_REGISTRY)
         .args(["--agent", "kimi-code", "exec", "download fixture"])
         .output()?;
 
@@ -158,6 +164,7 @@ fn exec_says_what_an_agent_that_cannot_be_downloaded_needs()
         .env("PATH", home.path())
         .env("HOME", home.path())
         .env("NORI_HOME", home.path())
+        .env("NORI_ACP_REGISTRY_URL", NO_REGISTRY)
         .args(["--agent", "kimi-code", "exec", "hello"])
         .output()?;
 
