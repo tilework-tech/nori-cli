@@ -110,6 +110,10 @@ pub struct AgentConfigToml {
     /// Gemini) know their own channel and ignore this field.
     #[serde(default)]
     pub model_override: Option<ModelOverrideToml>,
+    /// Text shown above the prompt while this agent starts, in place of
+    /// `Preparing {name}…`. Beats `[tui] loading_message`.
+    #[serde(default)]
+    pub loading_message: Option<String>,
 }
 
 /// Launch control for one agent's ACP adapter, from `[acp_adapters.<slug>]`.
@@ -2277,6 +2281,13 @@ pub struct TuiConfigToml {
     /// `custom_working_messages` is enabled, the TUI samples from this list
     /// instead of the builtin whimsical messages.
     pub custom_working_message_list: Option<Vec<String>>,
+
+    /// Show Nori branding on the welcome and goodbye cards. Defaults to `true`.
+    pub branding: Option<bool>,
+
+    /// Text shown above the prompt while any agent starts, in place of
+    /// `Preparing {name}…`. An agent's own `loading_message` beats it.
+    pub loading_message: Option<String>,
 }
 
 /// Resolved TUI configuration
@@ -2548,6 +2559,12 @@ pub struct NoriConfig {
     /// instead of the builtin whimsical messages.
     pub custom_working_message_list: Vec<String>,
 
+    /// Show Nori branding on the welcome and goodbye cards.
+    pub branding: bool,
+
+    /// `[tui] loading_message`; read through [`NoriConfig::loading_message_for`].
+    pub loading_message: Option<String>,
+
     /// Footer segment visibility configuration.
     pub footer_segment_config: FooterSegmentConfig,
 
@@ -2687,6 +2704,8 @@ impl Default for NoriConfig {
             tool_output_max_lines: None,
             custom_working_messages: true,
             custom_working_message_list: Vec::new(),
+            branding: true,
+            loading_message: None,
             footer_segment_config: FooterSegmentConfig::default(),
             footer_layout_config: FooterLayoutConfig::default(),
             nori_home: PathBuf::from(".nori/cli"),
@@ -2722,6 +2741,20 @@ impl Default for NoriConfig {
 }
 
 impl NoriConfig {
+    /// The text shown while `agent_slug` starts: the agent's own
+    /// `loading_message`, else `[tui] loading_message`. Empty values fall
+    /// through; `None` means the default `Preparing {name}…`.
+    pub fn loading_message_for(&self, agent_slug: &str) -> Option<String> {
+        self.agents
+            .iter()
+            .find(|agent| agent.slug == agent_slug)
+            .and_then(|agent| agent.loading_message.as_deref())
+            .into_iter()
+            .chain(self.loading_message.as_deref())
+            .find(|message| !message.is_empty())
+            .map(str::to_owned)
+    }
+
     /// Downgrade workspace-write when the Windows sandbox is unavailable.
     pub fn apply_windows_sandbox_availability(&mut self, sandbox_available: bool) {
         let needs_downgrade = !sandbox_available

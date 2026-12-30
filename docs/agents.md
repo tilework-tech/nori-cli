@@ -283,6 +283,7 @@ the same slug.
 | `context_window_size` | integer | no | Context window in tokens, for the TUI |
 | `auth_hint` | string | no | Text shown when the agent fails to authenticate |
 | `transcript_base_dir` | string | no | The agent's own transcript folder, relative to the home folder |
+| `loading_message` | string | no | Text shown above the prompt while the agent starts, in place of `Preparing {name}…`. Beats `[tui] loading_message`; see [configuration.md](configuration.md#tui). |
 | `model_override` | table | no | How Nori forces a model at spawn: `env = "<VAR>"` sets the variable to the model ID; `arg = "<flag>"` appends the flag and the model ID. When both are set, `env` wins. |
 
 ### `distribution`
@@ -322,6 +323,28 @@ slug = "kimi"
 distribution = { uvx = { package = "kimi-cli", args = ["--acp"] } }
 model_override = { arg = "--model" }
 ```
+
+An embedding app can hide Nori branding and set its own loading text:
+
+```toml
+[tui]
+branding = false
+
+[[agents]]
+name = "Goose"
+slug = "goose"
+distribution = { local = { command = "goose", args = ["acp"] } }
+loading_message = """
+Starting Goose…
+This can take a few seconds."""
+```
+
+`-c tui.loading_message=...` cannot override an agent's own
+`loading_message`: `-c` does not reach into `[[agents]]`. A built-in agent, an
+[agent from registry metadata](#agents-from-registry-metadata), or an
+`--agent-command` agent has no `loading_message` of its own, so use
+`[tui] loading_message` for those. An `[[agents]]` entry with the slug of a
+built-in or registry agent replaces it and can set one.
 
 ## Request history replay at startup
 

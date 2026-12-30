@@ -448,7 +448,8 @@ impl App {
         // pending resume replaces this widget before the user can read
         // anything, so its card belongs to the widget that takes over.
         if !cloud_mode && app.pending_session_activation.is_none() {
-            let face = if app.config.animations {
+            // An unbranded card has no face to animate.
+            let face = if app.config.animations && app.config.branding {
                 use rand::Rng;
                 crate::nori::session_header::StartupFace::new(
                     std::time::Instant::now(),

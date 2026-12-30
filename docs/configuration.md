@@ -153,6 +153,8 @@ Applies only to `nori sandbox`.
 | Key | Type | Default | Effect |
 |---|---|---|---|
 | `animations` | boolean | `true` | Shimmer effects, spinners, and Jiro's face on the startup welcome header. When `false`, the header shows the static wordmark at once. |
+| `branding` | boolean | `true` | Nori branding on the welcome and goodbye cards. When `false`, the welcome card and `/status` are titled with the agent's name, with no face or wordmark, and the goodbye card reads `Session ended`. The prompt marker `〉` and the ACP client name do not change. See [tui.md](tui.md#start-the-tui). |
+| `loading_message` | string | unset | Text shown above the prompt while an agent starts, in place of `Preparing {name}…`. Use `"""` for several lines. An agent's own [`loading_message`](#agents) beats it; an empty value is ignored. |
 | `resize_reflow` | boolean | `true` | Rebuild scrollback when the terminal width changes. |
 | `terminal_notifications` | `"enabled"`, `"disabled"` | `"enabled"` | Terminal notifications (OSC 9). |
 | `os_notifications` | `"enabled"`, `"disabled"` | `"enabled"` | Desktop notifications. |
@@ -480,6 +482,7 @@ One table per custom agent. Field meanings: [agents.md](agents.md).
 | `context_window_size` | integer | no |
 | `auth_hint` | string | no |
 | `transcript_base_dir` | string | no |
+| `loading_message` | string | no |
 | `model_override.env`, `model_override.arg` | string | no |
 
 ## `[acp_adapters.<slug>]`

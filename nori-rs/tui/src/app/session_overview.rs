@@ -306,8 +306,17 @@ impl App {
         }
         let mut lines = Vec::new();
         if let Some(super::CandidateAgent::Preparing { agent_name, .. }) = &self.candidate_agent {
-            let name = self.agent_display_name(agent_name);
-            lines.push(Line::from(format!("Preparing {name}…").dim()));
+            match self.config.loading_message_for(agent_name) {
+                Some(message) => lines.extend(
+                    message
+                        .lines()
+                        .map(|line| Line::from(line.to_owned().dim())),
+                ),
+                None => {
+                    let name = self.agent_display_name(agent_name);
+                    lines.push(Line::from(format!("Preparing {name}…").dim()));
+                }
+            }
         }
         // Session lines sit two cells in from the terminal edge.
         let width = width.saturating_sub(2);

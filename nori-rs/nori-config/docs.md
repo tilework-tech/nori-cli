@@ -77,6 +77,8 @@ depend on `nori-protocol` or any `codex-*` crate.
   `SandboxPolicy` are parsed and carried to the runtime but are not enforced
   on the ACP path yet. Keep them. Per-harness sandboxing is tracked in
   monorepo PR #263. See [`docs/permissions.md`](../../docs/permissions.md).
+- Read loading text through `NoriConfig::loading_message_for(slug)`, not the
+  raw fields. It applies the agent-then-`[tui]` order and skips empty values.
 - Tests that set `NORI_HOME` or other process environment use
   `#[serial]` (`serial_test`). Prefer passing paths through
   `load_from_path*` instead.

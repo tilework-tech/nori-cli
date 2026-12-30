@@ -384,6 +384,7 @@ impl ChatWidget {
             stats: self.session_stats().clone(),
             context,
             cost: self.bottom_pane.session_cost().cloned(),
+            unbranded: !self.config.branding,
         }))
     }
 

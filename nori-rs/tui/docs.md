@@ -232,8 +232,14 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
 - Only that startup card has the face. Cards written at `SessionStarted`
   (resume, agent switch, cloud) and `tui.animations = false` show the static
   wordmark `〉nori CLI vX`, as do `/status` and the post-compaction header.
+  With `tui.branding = false` there is no face: these headers take
+  `StatusViewModel.unbranded_title` (the agent's display name), and the exit
+  card's `ExitCardModel.unbranded` heads it `Session ended`.
   User messages in history echo the composer's `〉` (two cells, like the
   `› ` it replaced); the green `›` stays the selection pointer in lists.
+- While a candidate agent is preparing, [the session overview](src/app/session_overview.rs)
+  shows `NoriConfig::loading_message_for` above the prompt, else
+  `Preparing {name}…`. It is viewport-only and never reaches history.
 - Only the foreground widget writes or clears the [OSC 0 tab title](src/terminal_title.rs).
   On a [session switch](src/app/session_view.rs), the outgoing widget loses
   ownership before the next one takes over, so dropping the old widget cannot

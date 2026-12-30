@@ -85,7 +85,15 @@ blinks while the agent session starts, then winks and types the wordmark
 first frame; nothing waits for the animation. The composer prompt is the same
 `〉`. Set `[tui] animations = false` to show the wordmark at once. On a
 terminal that draws ambiguous-width characters wide, the closed-eye frame can
-shift by a cell.
+shift by a cell. With `[tui] branding = false` (or `-c tui.branding=false`),
+the title is the agent's name in bold, with no face, wordmark, or animation;
+`/status` uses the same title.
+
+While the agent starts (at startup, `/new`, or an agent switch), a dim line
+above the prompt reads `Preparing {name}…`. A
+[`loading_message`](configuration.md#tui) replaces it, keeping its line
+breaks; long lines wrap. It clears when the session is ready and is never
+written to history.
 
 ## Who owns the sessions
 
@@ -503,7 +511,8 @@ never leaves the machine.
 
 `/quit`, `/exit`, the bare words `exit` or `quit`, Ctrl+D on an empty prompt,
 or Ctrl+C when nothing is running. Nori prints a summary of the session on
-screen and the `nori resume <id>` command.
+screen and the `nori resume <id>` command. With `[tui] branding = false`, the
+summary is headed `Session ended` instead of `〉nori CLI  session ended`.
 
 ## Choose which agents `/agent` lists
 

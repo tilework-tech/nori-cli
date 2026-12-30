@@ -158,6 +158,8 @@ impl ChatWidget {
         model.git = footer.git;
         model.context = footer.context;
         model.token_breakdown = footer.token_breakdown;
+        model.unbranded_title = (!self.config.branding)
+            .then(|| nori_harness::get_agent_display_name(&self.config.active_agent));
         model
     }
 
