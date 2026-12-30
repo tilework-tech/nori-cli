@@ -152,6 +152,7 @@ pathdiff = "0.2"
 portable-pty = "0.9.0"
 predicates = "3"
 pretty_assertions = "1.4.1"
+prost = "0.14"
 pulldown-cmark = "0.10"
 rand = "0.9"
 ratatui = { version = "0.30.2", default-features = false, features = [
@@ -164,6 +165,7 @@ regex = "1.12.2"
 regex-lite = "0.1.7"
 reqwest = "0.12"
 rmcp = { version = "3.10.0", default-features = false }
+rusqlite = { version = "0.37", features = ["bundled"] }
 schemars = "0.8.22"
 seccompiler = "0.5.0"
 sentry = "0.34.0"

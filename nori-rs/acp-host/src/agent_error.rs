@@ -268,13 +268,14 @@ fn data_text(error: &acp::Error) -> Option<String> {
 }
 
 /// `data` as it came, for an error whose code Nori does not know. A known
-/// code explains itself, and its `data` holds IDs for programs.
+/// code explains itself, and its `data` holds IDs for programs, as do the
+/// `nori/*` keys.
 fn raw_data(error: &acp::Error) -> Option<String> {
     let data = error.data.as_ref().filter(|data| match data {
         Value::Null => false,
         Value::String(text) => !text.trim().is_empty(),
         Value::Array(items) => !items.is_empty(),
-        Value::Object(fields) => !fields.is_empty(),
+        Value::Object(fields) => !fields.keys().all(|key| key.starts_with("nori/")),
         Value::Bool(_) | Value::Number(_) => true,
     })?;
     (AgentErrorKind::of(error) == AgentErrorKind::Other)

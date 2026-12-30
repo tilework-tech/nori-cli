@@ -1,11 +1,14 @@
 //! Optional harness services for an admitted binding's standard ACP sessions.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
 use anyhow::Result;
+use nori_acp_host::antigravity::TurnErrors;
+use nori_acp_host::registry::AgentKind;
 use nori_protocol::AcpEvent;
 use nori_protocol::SessionEvent;
 use nori_protocol::acp::v1 as acp;
@@ -53,6 +56,7 @@ pub struct ManagedSessionAdditions {
     record: bool,
     inject_mcp: bool,
     barrier: Option<ManagedRecorderBarrier>,
+    turn_errors: Option<Arc<TurnErrors>>,
     sessions: HashMap<String, SessionServices>,
 }
 
@@ -72,12 +76,25 @@ impl ManagedSessionAdditions {
             inject_mcp,
             sessions: HashMap::new(),
             barrier: None,
+            turn_errors: None,
         }
     }
 
     pub fn with_barrier(mut self, barrier: ManagedRecorderBarrier) -> Self {
         self.barrier = Some(barrier);
         self
+    }
+
+    /// Report the turns this agent process fails as errors. `home` is the
+    /// process's own.
+    pub fn with_turn_errors(mut self, home: &Path) -> Self {
+        self.turn_errors =
+            TurnErrors::for_agent(AgentKind::from_slug(&self.agent), home).map(Arc::new);
+        self
+    }
+
+    pub(crate) fn turn_errors(&self) -> Option<Arc<TurnErrors>> {
+        self.turn_errors.clone()
     }
 
     /// In the binding's own home, which a restarted host gets again.

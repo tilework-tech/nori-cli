@@ -421,8 +421,9 @@ way, at startup, on a prompt, and on a settings change:
   in `data` (the whole value, or under `details`, `detail`, `message`,
   `reason`, `error` or `data`, at any depth). A generic message such as
   "Internal error" is left out when it is all the message says. If `data` has
-  another shape, it is shown as JSON, cut at 300 characters. With nothing to
-  show, the text reads "the agent gave no reason (error <code>)".
+  another shape, it is shown as JSON, cut at 300 characters. Keys that start
+  with `nori/` are for programs and do not count. With nothing to show, the
+  text reads "the agent gave no reason (error <code>)".
 - **Only the code says what kind of failure it was.** `-32000` means the agent
   is not signed in, and `-32002` that a session or file was not found. Nori
   Cloud's own codes cover an unreachable, busy or ended session. Any other
@@ -438,6 +439,24 @@ in that JSON is already the reason shown.
 
 A client of `nori host` gets the agent's own `code` and `data`, with a
 `message` that gives the reason.
+
+Antigravity reports a failed turn as a reply that ends normally, and records
+the failure in its conversation database
+(`~/.gemini/antigravity-cli/conversations/<session ID>.db`). Nori reads that
+record when a reply arrives and when the turn ends, and turns the reply into an
+error. `data["nori/modelProviderError"]` carries Google's HTTP status and its
+reason code; its shape is in the monorepo's `docs/acp-extensions.md`. Three
+cases are not covered:
+
+- Antigravity records nothing when a reply is cut off partway, so that turn
+  still ends normally.
+- A failure in background work that Antigravity resumes after a turn has no
+  prompt to fail, so it is shown as a reply.
+- If Nori cannot read the database, Antigravity's reply is shown as it came.
+
+The database is private to Antigravity. After an `agy` upgrade, run
+`cargo test -p nori-acp-host --test antigravity_live -- --ignored`, which checks
+the installed `agy` against a fake Google.
 
 ## Related
 
