@@ -102,19 +102,31 @@ impl MarkdownStreamCollector {
                 self.cwd.as_deref(),
                 &mut rendered,
             );
-            let mut lines: Vec<Line<'static>> = rendered
-                .into_iter()
-                .skip(held.committed_line_count - held.checkpoint.line_count)
-                .skip_while(crate::render::line_utils::is_blank_line_spaces_only)
-                .collect();
-            while lines
-                .last()
-                .is_some_and(crate::render::line_utils::is_blank_line_spaces_only)
-            {
-                lines.pop();
-            }
-            lines
+            without_outer_blanks(
+                rendered
+                    .into_iter()
+                    .skip(held.committed_line_count - held.checkpoint.line_count),
+            )
         })
+    }
+
+    /// Everything that arrived and is not committed yet, as if the message
+    /// ended here: the [`Self::held_lines`], an open table and the unfinished
+    /// last line. To show, not to write to history.
+    pub(crate) fn uncommitted_lines(&mut self) -> Vec<Line<'static>> {
+        let mut source = nori_protocol::visible_reply(&self.buffer, true).to_string();
+        if source.len() <= self.checkpoint.offset {
+            return Vec::new();
+        }
+        self.revalidate_checkpoint(&source);
+        source.push('\n');
+        let (first_index, rendered) =
+            self.render_after_checkpoint(&source[self.checkpoint.offset..]);
+        without_outer_blanks(
+            rendered
+                .into_iter()
+                .skip(self.committed_line_count - first_index),
+        )
     }
 
     pub fn push_delta(&mut self, delta: &str) {
@@ -260,6 +272,19 @@ impl MarkdownStreamCollector {
         self.clear();
         (out, raw_buffer)
     }
+}
+
+fn without_outer_blanks(lines: impl Iterator<Item = Line<'static>>) -> Vec<Line<'static>> {
+    let mut lines: Vec<Line<'static>> = lines
+        .skip_while(crate::render::line_utils::is_blank_line_spaces_only)
+        .collect();
+    while lines
+        .last()
+        .is_some_and(crate::render::line_utils::is_blank_line_spaces_only)
+    {
+        lines.pop();
+    }
+    lines
 }
 
 #[cfg(test)]

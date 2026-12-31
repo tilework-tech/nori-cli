@@ -289,7 +289,10 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   ending in a hard-break backslash settles once the next line continues the
   paragraph, and is rendered without the backslash, as in the final render.
   Waiting lines show below the history (`StreamController::preview`, at
-  most the newest 10 rows) once every settled line is out. A cell from
+  most the newest 10 rows) once every settled line is out. An open table and
+  an unfinished last line join them only when no text came for 1 second,
+  because an agent may stop there and never say that its turn ended. They are
+  cut to the end, under a "… N lines above" row. A cell from
   outside the answer (a hook's output, a warning) first drains the settled
   lines, so it lands between paragraphs. Lines in history are never
   rewritten, so these cases still differ from the final render until the
@@ -303,8 +306,8 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   answer's (`active_answer_message_id`, both present) first finishes that
   answer, even mid-line, so separate messages that end without a newline
   never run together. This applies to every agent. Otherwise a trailing
-  line without a newline stays held until the next boundary (new
-  `messageId`, completion cell, tool cell, or turn end).
+  line without a newline stays out of the history until the next boundary
+  (new `messageId`, completion cell, tool cell, or turn end).
 - `transcript_reflow::agent_message_consolidation` replaces a reply's cells
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so
