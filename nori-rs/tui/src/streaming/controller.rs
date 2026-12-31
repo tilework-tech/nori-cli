@@ -7,8 +7,14 @@ use crate::render::renderable::RenderableItem;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::text::Line;
+use std::time::Duration;
+use std::time::Instant;
 
 use super::StreamState;
+
+/// How long an answer must be silent before its unfinished text shows. Longer
+/// than the gaps in a normal stream, whose lines show once they are complete.
+pub(crate) const QUIET_AFTER: Duration = Duration::from_secs(1);
 
 /// Controller that manages newline-gated streaming, header emission, and
 /// commit animation across streams.
@@ -20,6 +26,11 @@ pub(crate) struct StreamController {
     /// on a commit tick or at finalize, so rendering waits for those: a
     /// burst of chunks between ticks renders once instead of once a chunk.
     unrendered_lines: bool,
+    last_delta: Instant,
+    /// All text not in the history yet, shown once the answer went quiet and
+    /// until a line of it reaches the history. The agent may never send more,
+    /// nor say that it is done.
+    unfinished: Option<Vec<Line<'static>>>,
 }
 
 impl StreamController {
@@ -29,6 +40,8 @@ impl StreamController {
             finishing_after_drain: false,
             header_emitted: false,
             unrendered_lines: false,
+            last_delta: Instant::now(),
+            unfinished: None,
         }
     }
 
@@ -42,6 +55,10 @@ impl StreamController {
         state.collector.push_delta(delta);
         let finished_a_line = delta.contains('\n');
         self.unrendered_lines |= finished_a_line;
+        self.last_delta = Instant::now();
+        if self.unfinished.is_some() {
+            self.unfinished = Some(self.state.collector.uncommitted_lines());
+        }
         finished_a_line
     }
 
@@ -67,6 +84,7 @@ impl StreamController {
         self.state.clear();
         self.finishing_after_drain = false;
         self.unrendered_lines = false;
+        self.unfinished = None;
         let cell = self.emit(out_lines);
         let source = (!source.is_empty()).then_some(source);
         (cell, source)
@@ -82,12 +100,29 @@ impl StreamController {
         (self.emit(step), self.state.is_idle())
     }
 
+    /// Show the unfinished text too once the answer has been silent for
+    /// [`QUIET_AFTER`]. Returns how long until then, if it is not due yet.
+    pub(crate) fn show_unfinished_when_quiet(&mut self, now: Instant) -> Option<Duration> {
+        if self.unfinished.is_some() {
+            return None;
+        }
+        let wait = QUIET_AFTER.saturating_sub(now.saturating_duration_since(self.last_delta));
+        if !wait.is_zero() {
+            return Some(wait);
+        }
+        self.unfinished = Some(self.state.collector.uncommitted_lines());
+        None
+    }
+
     /// The answer's lines that arrived but may still change, to show below
     /// the history until they settle: at most a few rows, the newest ones.
     /// Shown only once every settled line is in the history, so the order on
     /// screen stays the order of the answer.
     pub(crate) fn preview(&self) -> Option<RenderableItem<'static>> {
-        let held = self.state.collector.held_lines();
+        let held = match &self.unfinished {
+            Some(unfinished) => unfinished,
+            None => self.state.collector.held_lines(),
+        };
         if !self.state.is_idle() || held.is_empty() {
             return None;
         }
@@ -112,6 +147,7 @@ impl StreamController {
         if lines.is_empty() {
             return None;
         }
+        self.unfinished = None;
         Some(Box::new(history_cell::AgentMessageCell::new(lines, {
             let header_emitted = self.header_emitted;
             self.header_emitted = true;
@@ -150,6 +186,81 @@ mod tests {
                     .join("")
             })
             .collect()
+    }
+
+    fn shown(ctrl: &StreamController) -> String {
+        let Some(preview) = ctrl.preview() else {
+            return String::new();
+        };
+        let area = Rect::new(0, 0, 40, preview.desired_height(40));
+        let mut buf = Buffer::empty(area);
+        preview.render(area, &mut buf);
+        (0..area.height)
+            .map(|y| {
+                let row: String = (0..area.width).map(|x| buf[(x, y)].symbol()).collect();
+                format!("{}\n", row.trim_end())
+            })
+            .collect()
+    }
+
+    fn commit_all(ctrl: &mut StreamController) -> Vec<String> {
+        let mut lines = Vec::new();
+        while let (Some(cell), _) = ctrl.on_commit_tick() {
+            lines.extend(lines_to_plain_strings(&cell.transcript_lines(u16::MAX)));
+        }
+        lines
+    }
+
+    #[test]
+    fn unfinished_text_shows_only_after_a_quiet_moment() {
+        let mut ctrl = StreamController::new(None);
+        ctrl.push("Pick one:\n\n1. First\n2. Sec");
+        let mut history = commit_all(&mut ctrl);
+        let arrived = Instant::now();
+
+        assert!(ctrl.show_unfinished_when_quiet(arrived).is_some());
+        assert!(!shown(&ctrl).contains("2. Sec"));
+        assert_eq!(ctrl.show_unfinished_when_quiet(arrived + QUIET_AFTER), None);
+        insta::assert_snapshot!(shown(&ctrl), @"
+        1. First
+        2. Sec
+        ");
+
+        ctrl.push("ond");
+        assert!(shown(&ctrl).contains("2. Second"), "it grows with the text");
+
+        history.extend(lines_to_plain_strings(
+            &ctrl.finalize().0.unwrap().transcript_lines(u16::MAX),
+        ));
+        assert_eq!(
+            history,
+            ["• Pick one:", "  ", "  1. First", "  2. Second"],
+            "what was shown is written to history once"
+        );
+    }
+
+    #[test]
+    fn a_quiet_answer_shows_its_open_table() {
+        let mut ctrl = StreamController::new(None);
+        ctrl.push("| Mark | Step |\n|---|---|\n| done | Tests pass |");
+        commit_all(&mut ctrl);
+        ctrl.show_unfinished_when_quiet(Instant::now() + QUIET_AFTER);
+
+        insta::assert_snapshot!(shown(&ctrl), @"
+        • Mark  Step
+          ━━━━  ━━━━━━━━━━
+          done  Tests pass
+        ");
+    }
+
+    #[test]
+    fn a_quiet_answer_does_not_show_a_no_response_marker() {
+        let mut ctrl = StreamController::new(None);
+        ctrl.push("<no-res");
+        ctrl.show_unfinished_when_quiet(Instant::now() + QUIET_AFTER);
+        assert_eq!(shown(&ctrl), "");
+        ctrl.push("ponse/>");
+        assert_eq!(shown(&ctrl), "");
     }
 
     #[tokio::test]
