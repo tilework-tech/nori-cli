@@ -834,7 +834,7 @@ impl ChatWidget {
             self.refresh_terminal_title();
         }
         if let Some(controller) = self.stream_controller.as_mut()
-            && let Some(wait) = controller.show_unfinished_when_quiet(std::time::Instant::now())
+            && let Some(wait) = controller.refresh_unfinished(std::time::Instant::now())
         {
             self.frame_requester.schedule_frame_in(wait);
         }

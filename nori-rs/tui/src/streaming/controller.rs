@@ -6,6 +6,7 @@ use crate::render::renderable::RenderableExt;
 use crate::render::renderable::RenderableItem;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::style::Stylize;
 use ratatui::text::Line;
 use std::time::Duration;
 use std::time::Instant;
@@ -27,10 +28,12 @@ pub(crate) struct StreamController {
     /// burst of chunks between ticks renders once instead of once a chunk.
     unrendered_lines: bool,
     last_delta: Instant,
-    /// All text not in the history yet, shown once the answer went quiet and
-    /// until a line of it reaches the history. The agent may never send more,
-    /// nor say that it is done.
+    /// The end of the text that is not in the history yet, shown once the
+    /// answer went quiet and until a line of it reaches the history. The agent
+    /// may never send more, nor say that it is done.
     unfinished: Option<Vec<Line<'static>>>,
+    /// Text arrived since `unfinished` was rendered.
+    unfinished_is_stale: bool,
 }
 
 impl StreamController {
@@ -42,6 +45,7 @@ impl StreamController {
             unrendered_lines: false,
             last_delta: Instant::now(),
             unfinished: None,
+            unfinished_is_stale: false,
         }
     }
 
@@ -56,9 +60,7 @@ impl StreamController {
         let finished_a_line = delta.contains('\n');
         self.unrendered_lines |= finished_a_line;
         self.last_delta = Instant::now();
-        if self.unfinished.is_some() {
-            self.unfinished = Some(self.state.collector.uncommitted_lines());
-        }
+        self.unfinished_is_stale = true;
         finished_a_line
     }
 
@@ -100,17 +102,31 @@ impl StreamController {
         (self.emit(step), self.state.is_idle())
     }
 
-    /// Show the unfinished text too once the answer has been silent for
-    /// [`QUIET_AFTER`]. Returns how long until then, if it is not due yet.
-    pub(crate) fn show_unfinished_when_quiet(&mut self, now: Instant) -> Option<Duration> {
-        if self.unfinished.is_some() {
+    /// Before a draw: show the unfinished text too once the answer has been
+    /// silent for [`QUIET_AFTER`], and keep it up to date from then on. Returns
+    /// how long until then, if it is not due yet.
+    pub(crate) fn refresh_unfinished(&mut self, now: Instant) -> Option<Duration> {
+        if self.unrendered_lines || !self.state.is_idle() {
+            // Finished lines go first. The commit animation draws again.
             return None;
         }
-        let wait = QUIET_AFTER.saturating_sub(now.saturating_duration_since(self.last_delta));
-        if !wait.is_zero() {
-            return Some(wait);
+        if self.unfinished.is_none() {
+            let wait = QUIET_AFTER.saturating_sub(now.saturating_duration_since(self.last_delta));
+            if !wait.is_zero() {
+                return Some(wait);
+            }
+        } else if !self.unfinished_is_stale {
+            return None;
         }
-        self.unfinished = Some(self.state.collector.uncommitted_lines());
+        let mut lines = self.state.collector.uncommitted_lines();
+        let most = usize::from(MAX_PREVIEW_ROWS);
+        if lines.len() > most {
+            // This may be the only place the text ever shows, so say that it is cut.
+            let above = lines.len() - (most - 1);
+            lines.splice(..above, [format!("… {above} lines above").dim().into()]);
+        }
+        self.unfinished = Some(lines);
+        self.unfinished_is_stale = false;
         None
     }
 
@@ -174,6 +190,7 @@ impl Renderable for HeldPreview {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pretty_assertions::assert_eq;
 
     fn lines_to_plain_strings(lines: &[ratatui::text::Line<'_>]) -> Vec<String> {
         lines
@@ -218,15 +235,16 @@ mod tests {
         let mut history = commit_all(&mut ctrl);
         let arrived = Instant::now();
 
-        assert!(ctrl.show_unfinished_when_quiet(arrived).is_some());
+        assert!(ctrl.refresh_unfinished(arrived).is_some());
         assert!(!shown(&ctrl).contains("2. Sec"));
-        assert_eq!(ctrl.show_unfinished_when_quiet(arrived + QUIET_AFTER), None);
+        assert_eq!(ctrl.refresh_unfinished(arrived + QUIET_AFTER), None);
         insta::assert_snapshot!(shown(&ctrl), @"
         1. First
         2. Sec
         ");
 
         ctrl.push("ond");
+        ctrl.refresh_unfinished(Instant::now());
         assert!(shown(&ctrl).contains("2. Second"), "it grows with the text");
 
         history.extend(lines_to_plain_strings(
@@ -244,7 +262,7 @@ mod tests {
         let mut ctrl = StreamController::new(None);
         ctrl.push("| Mark | Step |\n|---|---|\n| done | Tests pass |");
         commit_all(&mut ctrl);
-        ctrl.show_unfinished_when_quiet(Instant::now() + QUIET_AFTER);
+        ctrl.refresh_unfinished(Instant::now() + QUIET_AFTER);
 
         insta::assert_snapshot!(shown(&ctrl), @"
         • Mark  Step
@@ -257,10 +275,53 @@ mod tests {
     fn a_quiet_answer_does_not_show_a_no_response_marker() {
         let mut ctrl = StreamController::new(None);
         ctrl.push("<no-res");
-        ctrl.show_unfinished_when_quiet(Instant::now() + QUIET_AFTER);
+        ctrl.refresh_unfinished(Instant::now() + QUIET_AFTER);
         assert_eq!(shown(&ctrl), "");
         ctrl.push("ponse/>");
+        ctrl.refresh_unfinished(Instant::now());
         assert_eq!(shown(&ctrl), "");
+    }
+
+    #[test]
+    fn long_unfinished_text_says_that_it_is_cut() {
+        let mut ctrl = StreamController::new(None);
+        ctrl.push("| Row |\n|---|\n");
+        for row in 1..=20 {
+            ctrl.push(&format!("| {row} |\n"));
+        }
+        commit_all(&mut ctrl);
+        ctrl.refresh_unfinished(Instant::now() + QUIET_AFTER);
+
+        insta::assert_snapshot!(shown(&ctrl), @"
+        • … 32 lines above
+          16
+          ───
+          17
+          ───
+          18
+          ───
+          19
+          ───
+          20
+        ");
+    }
+
+    /// Otherwise it would show, go away with the commit, and come back.
+    #[test]
+    fn text_after_a_finished_line_waits_for_its_own_quiet_moment() {
+        let mut ctrl = StreamController::new(None);
+        ctrl.push("Alpha unfin");
+        ctrl.refresh_unfinished(Instant::now() + QUIET_AFTER);
+        assert!(shown(&ctrl).contains("Alpha unfin"));
+
+        ctrl.push("ished.\n\nBeta");
+        for _ in 0..2 {
+            ctrl.refresh_unfinished(Instant::now());
+            assert!(!shown(&ctrl).contains("Beta"));
+            commit_all(&mut ctrl);
+        }
+        ctrl.refresh_unfinished(Instant::now() + QUIET_AFTER);
+        assert!(shown(&ctrl).contains("Beta"));
     }
 
     #[tokio::test]

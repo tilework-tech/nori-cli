@@ -48,3 +48,17 @@ fn an_open_table_shows_when_the_agent_goes_quiet() {
         session.screen_contents()
     );
 }
+
+/// The agent speaks without a prompt, and nothing tells that it is done.
+#[test]
+fn text_from_an_agent_that_woke_on_its_own_shows() {
+    let mut session = TuiSession::spawn_with_config(
+        24,
+        100,
+        SessionConfig::new().with_agent_env("MOCK_AGENT_NEW_SESSION_NOTIFICATION", "1"),
+    )
+    .expect("spawn");
+    session
+        .wait_for_text("new session setup notification", TIMEOUT)
+        .expect("the agent's words");
+}

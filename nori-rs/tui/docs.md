@@ -291,7 +291,8 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   Waiting lines show below the history (`StreamController::preview`, at
   most the newest 10 rows) once every settled line is out. An open table and
   an unfinished last line join them only when no text came for 1 second,
-  because an agent may stop there and never say that its turn ended. A cell from
+  because an agent may stop there and never say that its turn ended. They are
+  cut to the end, under a "… N lines above" row. A cell from
   outside the answer (a hook's output, a warning) first drains the settled
   lines, so it lands between paragraphs. Lines in history are never
   rewritten, so these cases still differ from the final render until the
