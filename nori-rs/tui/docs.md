@@ -309,6 +309,14 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so
   the inline reprint after Ctrl+L or `/screen` repeats no text.
+- After any resize event `Tui::draw` redraws the whole viewport, moved by the
+  cursor's row change. `TranscriptReflowState::note_size` decides whether to
+  reprint the transcript too: on a new width, on a resize back to the same
+  size (seen by the count of resize events), or on changes less than 75 ms
+  apart. A single height change or a resize by less than a cell does not. A
+  reprint waits while a reply streams or a popup or overlay is open. With no
+  transcript yet (agent still starting) it is dropped, so stale startup
+  header rows can stay.
 - The session list view asks for a redraw only when its rows change, not on
   every frame while it is open; otherwise the full-screen view repaints
   continuously.

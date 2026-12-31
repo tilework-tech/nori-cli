@@ -4,19 +4,18 @@ use color_eyre::eyre::Result;
 
 use super::App;
 use crate::transcript_reflow::REFLOW_DEBOUNCE;
-use crate::transcript_reflow::WidthChange;
 use crate::transcript_reflow::has_unconsolidated_agent_message;
 use crate::tui;
 
 impl App {
     pub(super) fn handle_resize_reflow_draw(&mut self, tui: &mut tui::Tui) -> Result<()> {
-        let width = tui.terminal.size()?.width;
+        let size = tui.screen_size()?;
         if !self.config.resize_reflow {
             self.transcript_reflow.cancel();
             return Ok(());
         }
 
-        if self.transcript_reflow.note_width(width, Instant::now()) == WidthChange::Scheduled {
+        if self.transcript_reflow.note_size(size, Instant::now()) {
             if self.chat_widget.has_active_agent_stream()
                 || has_unconsolidated_agent_message(&self.transcript_cells)
             {
@@ -24,10 +23,10 @@ impl App {
             }
             tui.frame_requester().schedule_frame_in(REFLOW_DEBOUNCE);
         }
-        self.maybe_run_resize_reflow(tui, width)
+        self.maybe_run_resize_reflow(tui)
     }
 
-    fn maybe_run_resize_reflow(&mut self, tui: &mut tui::Tui, width: u16) -> Result<()> {
+    fn maybe_run_resize_reflow(&mut self, tui: &mut tui::Tui) -> Result<()> {
         let now = Instant::now();
         let Some(deadline) = self.transcript_reflow.pending_until() else {
             return Ok(());
@@ -49,7 +48,7 @@ impl App {
             return Ok(());
         }
         if self.transcript_cells.is_empty() {
-            self.transcript_reflow.mark_reflowed(width);
+            self.transcript_reflow.mark_reflowed();
             return Ok(());
         }
 
