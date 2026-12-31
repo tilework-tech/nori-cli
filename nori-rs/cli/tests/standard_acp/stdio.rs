@@ -28,12 +28,12 @@ fn stage_wrapper(runtime: &Path, script: &str) -> PathBuf {
 }
 
 /// A foreground host on stdin and stdout, as a machine bridge would run it.
-struct StdioHost {
+pub(super) struct StdioHost {
     host: Host,
     child: Child,
     input: ChildStdin,
     output: Lines<BufReader<ChildStdout>>,
-    cwd: PathBuf,
+    pub(super) cwd: PathBuf,
     home: PathBuf,
 }
 
@@ -42,7 +42,7 @@ impl StdioHost {
         Self::start_with_launch(spec_env, process_env, extra, |_, _| {})
     }
 
-    fn start_with_launch(
+    pub(super) fn start_with_launch(
         spec_env: Value,
         process_env: &[(&str, &str)],
         extra: &[&str],
@@ -131,7 +131,7 @@ impl StdioHost {
     }
 
     /// Send one ACP request and return its response on the bare stdio stream.
-    async fn call(&mut self, id: i64, method: &str, params: Value) -> Value {
+    pub(super) async fn call(&mut self, id: i64, method: &str, params: Value) -> Value {
         self.send(json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}))
             .await;
         self.receive(|message| message["id"] == id && message.get("method").is_none())

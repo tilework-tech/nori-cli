@@ -3,8 +3,10 @@
 //!
 //! - The agent's own words are always shown. ACP gives `error.data` no fixed
 //!   shape, so a shape this does not recognize is shown as it came.
-//! - Only the error code says what kind of failure it was. An unknown code is
-//!   a generic failure, as ACP requires.
+//! - Only the error code says what kind of failure it was, with one exception:
+//!   Nori Cloud's broker marks an error that came from the agent behind it, so
+//!   a model provider's sign-in failure is not taken for Nori Cloud's own. An
+//!   unknown code is a generic failure, as ACP requires.
 //! - The text may add advice after the agent's words, or mark a failure as
 //!   worth retrying. It never names the failure or replaces those words.
 
@@ -28,6 +30,10 @@ const GENERIC_MESSAGES: &[&str] = &[
 /// Keys under which agents put a readable reason in `data`.
 const REASON_KEYS: &[&str] = &["details", "detail", "message", "reason", "error", "data"];
 
+/// Key of `data` under which Nori's broker classifies an error. It is for
+/// programs, so its content is never shown.
+const NORI_ERROR_KEY: &str = "nori/error";
+
 /// Longest text shown from an agent, in characters. Some put a trace in
 /// `data`.
 const MAX_REASON_CHARS: usize = 1000;
@@ -49,6 +55,9 @@ static ESCAPES: LazyLock<Regex> = LazyLock::new(|| {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AgentErrorKind {
     SignInRequired,
+    /// The agent is reachable, but the model provider it uses refused its
+    /// credentials.
+    ProviderSignInRequired,
     /// Something the request names, such as a session or a file, is missing.
     NotFound,
     /// The agent's backing service is unreachable.
@@ -64,7 +73,12 @@ pub enum AgentErrorKind {
 
 impl AgentErrorKind {
     pub fn of(error: &acp::Error) -> Self {
+        let category = behind_the_agent(error);
+        if let Some("authentication_required" | "authentication_rejected") = category {
+            return Self::ProviderSignInRequired;
+        }
         match i32::from(error.code) {
+            -32000 if category.is_some() => Self::Other,
             -32000 => Self::SignInRequired,
             -32002 => Self::NotFound,
             -32010 => Self::Unreachable,
@@ -135,9 +149,10 @@ pub fn explain(error: anyhow::Error, agent: &AcpAgentConfig) -> anyhow::Error {
     let message = match AgentErrorKind::of(refusal) {
         AgentErrorKind::Other => with_advice(
             agent_error_reason(refusal),
-            &advice(&searchable_text(refusal), &agent.auth_hint),
+            &advice_for(refusal, &agent.auth_hint),
         ),
         AgentErrorKind::SignInRequired
+        | AgentErrorKind::ProviderSignInRequired
         | AgentErrorKind::NotFound
         | AgentErrorKind::Unreachable
         | AgentErrorKind::Busy
@@ -181,6 +196,10 @@ pub fn agent_error_message(error: &acp::Error, agent_name: &str, auth_hint: &str
                 auth_hint.to_string()
             },
         ),
+        AgentErrorKind::ProviderSignInRequired => (
+            format!("{agent_name}'s model provider is not signed in"),
+            "Check the provider's connection on the dashboard's Integrations page.".to_string(),
+        ),
         AgentErrorKind::NotFound => (
             format!("{agent_name} couldn't find the session or file"),
             "If the session is gone, pick another from /resume or start a new one.".to_string(),
@@ -207,7 +226,7 @@ pub fn agent_error_message(error: &acp::Error, agent_name: &str, auth_hint: &str
         ),
         AgentErrorKind::Other => (
             format!("{agent_name} couldn't complete the request"),
-            advice(&searchable_text(error), auth_hint),
+            advice_for(error, auth_hint),
         ),
     };
     with_advice(format!("{lead}: {}", agent_error_reason(error)), &next_step)
@@ -243,12 +262,33 @@ pub fn is_retryable(error: &anyhow::Error) -> bool {
     match AgentErrorKind::of(error) {
         AgentErrorKind::Unreachable | AgentErrorKind::Busy => true,
         AgentErrorKind::SignInRequired
+        | AgentErrorKind::ProviderSignInRequired
         | AgentErrorKind::NotFound
         | AgentErrorKind::SessionNotResumable
         | AgentErrorKind::NoActiveSession
         | AgentErrorKind::SessionAlreadyActive => false,
         AgentErrorKind::Other => looks_transient(&searchable_text(error)),
     }
+}
+
+/// The category Nori Cloud's broker gave an error that came from the agent it
+/// runs. Signing in to Nori Cloud does not help with one.
+fn behind_the_agent(error: &acp::Error) -> Option<&str> {
+    error
+        .data
+        .as_ref()?
+        .get(NORI_ERROR_KEY)?
+        .get("category")?
+        .as_str()
+}
+
+/// `data` as the agent sent it, without what Nori's broker added.
+fn sent_data(error: &acp::Error) -> Option<Value> {
+    let mut data = error.data.clone()?;
+    if let Value::Object(fields) = &mut data {
+        fields.remove(NORI_ERROR_KEY);
+    }
+    Some(data)
 }
 
 /// The readable text in `data`: the whole value, or the first under a key
@@ -264,17 +304,18 @@ fn data_text(error: &acp::Error) -> Option<String> {
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) => None,
         }
     }
-    find(error.data.as_ref()?)
+    find(&sent_data(error)?)
 }
 
 /// `data` as it came, for an error whose code Nori does not know. A known
-/// code explains itself, and its `data` holds IDs for programs.
+/// code explains itself, and its `data` holds IDs for programs, as do the
+/// `nori/*` keys.
 fn raw_data(error: &acp::Error) -> Option<String> {
-    let data = error.data.as_ref().filter(|data| match data {
+    let data = sent_data(error).filter(|data| match data {
         Value::Null => false,
         Value::String(text) => !text.trim().is_empty(),
         Value::Array(items) => !items.is_empty(),
-        Value::Object(fields) => !fields.is_empty(),
+        Value::Object(fields) => !fields.keys().all(|key| key.starts_with("nori/")),
         Value::Bool(_) | Value::Number(_) => true,
     })?;
     (AgentErrorKind::of(error) == AgentErrorKind::Other)
@@ -282,8 +323,18 @@ fn raw_data(error: &acp::Error) -> Option<String> {
 }
 
 fn searchable_text(error: &acp::Error) -> String {
-    let data = error.data.as_ref().map(Value::to_string);
+    let data = sent_data(error).map(|data| data.to_string());
     format!("{} {}", error.message, data.unwrap_or_default())
+}
+
+/// A next step suggested by what an agent's error says, or nothing.
+fn advice_for(error: &acp::Error, auth_hint: &str) -> String {
+    let auth_hint = if behind_the_agent(error).is_some() {
+        ""
+    } else {
+        auth_hint
+    };
+    advice(&searchable_text(error), auth_hint)
 }
 
 /// A next step suggested by what the text says, or nothing.

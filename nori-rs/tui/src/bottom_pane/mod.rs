@@ -489,6 +489,17 @@ impl BottomPane {
         }
     }
 
+    /// Ends the harness subagents that a normally ended turn held open for.
+    pub(crate) fn settle_turn_harness_subagents(
+        &mut self,
+    ) -> Vec<crate::harness_subagents::CompletedSubagent> {
+        let settled = self.harness_subagents.settle_turn();
+        if !settled.is_empty() {
+            self.request_redraw();
+        }
+        settled
+    }
+
     /// Folds a parent session update into the harness subagent strip.
     pub(crate) fn observe_harness_update(
         &mut self,

@@ -385,7 +385,8 @@ impl ManagedAgent for HostService {
             launch.spec.agent.clone(),
             options.recording,
             options.client_mcp,
-        );
+        )
+        .with_turn_errors(&launch.home);
         let additions = if let Some(recovery) = &self.recovery
             && let Some(writers) = recovery.writers(binding_id, generation).await
         {

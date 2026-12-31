@@ -1,5 +1,7 @@
 //! Transcript history cell emitted when a harness-managed subagent reaches a
-//! final state (done, failed, or cancelled).
+//! final state (done, failed, or cancelled), or ends without a reported
+//! outcome. An unreported outcome shows no `✓` and no elapsed time, since
+//! neither is known.
 //!
 //! Visually distinct from CLI-managed `/delegate` cards (`DelegationCell`):
 //! uses `✓`/`✕`, elapsed `m:ss`, and no `↳` or session-switch hints because
@@ -34,7 +36,7 @@ impl SubagentCompletionCell {
             ChildState::Done => vec!["✓ ".green()],
             ChildState::Failed => vec!["✕ ".red()],
             ChildState::Cancelled => vec!["✕ ".dim()],
-            ChildState::Working => vec!["• ".dim()],
+            ChildState::Working | ChildState::Unreported => vec!["• ".dim()],
         };
         if let Some(label) = &self.completed.label {
             spans.push(label.clone().cyan());
@@ -48,6 +50,10 @@ impl SubagentCompletionCell {
         } else if self.completed.label.is_none() {
             spans.push("subagent".into());
         }
+        if self.completed.state == ChildState::Unreported {
+            spans.push(" · no report when the turn ended".dim());
+            return Line::from(spans);
+        }
         spans.push(" · ".dim());
         spans.push(format_elapsed(self.completed.elapsed).dim());
         match self.completed.state {
@@ -55,7 +61,10 @@ impl SubagentCompletionCell {
             ChildState::Failed if self.completed.reply.is_none() => {
                 spans.push(" · failed".red());
             }
-            ChildState::Done | ChildState::Failed | ChildState::Working => {}
+            ChildState::Done
+            | ChildState::Failed
+            | ChildState::Working
+            | ChildState::Unreported => {}
         }
         Line::from(spans)
     }
@@ -80,9 +89,10 @@ impl SubagentCompletionCell {
             .flat_map(|line| {
                 let content = match self.completed.state {
                     ChildState::Failed => Line::from((*line).to_owned().red()),
-                    ChildState::Done | ChildState::Cancelled | ChildState::Working => {
-                        Line::from((*line).to_owned())
-                    }
+                    ChildState::Done
+                    | ChildState::Cancelled
+                    | ChildState::Working
+                    | ChildState::Unreported => Line::from((*line).to_owned()),
                 };
                 crate::wrapping::word_wrap_lines(
                     [content],

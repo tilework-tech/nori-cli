@@ -180,6 +180,7 @@ impl ChatWidget {
             }),
             active_cell: None,
             active_user_message_id: None,
+            active_answer_message_id: None,
             config: config.clone(),
             auth_manager,
             initial_user_message: create_initial_user_message(
@@ -377,6 +378,7 @@ impl ChatWidget {
             }),
             active_cell: None,
             active_user_message_id: None,
+            active_answer_message_id: None,
             config: config.clone(),
             auth_manager,
             initial_user_message: create_initial_user_message(

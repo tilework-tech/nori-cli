@@ -228,11 +228,20 @@ Claude Code subagents · 2 working · 1 done
   error (replacing the raw launch tool cell so there is no duplicate).
 - Foreground subagents whose outcome was never reported are removed
   silently when the turn ends or a new turn starts — never shown as `✓`.
-  Explicit background subagents (Claude `run_in_background`, OpenCode
-  background) stay live across parent turn boundaries until their final
-  update arrives. Each session keeps its own strip while parked.
-- The subagents' own child tool calls still show in the transcript as
-  usual.
+  Background subagents (Claude background agents, OpenCode background) stay
+  live across parent turn boundaries until their final update arrives. A
+  Claude background agent's launch acknowledgement (`Async agent
+  launched…`) is never printed and never counts as done. Each session keeps
+  its own strip while parked.
+- A Claude background agent that never hands back its report ends when the
+  turn that launched it ends normally, with a neutral cell (`• <type>
+  <task> · no report when the turn ended`, no `✓`, no elapsed time). After
+  a cancelled turn it stays live until it hands back. A steered or queued
+  prompt can end that turn early; if the agent then hands back its report,
+  a normal `✓` cell with the report follows.
+- Foreground subagents' own tool calls still show in the transcript as
+  usual. Background subagents' tool calls show only in their row's ticker,
+  so they never split the parent's answer.
 
 Harness subagents are not sessions: they never appear in the session list
 and cannot be switched to, steered, or closed. Sessions you or the agent
@@ -738,11 +747,12 @@ prompt does not answer it. When several requests wait, the newest shows first.
     the prompt.
 - **`_nori/session/shell`** {sessionId, command, operationId?, private?} is the
   host method. It replies once the command starts. `operationId` names the
-  command in its events; a repeated ID runs nothing. A watcher gets `-32016`; a
-  remote controller then gets `-32018` with the message above, before the
-  session is looked up; an empty command gets `-32602`, and an unknown session
-  `-32002`. `_nori/session/shell/cancel` {sessionId, operationId?} stops one
-  command, or all of them, under the same rules. The command, its output and
+  command in its events; a repeated ID runs nothing, so an ID must be unique
+  across every client and process that uses the session. A watcher gets
+  `-32016`; a remote controller then gets `-32018` with the message above, before
+  the session is looked up; an empty command gets `-32602`, and an unknown
+  session `-32002`. `_nori/session/shell/cancel` {sessionId, operationId?} stops
+  one command, or all of them, under the same rules. The command, its output and
   its exit code arrive as that session's `user_shell` events, so every terminal
   following the session shows a `Ran` cell, also on replay. A failed command's
   bullet is red. `initialize` advertises `capabilities.nori_sessions.shell` per
