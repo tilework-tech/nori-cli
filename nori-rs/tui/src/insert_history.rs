@@ -66,9 +66,13 @@ pub(crate) fn wrap_history_lines_for_width(lines: &[Line<'_>], width: u16) -> Ve
     wrapped
 }
 
-fn physical_row_count(line: &Line<'_>, width: usize) -> usize {
+pub(crate) fn physical_row_count(line: &Line<'_>, width: usize) -> usize {
     line.width().max(1).div_ceil(width.max(1))
 }
+
+/// With this many rows above the viewport or fewer, history lines cannot be
+/// inserted there; see [`insert_history_lines`].
+pub(crate) const MAX_ROWS_WITHOUT_ROOM: u16 = 1;
 
 /// Insert `lines` above the viewport using the terminal's backend writer
 /// (avoids direct stdout references).
@@ -135,7 +139,7 @@ where
     // requires the bottom margin to exceed the top margin, so a region ending
     // at row 1 (area.top() <= 1) is degenerate and terminals fall back to a
     // full-screen scroll region, scrolling the viewport itself.
-    if area.top() <= 1 {
+    if area.top() <= MAX_ROWS_WITHOUT_ROOM {
         tracing::warn!(
             "insert_history_lines: no usable room above viewport (area.top()=={}), skipping {} lines",
             area.top(),

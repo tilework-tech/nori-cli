@@ -28,7 +28,7 @@ impl App {
     pub(super) fn reprint_active_transcript(&mut self, tui: &mut tui::Tui) -> Result<()> {
         let width = tui.terminal.size()?.width;
         let lines = render_transcript_tail(&self.transcript_cells, width);
-        tui.clear_pending_history_lines();
+        tui.forget_history_lines();
         tui.terminal
             .clear_scrollback_and_visible_screen_for_reflow()?;
         let mut area = tui.terminal.viewport_area;

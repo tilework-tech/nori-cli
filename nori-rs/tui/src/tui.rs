@@ -39,15 +39,18 @@ use tokio_stream::Stream;
 
 use crate::custom_terminal;
 use crate::custom_terminal::Terminal as CustomTerminal;
+use crate::insert_history;
 #[cfg(unix)]
 use crate::tui::job_control::SUSPEND_KEY;
 #[cfg(unix)]
 use crate::tui::job_control::SuspendContext;
+use crate::tui::printed_rows::PrintedRows;
 
 mod alt_screen;
 mod input;
 #[cfg(unix)]
 mod job_control;
+mod printed_rows;
 
 /// A type alias for the terminal type used in this application
 pub type Terminal = CustomTerminal<CrosstermBackend<Stdout>>;
@@ -193,6 +196,10 @@ pub struct Tui {
     draw_tx: tokio::sync::broadcast::Sender<()>,
     pub(crate) terminal: Terminal,
     pending_history_lines: Vec<Line<'static>>,
+    printed_rows: PrintedRows,
+    // The viewport left no room for history, so the rows that were above it wait
+    // in `pending_history_lines`.
+    history_covered: bool,
     alt_saved_viewport: Option<ratatui::layout::Rect>,
     alt_screen_nesting: alt_screen::AltScreenNesting,
     #[cfg(unix)]
@@ -202,11 +209,6 @@ pub struct Tui {
     // True when terminal/tab is focused; updated internally from crossterm events
     terminal_focused: Arc<AtomicBool>,
     enhanced_keys_supported: bool,
-    // The inline viewport grew over every row, so all history on screen moved
-    // to the scrollback.
-    history_covered: bool,
-    // The viewport gave those rows back and there was nothing to put in them.
-    history_rows_blank: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -254,6 +256,8 @@ impl Tui {
             draw_tx,
             terminal,
             pending_history_lines: vec![],
+            printed_rows: PrintedRows::default(),
+            history_covered: false,
             alt_saved_viewport: None,
             alt_screen_nesting: Default::default(),
             #[cfg(unix)]
@@ -261,8 +265,6 @@ impl Tui {
             alt_screen_active: Arc::new(AtomicBool::new(false)),
             terminal_focused: Arc::new(AtomicBool::new(true)),
             enhanced_keys_supported,
-            history_covered: false,
-            history_rows_blank: false,
         }
     }
 
@@ -466,14 +468,12 @@ impl Tui {
         self.frame_requester().schedule_frame();
     }
 
-    pub(crate) fn clear_pending_history_lines(&mut self) {
+    /// Forget the history that is on screen or waiting to be printed, before the
+    /// caller clears the screen and prints it anew.
+    pub(crate) fn forget_history_lines(&mut self) {
         self.pending_history_lines.clear();
-    }
-
-    /// True once after a viewport that covered the whole screen shrank and left
-    /// blank rows where history was. The caller reprints the transcript.
-    pub(crate) fn take_history_rows_blank(&mut self) -> bool {
-        std::mem::take(&mut self.history_rows_blank)
+        self.printed_rows.clear();
+        self.history_covered = false;
     }
 
     pub(crate) fn is_alt_screen_active(&self) -> bool {
@@ -522,6 +522,8 @@ impl Tui {
         stdout().sync_update(|_| {
             #[cfg(unix)]
             if let Some(prepared) = prepared_resume.take() {
+                // The shell wrote below the rows that were above the viewport.
+                self.printed_rows.clear();
                 prepared.apply(&mut self.terminal)?;
             }
             let terminal = &mut self.terminal;
@@ -533,20 +535,36 @@ impl Tui {
             let size = terminal.size()?;
 
             let mut area = terminal.viewport_area;
+            if area.width != size.width {
+                // The terminal has rewrapped the rows.
+                self.printed_rows.clear();
+            }
             area.height = height.min(size.height);
             area.width = size.width;
-            // If the viewport has expanded, scroll everything else up to make room.
+            let top = size.height - area.height;
+            let room_for_history = top > insert_history::MAX_ROWS_WITHOUT_ROOM;
             if area.bottom() > size.height {
-                terminal
-                    .backend_mut()
-                    .scroll_region_up(0..area.top(), area.bottom() - size.height)?;
-                area.y = size.height - area.height;
-                self.history_covered |= area.y == 0;
-            } else if area.y == 0 && area.height < size.height {
-                // Viewport was full-screen (y=0) and has shrunk. Reposition
+                // The viewport has expanded. Make room above it.
+                if room_for_history {
+                    terminal
+                        .backend_mut()
+                        .scroll_region_up(0..area.top(), area.top() - top)?;
+                } else if !self.history_covered && area.top() > top {
+                    let (lines, rows) = self.printed_rows.take(area.width, area.top());
+                    self.pending_history_lines.splice(..0, lines);
+                    self.history_covered = true;
+                    // Nori did not print the rows above these, so it could not print
+                    // them again. They go to the scrollback.
+                    terminal
+                        .backend_mut()
+                        .scroll_region_up(0..area.top(), area.top() - rows)?;
+                    clear_rows(terminal, 0..area.top())?;
+                }
+                area.y = top;
+            } else if area.bottom() < size.height && (area.y == 0 || self.history_covered) {
+                // The viewport left no room for history and has shrunk. Reposition
                 // to bottom so insert_history_lines has room above.
-                let new_y = size.height - area.height;
-                area.y = new_y;
+                area.y = top;
 
                 // Set viewport area and clear BEFORE writing history into
                 // the vacated rows. clear() erases from viewport_area.y
@@ -554,33 +572,21 @@ impl Tui {
                 // content we're about to paint above the viewport.
                 terminal.set_viewport_area(area);
                 terminal.clear()?;
+                clear_rows(terminal, 0..top)?;
+                self.printed_rows.clear();
 
-                // Write pending history lines directly into the vacated rows
-                // to avoid pushing stale viewport content into scrollback.
-                let rows_written = if !self.pending_history_lines.is_empty() {
-                    crate::insert_history::write_pending_lines_directly(
-                        terminal,
-                        &mut self.pending_history_lines,
-                        new_y,
-                    )?
-                } else {
-                    // No pending lines — just clear the stale rows.
-                    let writer = terminal.backend_mut();
-                    for row in 0..new_y {
-                        crossterm::queue!(
-                            writer,
-                            crossterm::cursor::MoveTo(0, row),
-                            crossterm::terminal::Clear(
-                                crossterm::terminal::ClearType::UntilNewLine
-                            )
-                        )?;
-                    }
-                    0
-                };
-                if std::mem::take(&mut self.history_covered) && rows_written < new_y {
-                    self.history_rows_blank = true;
-                    let _ = self.frame_schedule_tx.send(Instant::now());
+                if room_for_history {
+                    // Write pending history lines directly into the vacated rows
+                    // to avoid pushing stale viewport content into scrollback.
+                    let mut waiting = std::mem::take(&mut self.pending_history_lines);
+                    let lines = waiting.clone();
+                    insert_history::write_pending_lines_directly(terminal, &mut waiting, top)?;
+                    let written = lines.len() - waiting.len();
+                    self.printed_rows
+                        .push(&lines[..written], area.width, size.height);
+                    self.pending_history_lines = waiting;
                 }
+                self.history_covered = !room_for_history;
             }
             if area != terminal.viewport_area {
                 // TODO(nornagon): probably this could be collapsed with the clear + set_viewport_area above.
@@ -596,11 +602,14 @@ impl Tui {
                     let excess = self.pending_history_lines.len() - MAX_PENDING_LINES;
                     self.pending_history_lines.drain(..excess);
                 }
-                let inserted = crate::insert_history::insert_history_lines(
-                    terminal,
-                    self.pending_history_lines.clone(),
-                )?;
+                let inserted = !self.history_covered
+                    && insert_history::insert_history_lines(
+                        terminal,
+                        self.pending_history_lines.clone(),
+                    )?;
                 if inserted {
+                    self.printed_rows
+                        .push(&self.pending_history_lines, area.width, size.height);
                     self.pending_history_lines.clear();
                 }
             }
@@ -623,6 +632,19 @@ impl Tui {
             })
         })?
     }
+}
+
+/// Blank `rows` one by one. Erasing the whole screen at once makes some
+/// terminals, such as tmux, keep its rows in the scrollback.
+fn clear_rows(terminal: &mut Terminal, rows: std::ops::Range<u16>) -> Result<()> {
+    for row in rows {
+        crossterm::queue!(
+            terminal.backend_mut(),
+            crossterm::cursor::MoveTo(0, row),
+            crossterm::terminal::Clear(crossterm::terminal::ClearType::UntilNewLine)
+        )?;
+    }
+    Ok(())
 }
 
 /// Command that emits an OSC 9 desktop notification with a message.
