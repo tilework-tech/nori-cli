@@ -20,6 +20,7 @@ pub enum ClientEvent {
     PlanSnapshot(PlanSnapshot),
     SessionPhaseChanged(session_runtime::SessionPhaseView),
     PromptCompleted(PromptCompleted),
+    RequestFailed(nori_protocol::RequestFailure),
     LoadCompleted,
     QueueChanged(QueueChanged),
     ContextCompacted(ContextCompacted),

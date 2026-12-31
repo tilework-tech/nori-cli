@@ -29,10 +29,10 @@ pub enum InboundEvent {
         stop_reason: acp::StopReason,
     },
     /// A transport/protocol failure for the active `session/prompt` request.
-    /// `failure` describes the disposition carried onto the completion (`None`
-    /// for a clean forced-cancel/timeout).
+    /// `failure` is what clients are told before the turn ends (`None` for a
+    /// clean forced-cancel/timeout).
     PromptFailed {
-        failure: Option<crate::normalized::TurnFailure>,
+        failure: Option<nori_protocol::RequestFailure>,
     },
     /// The response to an active `session/load` request.
     LoadResponse,
@@ -420,7 +420,7 @@ fn drain_queue(runtime: &mut SessionRuntime, out: &mut ReduceOutput) {
 
 fn reduce_prompt_failed(
     runtime: &mut SessionRuntime,
-    failure: Option<crate::normalized::TurnFailure>,
+    failure: Option<nori_protocol::RequestFailure>,
     out: &mut ReduceOutput,
 ) {
     let active_request_id = runtime
@@ -434,6 +434,12 @@ fn reduce_prompt_failed(
         phase = session_phase_label(&runtime.phase),
         "Reducer received prompt failure"
     );
+
+    let disposition = failure.as_ref().map(|failure| match failure.kind {
+        nori_protocol::RequestFailureKind::Retryable => crate::normalized::TurnFailure::Retryable,
+        nori_protocol::RequestFailureKind::Fatal => crate::normalized::TurnFailure::Fatal,
+    });
+    out.events.extend(failure.map(ClientEvent::RequestFailed));
 
     if !matches!(runtime.phase, SessionPhase::Prompt { .. }) {
         out.events.push(ClientEvent::Warning(WarningInfo {
@@ -458,7 +464,7 @@ fn reduce_prompt_failed(
         .push(ClientEvent::PromptCompleted(PromptCompleted {
             stop_reason: acp::StopReason::Cancelled,
             last_agent_message,
-            failure,
+            failure: disposition,
         }));
     queue_pause::pause(runtime, interrupted, out);
 }

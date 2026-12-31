@@ -83,6 +83,12 @@ The session runtime must not depend on `nori-host-runtime`, `nori-tui`,
 - Publish ACP unchanged in `SessionEvent::Acp`. Keep reduction private; do not
   move it into `nori-protocol` or expose a normalized enum.
 - Correlate raw ACP requests and responses only by ACP `RequestId`.
+- A failed turn publishes the agent's updates, its raw error response (if it
+  sent one), `RequestFailed`, then `SessionPhaseChanged(Idle)`, in that order.
+  Clients stop listening at the failure, so only the reducer publishes it,
+  never the prompt task. Two exceptions: a forced cancel has no
+  `RequestFailed`, and after an agent crash the relay
+  (`backend/spawn_and_relay.rs`) publishes `RequestFailed`, then `SessionEnded`.
 - One agent process per session. The manager mints the conversation ID before
   launch and passes it as `AcpBackendConfig.conversation_id`; the transcript
   uses it as the transcript ID.

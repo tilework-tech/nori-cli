@@ -265,6 +265,9 @@ session's.
 - Both kinds wait in the prompt queue as hidden entries.
 - A queue that holds only hidden entries does not pause.
 - A failed compaction reports "Compact failed" and is not retried.
+- A follow-up queued before a summarize-and-swap is not sent to the new ACP
+  session. Its turn fails with "Queued follow-up belongs to a previous
+  session".
 
 ### Compacting a session on a host
 
@@ -334,7 +337,7 @@ Nori admits a delegation only when all of these hold:
 | `running` | The child is working |
 | `declined` | The user declined |
 | `completed` | The child finished its task |
-| `failed` | The child's process or request failed. The result is the first line of the error. |
+| `failed` | The child's process or request failed. The result is the first line of the error as Nori words it ([Errors from an agent](agents.md#errors-from-an-agent)). |
 | `cancelled` | The child's last turn stopped with `cancelled`, or the user closed the parent |
 
 ### Finishing and the result

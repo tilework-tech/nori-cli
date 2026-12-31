@@ -439,6 +439,43 @@ fn exec_prints_what_the_agent_said_before_its_prompt_failed()
     Ok(())
 }
 
+/// A slow hook holds back the agent's text, never drops it: the reply is
+/// printed before the failure ends the run.
+#[cfg(unix)]
+#[test]
+fn exec_prints_what_the_agent_said_when_a_slow_hook_runs_during_the_failing_turn()
+-> Result<(), Box<dyn std::error::Error>> {
+    let nori_home = TempDir::new()?;
+    let hook = nori_home.path().join("slow-hook.sh");
+    let hook_ran = nori_home.path().join("hook-ran");
+    std::fs::write(&hook, format!("touch '{}'\nsleep 1\n", hook_ran.display()))?;
+    std::fs::write(
+        nori_home.path().join("config.toml"),
+        format!("[hooks]\npost_user_prompt = ['{}']\n", hook.display()),
+    )?;
+    let output = nori_command(&nori_home)?
+        .env(
+            "MOCK_AGENT_PROMPT_ERROR_TEXT",
+            "Run `example --setup` first.",
+        )
+        .env(
+            "MOCK_AGENT_PROMPT_ERROR_JSON",
+            r#"{"code":-32603,"message":"Internal error","data":"No key found"}"#,
+        )
+        .args(["exec", "hello"])
+        .output()?;
+
+    assert!(hook_ran.exists(), "the slow hook must run during the turn");
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout)?,
+        "Run `example --setup` first.\n"
+    );
+    let stderr = String::from_utf8(output.stderr)?;
+    assert!(stderr.contains("No key found"), "{stderr}");
+    Ok(())
+}
+
 #[cfg(unix)]
 mod cursor_startup {
     use super::*;

@@ -387,6 +387,7 @@ fn replay_entry_from_client_event(
         | crate::normalized::ClientEvent::MessageDelta(_)
         | crate::normalized::ClientEvent::SessionPhaseChanged(_)
         | crate::normalized::ClientEvent::PromptCompleted(_)
+        | crate::normalized::ClientEvent::RequestFailed(_)
         | crate::normalized::ClientEvent::LoadCompleted
         | crate::normalized::ClientEvent::QueueChanged(_)
         | crate::normalized::ClientEvent::ContextCompacted(_)

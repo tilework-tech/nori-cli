@@ -118,6 +118,13 @@ async fn forward_available_setup_events(
     Ok(())
 }
 
+enum RelayInput {
+    /// An event from the agent, or `None` once the connection is gone.
+    Event(Option<crate::connection::ConnectionEvent>),
+    /// How a turn ended, or `None` once no more turns can end.
+    PromptResult(Option<session_reducer::InboundEvent>),
+}
+
 impl AcpBackend {
     pub(super) async fn wait_for_prompt_phase(&self) {
         let mut gate = self.prompt_phase_gate.lock().await.clone();
@@ -418,10 +425,50 @@ impl AcpBackend {
         let approval_policy_rx = approval_policy_rx;
         let mut relay_seq = 0_i64;
         let mut suppress_next_session_update = false;
+        // The agent's events reach their channel before the result of the turn
+        // they belong to reaches its own. A result is therefore held until the
+        // events already waiting have been relayed.
+        let mut held_result = None;
         loop {
-            tokio::select! {
-                biased;
-                maybe_event = event_rx.recv() => {
+            let input = match held_result.take() {
+                Some(result) => match event_rx.try_recv() {
+                    Ok(event) => {
+                        held_result = Some(result);
+                        RelayInput::Event(Some(event))
+                    }
+                    Err(_) => RelayInput::PromptResult(Some(result)),
+                },
+                None => tokio::select! {
+                    biased;
+                    event = event_rx.recv() => RelayInput::Event(event),
+                    result = prompt_result_rx.recv() => match result {
+                        Some(result) => {
+                            held_result = Some(result);
+                            continue;
+                        }
+                        None => RelayInput::PromptResult(None),
+                    },
+                },
+            };
+            match input {
+                RelayInput::Event(maybe_event) => {
+                    // Relaying stops at the end of the connection. A turn that
+                    // ended just before it is still reported.
+                    if matches!(
+                        maybe_event,
+                        Some(
+                            crate::connection::ConnectionEvent::SessionClosed
+                                | crate::connection::ConnectionEvent::ChildExited { .. }
+                        )
+                    ) && let Some(result) = held_result
+                        .take()
+                        .or_else(|| prompt_result_rx.try_recv().ok())
+                    {
+                        let _ = backend
+                            .session_event_tx
+                            .send(session_runtime_driver::SessionRuntimeInput::Reducer(result))
+                            .await;
+                    }
                     match maybe_event {
                         Some(crate::connection::ConnectionEvent::SessionUpdate(update)) => {
                             if suppress_next_session_update {
@@ -456,21 +503,22 @@ impl AcpBackend {
                                 backend.publish_user_shell(event).await;
                                 continue;
                             }
-                            suppress_next_session_update = if let Some(chunk) =
-                                user_message_chunk(&event)
-                            {
-                                backend
-                                    .session_driver
-                                    .lock()
-                                    .await
-                                    .owns_active_prompt_echo(chunk)
-                            } else {
-                                false
-                            };
+                            suppress_next_session_update =
+                                if let Some(chunk) = user_message_chunk(&event) {
+                                    backend
+                                        .session_driver
+                                        .lock()
+                                        .await
+                                        .owns_active_prompt_echo(chunk)
+                                } else {
+                                    false
+                                };
                             if !suppress_next_session_update {
                                 let _ = backend
                                     .session_event_tx
-                                    .send(session_runtime_driver::SessionRuntimeInput::PublicAcp(event))
+                                    .send(session_runtime_driver::SessionRuntimeInput::PublicAcp(
+                                        event,
+                                    ))
                                     .await;
                             }
                         }
@@ -523,19 +571,14 @@ impl AcpBackend {
                                     Some(code) => format!(
                                         "Agent process exited unexpectedly (exit code {code})."
                                     ),
-                                    None => {
-                                        "Agent process exited unexpectedly.".to_string()
-                                    }
+                                    None => "Agent process exited unexpectedly.".to_string(),
                                 };
                                 if !stderr_tail.is_empty() {
                                     message.push('\n');
                                     message.push_str(&stderr_tail);
                                 }
-                                let request_id = backend
-                                    .session_driver
-                                    .lock()
-                                    .await
-                                    .active_wire_request_id();
+                                let request_id =
+                                    backend.session_driver.lock().await.active_wire_request_id();
                                 let _ = backend
                                     .backend_event_tx
                                     .send(BackendEvent::Public(SessionEvent::Nori(
@@ -554,24 +597,17 @@ impl AcpBackend {
                                     .send(BackendEvent::Public(SessionEvent::Nori(
                                         nori_protocol::NoriEvent::SessionEnded(
                                             nori_protocol::SessionEnded {
-                                                reason: nori_protocol::SessionEndReason::ConnectionLost,
+                                                reason:
+                                                    nori_protocol::SessionEndReason::ConnectionLost,
                                                 message: Some(message),
                                             },
                                         ),
                                     )))
                                     .await;
-                                // Fail any in-flight prompt loudly instead of
-                                // letting it wait on a dead transport forever.
-                                if let Some(abort) =
-                                    backend.prompt_task_abort.lock().await.take()
-                                {
+                                // An in-flight prompt would wait on the dead
+                                // transport forever.
+                                if let Some(abort) = backend.prompt_task_abort.lock().await.take() {
                                     abort.abort();
-                                    let _ = backend
-                                        .prompt_result_tx
-                                        .send(session_reducer::InboundEvent::PromptFailed {
-                                            failure: Some(crate::normalized::TurnFailure::Fatal),
-                                    })
-                                    .await;
                                 }
                             }
                             break;
@@ -579,7 +615,7 @@ impl AcpBackend {
                         None => break,
                     }
                 }
-                maybe_result = prompt_result_rx.recv() => {
+                RelayInput::PromptResult(maybe_result) => {
                     match maybe_result {
                         Some(result) => {
                             relay_seq += 1;
@@ -606,17 +642,16 @@ impl AcpBackend {
                                             backend.publish_user_shell(event).await;
                                             continue;
                                         }
-                                        suppress_next_session_update = if let Some(chunk) =
-                                            user_message_chunk(&event)
-                                        {
-                                            backend
-                                                .session_driver
-                                                .lock()
-                                                .await
-                                                .owns_active_prompt_echo(chunk)
-                                        } else {
-                                            false
-                                        };
+                                        suppress_next_session_update =
+                                            if let Some(chunk) = user_message_chunk(&event) {
+                                                backend
+                                                    .session_driver
+                                                    .lock()
+                                                    .await
+                                                    .owns_active_prompt_echo(chunk)
+                                            } else {
+                                                false
+                                            };
                                         if !suppress_next_session_update {
                                             let _ = backend
                                                 .session_event_tx
@@ -652,7 +687,8 @@ impl AcpBackend {
                                             .send(BackendEvent::Public(SessionEvent::Nori(
                                                 nori_protocol::NoriEvent::SessionEnded(
                                                     nori_protocol::SessionEnded {
-                                                        reason: nori_protocol::SessionEndReason::Closed,
+                                                        reason:
+                                                            nori_protocol::SessionEndReason::Closed,
                                                         message: None,
                                                     },
                                                 ),
@@ -665,7 +701,9 @@ impl AcpBackend {
                                     // either user-initiated or already
                                     // reported by the main relay arm.
                                     crate::connection::ConnectionEvent::ChildExited { .. } => {}
-                                    crate::connection::ConnectionEvent::DelegatedRequest(request) => {
+                                    crate::connection::ConnectionEvent::DelegatedRequest(
+                                        request,
+                                    ) => {
                                         relay_seq += 1;
                                         let current_policy = *approval_policy_rx.borrow();
                                         debug!(
