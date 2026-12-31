@@ -117,10 +117,8 @@ pub(super) async fn run_prompt_summary(
     Ok(())
 }
 
-/// Generate a unique ID for operations
+/// Generate an ID for an operation. No other process may ever produce the same
+/// one: a cloud machine outlives this process and skips IDs it has seen.
 pub(super) fn generate_id() -> String {
-    use std::sync::atomic::AtomicU64;
-    use std::sync::atomic::Ordering;
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    format!("acp-{}", COUNTER.fetch_add(1, Ordering::Relaxed))
+    format!("acp-{}", uuid::Uuid::new_v4())
 }

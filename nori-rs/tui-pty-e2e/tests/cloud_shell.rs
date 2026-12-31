@@ -3,6 +3,7 @@
 //! `nori host --stdio`, reached through a stand-in for `nori-handroll`.
 #![cfg(target_os = "linux")]
 
+use std::collections::HashSet;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::path::PathBuf;
@@ -61,7 +62,7 @@ impl Cloud {
         // The broker opens the agent's session in the machine's own folder,
         // whatever folder the client names.
         cloud.handroll(&format!(
-            "sed -u 's#\"cwd\":\"[^\"]*\"#\"cwd\":\"{machine}\"#' | \
+            "tee -a '{dir}/requests' | sed -u 's#\"cwd\":\"[^\"]*\"#\"cwd\":\"{machine}\"#' | \
              NORI_HOME='{host}' HOME='{home}' '{nori}' host --stdio --launch '{dir}/launch.json' --inherit-env",
             host = host.display(),
             nori = binary("nori").display(),
@@ -172,6 +173,35 @@ fn a_bang_command_runs_on_the_cloud_machine() {
     });
     wait_for_file(&machine.join("marker"));
     assert!(!cloud.laptop.path().join("marker").exists());
+}
+
+/// A cloud machine outlives the terminal and runs nothing for an ID it has
+/// already seen, so a terminal that reattaches must never reuse one.
+#[test]
+fn terminals_never_reuse_each_others_command_ids() {
+    let mut operations = Vec::new();
+    for terminal in ["before", "after"] {
+        let cloud = Cloud::managed();
+        let mut session = cloud.open(&[]);
+        for number in [11, 12] {
+            bang(&mut session, &format!("!echo {terminal}-$(({number}+10))"));
+            let output = format!("{terminal}-{}", number + 10);
+            wait_for(&mut session, "the command should run", |screen| {
+                screen.contains(&output)
+            });
+        }
+        let requests = std::fs::read_to_string(cloud.dir.path().join("requests")).unwrap();
+        operations.extend(
+            requests
+                .lines()
+                .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("JSON"))
+                .filter(|request| request["method"] == "_nori/session/shell")
+                .map(|request| request["params"]["operationId"].to_string()),
+        );
+    }
+
+    let distinct: HashSet<_> = operations.iter().collect();
+    assert_eq!((operations.len(), distinct.len()), (4, 4), "{operations:?}");
 }
 
 #[test]

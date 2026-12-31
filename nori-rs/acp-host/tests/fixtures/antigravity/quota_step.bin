@@ -1,0 +1,28 @@
+ *ô
+ò•“ŸüÈ¯U¢P
+$cb1e8aa5-ff61-40fc-ae9a-a8be454cf505"$5989827a-063f-4026-93cd-adcc386dba05“
+ò•“Ÿó¶˘Uö 1d0736ab06d34fdf9c59519c2ee1d601¬êã
+,You have exhausted your quota on this model.KRESOURCE_EXHAUSTED (code 429): You have exhausted your quota on this model.≤HTTP 429 Too Many Requests
+Sherlog: 
+TraceID: 0x
+Headers: {"Content-Length":["371"],"Content-Type":["application/json"],"Date":["Wed, 30 Dec 2026 05:11:52 GMT"],"Server":["BaseHTTP/0.6 Python/3.11.2"]}
+
+{
+  "error": {
+    "code": 429,
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "domain": "cloudcode-pa.googleapis.com",
+        "metadata": {
+          "model": "gemini-3-flash",
+          "quotaResetDelay": "4h12m0s",
+          "quotaResetTimeStamp": "2099-01-01T00:00:00Z"
+        },
+        "reason": "QUOTA_EXHAUSTED"
+      }
+    ],
+    "message": "You have exhausted your quota on this model.",
+    "status": "RESOURCE_EXHAUSTED"
+  }
+}*Û{"error": {"code": 429, "message": "You have exhausted your quota on this model.", "status": "RESOURCE_EXHAUSTED", "details": [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "QUOTA_EXHAUSTED", "domain": "cloudcode-pa.googleapis.com", "metadata": {"quotaResetDelay": "4h12m0s", "quotaResetTimeStamp": "2099-01-01T00:00:00Z", "model": "gemini-3-flash"}}]}}2&cb1e8aa5-ff61-40fc-ae9a-a8be454cf505-18≠JKRESOURCE_EXHAUSTED (code 429): You have exhausted your quota on this model.RÍ{"@type":"type.googleapis.com/google.rpc.ErrorInfo", "reason":"QUOTA_EXHAUSTED", "domain":"cloudcode-pa.googleapis.com", "metadata":{"model":"gemini-3-flash", "quotaResetDelay":"4h12m0s", "quotaResetTimeStamp":"2099-01-01T00:00:00Z"}}(

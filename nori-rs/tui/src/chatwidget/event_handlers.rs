@@ -66,6 +66,11 @@ impl ChatWidget {
                     } else if outcome.suppress_chunk {
                         suppress_chunk = true;
                     }
+                    // A completion cell goes after the parent's message so far,
+                    // never inside it.
+                    if !outcome.completed.is_empty() {
+                        self.flush_answer_stream_with_separator();
+                    }
                     for completed in outcome.completed {
                         self.add_boxed_history(Box::new(
                             crate::harness_subagents::SubagentCompletionCell::new(completed),
@@ -1127,6 +1132,16 @@ impl ChatWidget {
             }
             crate::presentation::MessageStream::Answer => {
                 self.flush_thought_block();
+                // A new message ends the one streaming, even mid-line.
+                if let (Some(active), Some(incoming)) =
+                    (&self.active_answer_message_id, &message_delta.message_id)
+                    && active != incoming
+                {
+                    self.flush_answer_stream_with_separator();
+                }
+                if message_delta.message_id.is_some() {
+                    self.active_answer_message_id = message_delta.message_id;
+                }
                 self.assistant_stream_seen_for_stats = true;
                 self.on_agent_message_delta(message_delta.delta)
             }
@@ -1214,6 +1229,19 @@ impl ChatWidget {
             self.session_stats.record_assistant_message();
         }
         self.assistant_stream_seen_for_stats = false;
+        if completed.stop_reason != nori_protocol::acp::v1::StopReason::Cancelled
+            && completed.failure.is_none()
+        {
+            let settled = self.bottom_pane.settle_turn_harness_subagents();
+            if !settled.is_empty() {
+                self.flush_answer_stream_with_separator();
+            }
+            for settled in settled {
+                self.add_boxed_history(Box::new(
+                    crate::harness_subagents::SubagentCompletionCell::new(settled),
+                ));
+            }
+        }
         self.on_task_complete(completed.last_agent_message);
         if interrupted {
             self.add_to_history(history_cell::new_error_event(

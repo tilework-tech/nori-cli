@@ -1,0 +1,64 @@
+{"mockDelayMs": 115}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-01", "content": {"type": "text", "text": "I’ll launch all four in"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-01", "content": {"type": "text", "text": " the requested order, t"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-01", "content": {"type": "text", "text": "hen read README.md and s"}}}
+{"mockDelayMs": 112}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-02", "kind": "other", "title": "Start subagent alpha_110", "status": "in_progress", "rawInput": {"agentThreadId": "live-03", "agentPath": "/root/alpha_110", "activityKind": "started"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-02", "status": "completed"}}
+{"mockDelayMs": 199}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-04", "kind": "other", "title": "Start subagent bravo_60", "status": "in_progress", "rawInput": {"agentThreadId": "live-05", "agentPath": "/root/bravo_60", "activityKind": "started"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-04", "status": "completed"}}
+{"mockDelayMs": 186}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-06", "kind": "other", "title": "Start subagent charlie_30", "status": "in_progress", "rawInput": {"agentThreadId": "live-07", "agentPath": "/root/charlie_30", "activityKind": "started"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-06", "status": "completed"}}
+{"mockDelayMs": 182}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-08", "kind": "other", "title": "Start subagent delta_10", "status": "in_progress", "rawInput": {"agentThreadId": "live-09", "agentPath": "/root/delta_10", "activityKind": "started"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-08", "status": "completed"}}
+{"mockDelayMs": 102}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-10", "name": "exec_command", "kind": "read", "title": "Read file '/work/README.md'", "status": "in_progress", "locations": [{"path": "/work/README.md"}]}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-10", "status": "completed", "rawOutput": {"exit_code": 0}, "_meta": {"terminal_output_delta": {"data": "# Tide table demo\n\nA tiny demo folder. It lists high and low tide for one imaginary harbor.\nNothing here is real, and no file needs editing.\n", "terminal_id": "live-10"}}}}
+{"mockDelayMs": 91}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-11", "content": {"type": "text", "text": "\n\n1. The README describes a small tide t"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-11", "content": {"type": "text", "text": "able demo.\n\n3. The data is fictional, an"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-11", "content": {"type": "text", "text": "d the README says no files need editing."}}}
+{"mockDelayMs": 33}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-12", "kind": "other", "title": "wait", "status": "in_progress", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "inProgress"}}}
+{"mockDelayMs": 453}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-14", "kind": "other", "title": "Complete subagent delta_10", "status": "in_progress", "rawInput": {"agentThreadId": "live-09", "agentPath": "/root/delta_10", "activityKind": "completed"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-14", "status": "completed"}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-12", "status": "completed", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "completed"}}}
+{"mockDelayMs": 50}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-15", "content": {"type": "text", "text": "\n\nDELTA-10 fin"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-15", "content": {"type": "text", "text": "ished first at"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-15", "content": {"type": "text", "text": " 05:45:09 UTC."}}}
+{"mockDelayMs": 21}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-16", "kind": "other", "title": "wait", "status": "in_progress", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "inProgress"}}}
+{"mockDelayMs": 848}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-17", "kind": "other", "title": "Complete subagent charlie_30", "status": "in_progress", "rawInput": {"agentThreadId": "live-07", "agentPath": "/root/charlie_30", "activityKind": "completed"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-17", "status": "completed"}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-16", "status": "completed", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "completed"}}}
+{"mockDelayMs": 70}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-18", "content": {"type": "text", "text": "\n\nCHARLIE-30 fi"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-18", "content": {"type": "text", "text": "nished second a"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-18", "content": {"type": "text", "text": "t 05:45:27 UTC."}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-19", "kind": "other", "title": "wait", "status": "in_progress", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "inProgress"}}}
+{"mockDelayMs": 1158}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-20", "kind": "other", "title": "Complete subagent bravo_60", "status": "in_progress", "rawInput": {"agentThreadId": "live-05", "agentPath": "/root/bravo_60", "activityKind": "completed"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-20", "status": "completed"}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-19", "status": "completed", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "completed"}}}
+{"mockDelayMs": 70}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-21", "content": {"type": "text", "text": "\n\nBRAVO-60 finished thir"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-21", "content": {"type": "text", "text": "d at 05:45:53 UTC. Only "}}}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-21", "content": {"type": "text", "text": "ALPHA-110 is still runni"}}}
+{"mockDelayMs": 21}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-22", "kind": "other", "title": "wait", "status": "in_progress", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "inProgress"}}}
+{"mockDelayMs": 2212}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call", "toolCallId": "live-23", "kind": "other", "title": "Complete subagent alpha_110", "status": "in_progress", "rawInput": {"agentThreadId": "live-03", "agentPath": "/root/alpha_110", "activityKind": "completed"}}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-23", "status": "completed"}}
+{"sessionId": "root", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "live-22", "status": "completed", "rawInput": {"prompt": null, "senderThreadId": "live-13", "receiverThreadIds": [], "agentsStates": {}, "model": null, "reasoningEffort": null, "status": "completed"}}}
+{"mockDelayMs": 59}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-24", "content": {"type": "text", "text": "\n\nALPHA-110 finished "}}}
+{"mockDelayMs": 35}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-24", "content": {"type": "text", "text": "fourth. All four subag"}}}
+{"mockDelayMs": 34}
+{"sessionId": "root", "update": {"sessionUpdate": "agent_message_chunk", "messageId": "live-24", "content": {"type": "text", "text": "ents ran concurrently."}}}

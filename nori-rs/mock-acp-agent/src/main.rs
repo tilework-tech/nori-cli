@@ -1408,10 +1408,18 @@ impl MockAgent {
         // Replay recorded session updates from a JSONL file of ACP
         // `session/update` params, re-addressed to this session. With
         // MOCK_AGENT_REPLAY_HOLD=1, the turn stays open until cancelled.
+        // A `{"mockDelayMs": N}` line pauses the replay for N milliseconds.
         if let Ok(path) = std::env::var("MOCK_AGENT_REPLAY_UPDATES") {
             let recorded = std::fs::read_to_string(&path)
                 .map_err(|err| acp::Error::internal_error().data(format!("read {path}: {err}")))?;
             for line in recorded.lines().filter(|line| !line.trim().is_empty()) {
+                if let Some(delay) = serde_json::from_str::<serde_json::Value>(line)
+                    .ok()
+                    .and_then(|value| value.get("mockDelayMs")?.as_u64())
+                {
+                    sleep(Duration::from_millis(delay)).await;
+                    continue;
+                }
                 let notification: acp::SessionNotification = serde_json::from_str(line)
                     .map_err(|err| acp::Error::internal_error().data(err.to_string()))?;
                 self.send_update(session_id.clone(), notification.update)

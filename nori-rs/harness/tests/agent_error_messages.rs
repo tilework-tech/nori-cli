@@ -169,3 +169,57 @@ async fn only_the_error_code_says_what_kind_of_failure_it_was() {
         cases.map(|(_, message, kind)| (message.to_string(), kind))
     );
 }
+
+/// Nori Cloud's broker adds its classification under `nori/error` to errors
+/// that come from the agent behind it.
+#[tokio::test]
+async fn a_cloud_agents_model_provider_is_not_mistaken_for_nori_cloud_itself() {
+    let cases = [
+        // The sign-in code came from the model provider, so Nori Cloud's own
+        // sign-in advice would not help.
+        (
+            json!({"code":-32000,"message":"Authentication required: 401 Missing Authentication header","data":{"nori/error":{"category":"authentication_required","provider":"openrouter","retryable":false}}}),
+            "Mock ACP's model provider is not signed in: \
+             Authentication required: 401 Missing Authentication header. \
+             Check the provider's connection on the dashboard's Integrations page.",
+            Fatal,
+        ),
+        // The same trouble under a generic code.
+        (
+            json!({"code":-32603,"message":"Internal error","data":{"details":"Invalid API key","nori/error":{"category":"authentication_rejected","provider":"claude","retryable":false}}}),
+            "Mock ACP's model provider is not signed in: Invalid API key. \
+             Check the provider's connection on the dashboard's Integrations page.",
+            Fatal,
+        ),
+        // A provider problem that only mentions signing in or a key says
+        // nothing about Nori Cloud's sign-in either, under any code.
+        (
+            json!({"code":-32603,"message":"403 OAuth authentication is not allowed for this organization","data":{"nori/error":{"category":"account_access_blocked","provider":"claude","retryable":false}}}),
+            "Mock ACP couldn't complete the request: \
+             403 OAuth authentication is not allowed for this organization",
+            Fatal,
+        ),
+        (
+            json!({"code":-32000,"message":"This organization blocks the agent","data":{"nori/error":{"category":"account_access_blocked","provider":"claude","retryable":false}}}),
+            "Mock ACP couldn't complete the request: This organization blocks the agent",
+            Fatal,
+        ),
+        // Any other classification is for programs and is not shown.
+        (
+            json!({"code":-32003,"message":"You've hit your weekly limit","data":{"nori/error":{"category":"usage_limit","provider":"claude","retryable":false}}}),
+            "Mock ACP couldn't complete the request: You've hit your weekly limit",
+            Fatal,
+        ),
+        (
+            json!({"code":-32603,"message":"Tool call failed","data":{"exit":1,"nori/error":{"category":"provider_error","retryable":true}}}),
+            r#"Mock ACP couldn't complete the request: Tool call failed: {"exit":1}"#,
+            Fatal,
+        ),
+    ];
+
+    let errors = cases.clone().map(|(error, _, _)| error);
+    assert_eq!(
+        prompt_failures(&errors).await,
+        cases.map(|(_, message, kind)| (message.to_string(), kind))
+    );
+}
