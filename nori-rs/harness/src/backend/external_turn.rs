@@ -129,6 +129,7 @@ impl ExternalActivity {
                 };
                 (id, terminal)
             }
+            UsageUpdate(usage) if ends_claude_turn(usage) => (None, Some(ExternalTurnState::Idle)),
             UserMessageChunk(chunk) => (
                 chunk
                     .meta
@@ -138,6 +139,15 @@ impl ExternalActivity {
                     .filter(|id| !id.is_empty()),
                 None,
             ),
+            // The end of old work, not the start of new work.
+            ToolCallUpdate(call)
+                if matches!(
+                    call.fields.status,
+                    Some(acp::ToolCallStatus::Completed | acp::ToolCallStatus::Failed)
+                ) =>
+            {
+                return vec![];
+            }
             AgentMessageChunk(_) | AgentThoughtChunk(_) | Plan(_) | ToolCall(_)
             | ToolCallUpdate(_) => (None, None),
             _ => return vec![],
@@ -177,6 +187,18 @@ impl ExternalActivity {
         events.push(turn);
         events
     }
+}
+
+/// Claude's adapter sends no idle status when a turn it started on its own
+/// ends, such as one a background task woke. The last update of every turn is
+/// its cost, together with what started the turn.
+fn ends_claude_turn(usage: &acp::UsageUpdate) -> bool {
+    usage.cost.is_some()
+        && usage
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.get("_claude/origin"))
+            .is_some_and(serde_json::Value::is_object)
 }
 
 impl super::AcpBackend {

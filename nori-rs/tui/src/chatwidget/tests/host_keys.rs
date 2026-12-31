@@ -240,3 +240,38 @@ async fn an_agent_command_the_terminal_does_not_know_goes_to_the_host() {
     assert!(!text.contains("Unrecognized"), "{text}");
     assert_eq!(prompts, ["/review the synthetic orchard"]);
 }
+
+/// The last list item and a closing table have nothing after them that shows
+/// they are complete, so they must print when the turn ends.
+#[test]
+fn a_turn_someone_else_started_prints_its_last_lines_when_it_ends() {
+    let (mut chat, mut rx) = on_a_running_turn(ControlRole::Controller, true);
+    let generation = chat.session_generation;
+    for reply in [
+        "How do you want to connect it?\n1. Nori Sessions\n2. Something else",
+        "Status\n\n| | Step |\n|---|---|\n| done | Tests pass |",
+    ] {
+        chat.handle_session_event(generation, turn(ExternalTurnState::Working));
+        let update = serde_json::from_value(serde_json::json!({
+            "sessionUpdate": "agent_message_chunk",
+            "content": { "type": "text", "text": reply },
+        }))
+        .expect("valid update");
+        chat.handle_session_event(
+            generation,
+            nori_protocol::SessionEvent::Acp(nori_protocol::AcpEvent::Notification(
+                nori_protocol::acp::v1::AgentNotification::SessionNotification(
+                    nori_protocol::acp::v1::SessionNotification::new("synthetic", update),
+                ),
+            )),
+        );
+        chat.handle_session_event(generation, turn(ExternalTurnState::Idle));
+        let (printed, _) = outcome(&mut rx);
+        let last = if reply.contains('|') {
+            "Tests pass"
+        } else {
+            "2. Something else"
+        };
+        assert!(printed.contains(last), "{printed}");
+    }
+}
