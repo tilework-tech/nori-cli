@@ -32,10 +32,10 @@ fn answer() -> String {
 }
 
 /// Narrow the window for `pause`, then restore its size.
-fn bounce(session: &mut TuiSession, pause: Duration) {
-    session.resize(ROWS, 60).unwrap();
+fn bounce(session: &mut TuiSession, rows: u16, pause: Duration) {
+    session.resize(rows, 60).unwrap();
     session.settle(pause);
-    session.resize(ROWS, COLS).unwrap();
+    session.resize(rows, COLS).unwrap();
 }
 
 fn assert_whole_again(session: &mut TuiSession) {
@@ -58,7 +58,7 @@ fn assert_whole_again(session: &mut TuiSession) {
 fn a_window_that_shrinks_and_grows_back_at_once_keeps_its_text() {
     let mut session = answered_session(SessionConfig::new().with_mock_response(answer()));
     for _ in 0..3 {
-        bounce(&mut session, Duration::ZERO);
+        bounce(&mut session, ROWS, Duration::ZERO);
         assert_whole_again(&mut session);
     }
 }
@@ -67,7 +67,7 @@ fn a_window_that_shrinks_and_grows_back_at_once_keeps_its_text() {
 fn a_window_drawn_once_at_the_smaller_size_keeps_its_text() {
     let mut session = answered_session(SessionConfig::new().with_mock_response(answer()));
     for _ in 0..3 {
-        bounce(&mut session, Duration::from_millis(40));
+        bounce(&mut session, ROWS, Duration::from_millis(40));
         assert_whole_again(&mut session);
     }
 }
@@ -76,8 +76,10 @@ fn a_window_drawn_once_at_the_smaller_size_keeps_its_text() {
 #[test]
 fn a_reply_cut_by_other_output_keeps_its_text() {
     let answer = format!("A paragraph first.\n\n{}", answer());
+    // Tall enough to keep the whole conversation on screen.
+    let rows = 50;
     let mut session = TuiSession::spawn_with_config(
-        ROWS,
+        rows,
         COLS,
         SessionConfig::new()
             .with_mock_response_streamed(answer, 4)
@@ -93,7 +95,48 @@ fn a_reply_cut_by_other_output_keeps_its_text() {
     session.submit_input("/status").unwrap();
     session.wait_for_text(LAST_LINE, TIMEOUT).expect("answer");
     session.settle(Duration::from_secs(1));
+    let history = session.history_contents();
+    let status = history.find("Session ID").expect("the command's output");
+    assert!(
+        history.find("Pick one:").unwrap() < status && status < history.find(LAST_LINE).unwrap(),
+        "the output is inside the reply:\n{history}"
+    );
 
-    bounce(&mut session, Duration::ZERO);
+    bounce(&mut session, rows, Duration::ZERO);
     assert_whole_again(&mut session);
+}
+
+/// How often Nori told the terminal to forget its scrollback, which also holds
+/// what the shell printed before Nori started.
+fn scrollback_clears(session: &TuiSession) -> usize {
+    session
+        .raw_output()
+        .windows(4)
+        .filter(|bytes| bytes == b"\x1b[3J")
+        .count()
+}
+
+#[test]
+fn a_new_height_while_typing_keeps_the_scrollback() {
+    let mut session = answered_session(SessionConfig::new().with_mock_response(answer()));
+    let before = scrollback_clears(&session);
+    for rows in [ROWS + 4, ROWS, ROWS + 4, ROWS] {
+        session.send_str("x").unwrap();
+        session.resize(rows, COLS).unwrap();
+        session.settle(Duration::from_secs(3));
+    }
+    assert_eq!(scrollback_clears(&session), before);
+}
+
+#[test]
+fn a_resize_smaller_than_one_cell_keeps_the_scrollback() {
+    let mut session = answered_session(SessionConfig::new().with_mock_response(answer()));
+    let before = scrollback_clears(&session);
+    for width in [1003, 1001] {
+        session
+            .resize_with_pixels(ROWS, COLS, (width, 480))
+            .unwrap();
+        session.settle(Duration::from_millis(500));
+    }
+    assert_eq!(scrollback_clears(&session), before);
 }

@@ -8,6 +8,7 @@ use std::panic;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
+use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
@@ -33,6 +34,7 @@ use ratatui::crossterm::execute;
 use ratatui::crossterm::terminal::disable_raw_mode;
 use ratatui::crossterm::terminal::enable_raw_mode;
 use ratatui::layout::Offset;
+use ratatui::layout::Size;
 use ratatui::text::Line;
 use tokio::select;
 use tokio_stream::Stream;
@@ -202,9 +204,20 @@ pub struct Tui {
     // True when terminal/tab is focused; updated internally from crossterm events
     terminal_focused: Arc<AtomicBool>,
     enhanced_keys_supported: bool,
-    // A resize event arrived since the last draw. The size may be the same
-    // again by then, but the terminal has moved or dropped rows.
-    resized: Arc<AtomicBool>,
+    // Resize events so far. One can end at the size it began, which only the
+    // count shows, and the terminal has moved or dropped rows by then.
+    resize_events: Arc<AtomicUsize>,
+    // The count at the last draw.
+    drawn_resize_events: usize,
+}
+
+/// The terminal's size, and how many resize events led to it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct ScreenSize {
+    pub(crate) cells: Size,
+    /// Zero on terminals that do not report it.
+    pub(crate) pixels: Size,
+    pub(crate) resize_events: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -259,7 +272,8 @@ impl Tui {
             alt_screen_active: Arc::new(AtomicBool::new(false)),
             terminal_focused: Arc::new(AtomicBool::new(true)),
             enhanced_keys_supported,
-            resized: Arc::new(AtomicBool::new(false)),
+            resize_events: Arc::new(AtomicUsize::new(0)),
+            drawn_resize_events: 0,
         }
     }
 
@@ -295,7 +309,7 @@ impl Tui {
         let alt_screen_active = self.alt_screen_active.clone();
 
         let terminal_focused = self.terminal_focused.clone();
-        let resized = self.resized.clone();
+        let resize_events = self.resize_events.clone();
         let event_stream = async_stream::stream! {
             loop {
                 select! {
@@ -325,7 +339,7 @@ impl Tui {
                                 yield TuiEvent::Key(key_event);
                             }
                             Event::Resize(_, _) => {
-                                resized.store(true, Ordering::Relaxed);
+                                resize_events.fetch_add(1, Ordering::Relaxed);
                                 yield TuiEvent::Draw;
                             }
                             Event::Paste(pasted) => {
@@ -469,9 +483,13 @@ impl Tui {
         self.pending_history_lines.clear();
     }
 
-    /// Whether a resize event arrived since the last draw.
-    pub(crate) fn resize_seen(&self) -> bool {
-        self.resized.load(Ordering::Relaxed)
+    pub(crate) fn screen_size(&mut self) -> Result<ScreenSize> {
+        let size = ratatui::backend::Backend::window_size(self.terminal.backend_mut())?;
+        Ok(ScreenSize {
+            cells: size.columns_rows,
+            pixels: size.pixels,
+            resize_events: self.resize_events.load(Ordering::Relaxed),
+        })
     }
 
     pub(crate) fn is_alt_screen_active(&self) -> bool {
@@ -497,18 +515,22 @@ impl Tui {
             let terminal = &mut self.terminal;
             let screen_size = terminal.size()?;
             let last_known_screen_size = terminal.last_known_screen_size;
-            let resized = self.resized.swap(false, Ordering::Relaxed);
-            if resized || screen_size != last_known_screen_size {
+            let resize_events = self.resize_events.load(Ordering::Relaxed);
+            let resized =
+                std::mem::replace(&mut self.drawn_resize_events, resize_events) != resize_events;
+            let size_changed = screen_size != last_known_screen_size;
+            if resized || size_changed {
                 // If the cursor moved, we adjust the viewport area to keep the
                 // cursor in the same position. This is a heuristic that seems to work well
                 // at least in iTerm2. The alternate screen has no inline viewport to keep
                 // anchored to the cursor.
-                let cursor_delta = if self.alt_screen_active.load(Ordering::Relaxed) {
-                    0
+                let cursor_delta = if size_changed
+                    && !self.alt_screen_active.load(Ordering::Relaxed)
+                    && let Ok(cursor_pos) = terminal.get_cursor_position()
+                {
+                    cursor_pos.y as i32 - terminal.last_known_cursor_pos.y as i32
                 } else {
-                    terminal.get_cursor_position().map_or(0, |cursor_pos| {
-                        cursor_pos.y as i32 - terminal.last_known_cursor_pos.y as i32
-                    })
+                    0
                 };
                 // Set even when it did not move: the rows on screen are no longer the
                 // ones last drawn, so all of them must be drawn again.

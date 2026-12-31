@@ -542,11 +542,21 @@ trust_level = "trusted"
 
     /// Resize the terminal, as a user dragging the window would.
     pub fn resize(&mut self, rows: u16, cols: u16) -> Result<()> {
+        self.resize_with_pixels(rows, cols, (0, 0))
+    }
+
+    /// Resize a terminal that also reports its size in pixels, as `(width, height)`.
+    pub fn resize_with_pixels(
+        &mut self,
+        rows: u16,
+        cols: u16,
+        (pixel_width, pixel_height): (u16, u16),
+    ) -> Result<()> {
         self._master.resize(PtySize {
             rows,
             cols,
-            pixel_width: 0,
-            pixel_height: 0,
+            pixel_width,
+            pixel_height,
         })?;
         self.emulator.resize(rows, cols);
         Ok(())

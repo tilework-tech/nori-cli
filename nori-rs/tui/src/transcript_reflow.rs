@@ -4,12 +4,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;
 
-use ratatui::layout::Size;
 use ratatui::text::Line;
 
 use crate::history_cell::AgentMarkdownCell;
 use crate::history_cell::AgentMessageCell;
 use crate::history_cell::HistoryCell;
+use crate::tui::ScreenSize;
 
 pub(crate) const MAX_REFLOW_CELLS: usize = 1_000;
 pub(crate) const MAX_REFLOW_ROWS: usize = 10_000;
@@ -18,7 +18,7 @@ const HISTORY_TRUNCATED_NOTICE: &str = "… history truncated";
 
 #[derive(Debug, Default)]
 pub(crate) struct TranscriptReflowState {
-    last_observed_size: Option<Size>,
+    last_observed_size: Option<ScreenSize>,
     last_change: Option<Instant>,
     /// The current size was seen before its resize event was.
     resize_event_due: bool,
@@ -28,7 +28,7 @@ pub(crate) struct TranscriptReflowState {
 
 impl TranscriptReflowState {
     /// Schedule a reprint when a resize may have left the screen wrong; true
-    /// when it did. `resized` says a resize event arrived since the last call.
+    /// when it did.
     ///
     /// - A new width: the terminal rewraps its rows.
     /// - A resize that ends at the same size: the window shrank and grew back
@@ -37,14 +37,17 @@ impl TranscriptReflowState {
     /// - Changes in quick succession, of the height too: the terminal moves its
     ///   rows while a frame for the previous size is being drawn.
     ///
-    /// One new height moves whole rows, which `Tui::draw` follows. It does not
-    /// reprint, because that clears the terminal's scrollback.
-    pub(crate) fn note_size(&mut self, size: Size, resized: bool, now: Instant) -> bool {
+    /// One new height moves whole rows, which `Tui::draw` follows, and a resize
+    /// by less than a cell moves none. They do not reprint, because that clears
+    /// the terminal's scrollback.
+    pub(crate) fn note_size(&mut self, size: ScreenSize, now: Instant) -> bool {
         let Some(previous) = self.last_observed_size.replace(size) else {
             return false;
         };
-        let changed = previous != size;
-        let came_back = resized && !changed && !self.resize_event_due;
+        let resized = previous.resize_events != size.resize_events;
+        let changed = previous.cells != size.cells;
+        let came_back =
+            resized && !changed && previous.pixels == size.pixels && !self.resize_event_due;
         self.resize_event_due = !resized && (changed || self.resize_event_due);
         if !changed && !came_back {
             return false;
@@ -53,7 +56,7 @@ impl TranscriptReflowState {
             .last_change
             .replace(now)
             .is_some_and(|last| now.duration_since(last) < REFLOW_DEBOUNCE);
-        if previous.width == size.width && !came_back && !in_succession {
+        if previous.cells.width == size.cells.width && !came_back && !in_succession {
             return false;
         }
         self.pending_until = Some(now + REFLOW_DEBOUNCE);
@@ -111,32 +114,31 @@ pub(crate) fn agent_message_consolidation(
     source: String,
     cwd: &Path,
 ) -> Option<(std::ops::Range<usize>, Arc<dyn HistoryCell>)> {
+    let start = finished_agent_message_start(transcript_cells)?;
+    let replacement = Arc::new(AgentMarkdownCell::new(source, cwd)) as Arc<dyn HistoryCell>;
+    Some((start..transcript_cells.len(), replacement))
+}
+
+/// Where the agent message at the end of the transcript starts.
+fn finished_agent_message_start(transcript_cells: &[Arc<dyn HistoryCell>]) -> Option<usize> {
     // The message's cells run from its first cell to the end. When another
     // cell cut into the stream, the first cell is not among the trailing
     // ones, and the whole source would repeat what is already above the cut.
-    let end = transcript_cells.len();
-    let mut start = end;
-    let mut reached_first = false;
-    while start > 0 && !reached_first {
-        let cell = &transcript_cells[start - 1];
+    for (index, cell) in transcript_cells.iter().enumerate().rev() {
         if !cell.as_any().is::<AgentMessageCell>() {
-            break;
+            return None;
         }
-        start -= 1;
-        reached_first = !cell.is_stream_continuation();
+        if !cell.is_stream_continuation() {
+            return Some(index);
+        }
     }
-    if !reached_first {
-        return None;
-    }
-
-    let replacement = Arc::new(AgentMarkdownCell::new(source, cwd)) as Arc<dyn HistoryCell>;
-    Some((start..end, replacement))
+    None
 }
 
+/// Whether the transcript ends in an agent message that one Markdown cell will
+/// replace. The pieces of a message that another cell cut stay as they are.
 pub(crate) fn has_unconsolidated_agent_message(transcript_cells: &[Arc<dyn HistoryCell>]) -> bool {
-    transcript_cells
-        .last()
-        .is_some_and(|cell| cell.as_any().is::<AgentMessageCell>())
+    finished_agent_message_start(transcript_cells).is_some()
 }
 
 pub(crate) fn render_transcript_tail(
@@ -229,6 +231,7 @@ mod tests {
     use std::time::Instant;
 
     use pretty_assertions::assert_eq;
+    use ratatui::layout::Size;
     use ratatui::text::Line;
 
     use super::*;
@@ -301,27 +304,32 @@ mod tests {
         assert_eq!(cells.len(), 2);
     }
 
-    const WIDE: Size = Size::new(100, 24);
+    /// A terminal that has seen `resize_events` and is now `width` by `height`.
+    fn screen(width: u16, height: u16, resize_events: usize) -> ScreenSize {
+        ScreenSize {
+            cells: Size::new(width, height),
+            pixels: Size::ZERO,
+            resize_events,
+        }
+    }
 
-    #[test]
-    fn the_first_size_does_not_schedule_a_reprint() {
+    /// State after the first look at a terminal of 100 by 24.
+    fn state_at_start(now: Instant) -> TranscriptReflowState {
         let mut state = TranscriptReflowState::default();
-
-        assert!(!state.note_size(WIDE, true, Instant::now()));
-        assert!(!state.has_pending_reflow());
+        assert!(!state.note_size(screen(100, 24, 0), now));
+        state
     }
 
     #[test]
     fn width_changes_use_a_trailing_seventy_five_millisecond_debounce() {
         let started = Instant::now();
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, started);
+        let mut state = state_at_start(started);
 
-        assert!(state.note_size(Size::new(80, 24), true, started));
+        assert!(state.note_size(screen(80, 24, 1), started));
         assert!(!state.pending_is_due(started + Duration::from_millis(74)));
 
         let repeated = started + Duration::from_millis(50);
-        assert!(state.note_size(Size::new(120, 24), true, repeated));
+        assert!(state.note_size(screen(120, 24, 2), repeated));
         assert!(!state.pending_is_due(started + Duration::from_millis(124)));
         assert!(state.pending_is_due(started + Duration::from_millis(125)));
     }
@@ -329,69 +337,51 @@ mod tests {
     #[test]
     fn a_width_that_comes_back_still_needs_a_reprint() {
         let now = Instant::now();
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, now);
-        state.note_size(Size::new(99, 24), true, now);
+        let mut state = state_at_start(now);
+        state.note_size(screen(99, 24, 1), now);
 
-        assert!(state.note_size(WIDE, true, now));
+        assert!(state.note_size(screen(100, 24, 2), now));
         assert!(state.has_pending_reflow());
     }
 
     #[test]
     fn a_resize_that_ends_at_the_same_size_needs_a_reprint() {
         let now = Instant::now();
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, now);
+        let mut state = state_at_start(now);
 
-        assert!(!state.note_size(WIDE, false, now));
+        assert!(!state.note_size(screen(100, 24, 0), now));
         assert!(!state.has_pending_reflow());
-        assert!(state.note_size(WIDE, true, now));
+        assert!(state.note_size(screen(100, 24, 1), now));
         assert!(state.has_pending_reflow());
-    }
-
-    /// A reprint clears the terminal's scrollback, so a change that leaves the
-    /// rows as they were must not cause one.
-    #[test]
-    fn a_new_height_does_not_reprint() {
-        let now = Instant::now();
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, now);
-
-        assert!(!state.note_size(Size::new(100, 30), true, now));
-        assert!(!state.has_pending_reflow());
     }
 
     /// The terminal moves its rows again while a frame for the first change is
     /// still being drawn, so the frame lands on the wrong rows.
     #[test]
-    fn heights_that_change_in_quick_succession_need_a_reprint() {
+    fn only_heights_that_change_in_quick_succession_need_a_reprint() {
         let now = Instant::now();
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, now);
-        state.note_size(Size::new(100, 23), true, now);
+        let mut state = state_at_start(now);
+        assert!(!state.note_size(screen(100, 23, 1), now));
 
-        let soon = now + Duration::from_millis(20);
-        assert!(state.note_size(Size::new(100, 22), true, soon));
-        assert!(state.has_pending_reflow());
-        state.mark_reflowed();
-
-        let later = soon + Duration::from_millis(200);
-        assert!(!state.note_size(Size::new(100, 21), true, later));
+        let later = now + Duration::from_millis(200);
+        assert!(!state.note_size(screen(100, 22, 2), later));
         assert!(!state.has_pending_reflow());
+
+        let soon = later + Duration::from_millis(20);
+        assert!(state.note_size(screen(100, 21, 3), soon));
+        assert!(state.has_pending_reflow());
     }
 
     /// A frame can be drawn at the new size before its resize event is read.
     #[test]
     fn the_late_event_of_a_new_height_does_not_reprint() {
         let now = Instant::now();
-        let taller = Size::new(100, 30);
-        let mut state = TranscriptReflowState::default();
-        state.note_size(WIDE, false, now);
+        let mut state = state_at_start(now);
 
-        assert!(!state.note_size(taller, false, now));
-        assert!(!state.note_size(taller, true, now));
+        assert!(!state.note_size(screen(100, 30, 0), now));
+        assert!(!state.note_size(screen(100, 30, 1), now));
         assert!(!state.has_pending_reflow());
-        assert!(state.note_size(taller, true, now));
+        assert!(state.note_size(screen(100, 30, 2), now));
     }
 
     #[test]

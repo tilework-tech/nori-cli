@@ -367,9 +367,9 @@ impl App {
         self.config.resize_reflow = enabled;
         self.sync_runtime_config();
         if enabled {
-            if let Ok(size) = tui.terminal.size() {
+            if let Ok(size) = tui.screen_size() {
                 self.transcript_reflow
-                    .note_size(size, false, std::time::Instant::now());
+                    .note_size(size, std::time::Instant::now());
             }
             self.transcript_reflow.schedule_immediate();
             tui.frame_requester().schedule_frame();
