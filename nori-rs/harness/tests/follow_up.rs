@@ -392,3 +392,105 @@ async fn only_input_from_the_local_composer_can_be_reclaimed() -> anyhow::Result
     session.handle.shutdown().await?;
     Ok(())
 }
+
+/// Compaction replaces the agent's session, so a follow-up that was waiting
+/// behind it has nowhere to go. The user is told, and can carry on.
+#[tokio::test]
+async fn a_follow_up_left_behind_by_compaction_fails_without_hanging_the_session()
+-> anyhow::Result<()> {
+    let (dir, mut session) = launch("0.109.0").await?;
+    std::fs::write(dir.path().join("reply"), "summary of the work")?;
+    let owner = session.handle.prompt(content("wait for release")).await?;
+    session.handle.compact().await?;
+    session
+        .handle
+        .run_user_shell(nori_harness::runtime::UserShellRequest {
+            command: "echo shell-output".into(),
+            operation_id: None,
+            private: false,
+        })
+        .await?;
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while !matches!(
+            session.events.recv().await,
+            Some(nori_protocol::SessionEvent::Nori(
+                nori_protocol::NoriEvent::UserShell(nori_protocol::UserShellEvent::Finished { .. })
+            ))
+        ) {}
+    })
+    .await?;
+    let receipt = session
+        .handle
+        .follow_up(
+            "stale".into(),
+            owner,
+            FollowUpIntent::Queue,
+            content("left behind"),
+            "operator".into(),
+        )
+        .await?;
+    assert_eq!(receipt.status, FollowUpStatus::Queued);
+    std::fs::write(dir.path().join("release"), "")?;
+
+    let failure = tokio::time::timeout(Duration::from_secs(10), async {
+        let mut failure = None;
+        loop {
+            match session.events.recv().await {
+                Some(nori_protocol::SessionEvent::Nori(
+                    nori_protocol::NoriEvent::RequestFailed(failed),
+                )) => failure = Some(failed.message),
+                Some(nori_protocol::SessionEvent::Nori(
+                    nori_protocol::NoriEvent::SessionPhaseChanged(
+                        nori_protocol::SessionPhase::Idle,
+                    ),
+                )) => {
+                    if let Some(failure) = failure {
+                        return Ok(failure);
+                    }
+                }
+                Some(_) => {}
+                None => anyhow::bail!("session ended without reporting the follow-up"),
+            }
+        }
+    })
+    .await??;
+    assert!(
+        failure.contains("Queued follow-up belongs to a previous session"),
+        "{failure}"
+    );
+
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        session.handle.prompt(content("carry on")),
+    )
+    .await??;
+    // What the user ran by hand goes to the agent with the next message that
+    // reaches it.
+    let observed = wait_for_observed(&dir, "shell-output").await?;
+    assert!(!observed.contains("left behind"), "{observed}");
+    tokio::time::timeout(Duration::from_secs(5), session.handle.shutdown()).await??;
+    Ok(())
+}
+
+#[tokio::test]
+async fn closing_a_session_still_reports_the_turn_that_failed_with_it() -> anyhow::Result<()> {
+    let (_dir, mut session) = launch("0.109.0").await?;
+    let turn = session.handle.prompt(content("original")).await?;
+    session.handle.close_session().await?;
+
+    let failures = tokio::time::timeout(Duration::from_secs(5), async {
+        let mut failures = Vec::new();
+        while let Some(event) = session.events.recv().await {
+            if let nori_protocol::SessionEvent::Nori(nori_protocol::NoriEvent::RequestFailed(
+                failure,
+            )) = event
+            {
+                failures.push(failure.request_id);
+            }
+        }
+        failures
+    })
+    .await?;
+    assert_eq!(failures, vec![Some(turn)]);
+    Ok(())
+}

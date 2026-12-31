@@ -241,8 +241,8 @@ impl HostService {
                     AcpError::from(error)
                 }
             })?;
-        // The agent's error and Nori's account of it arrive in either order.
-        // The account is the better answer, so give it a moment.
+        // The agent's error arrives first, then Nori's account of it. The
+        // account is the better answer, so give it a moment.
         let mut refusal: Option<(i64, AcpError)> = None;
         let (seq, result) = loop {
             let next = match refusal.take() {

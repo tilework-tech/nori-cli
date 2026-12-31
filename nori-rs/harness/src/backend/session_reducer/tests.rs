@@ -1152,7 +1152,12 @@ fn prompt_failed_carries_failure_disposition_onto_completion() {
     let out = reduce(
         &mut rt,
         InboundEvent::PromptFailed {
-            failure: Some(crate::normalized::TurnFailure::Fatal),
+            failure: Some(nori_protocol::RequestFailure {
+                request_id: None,
+                message: "the agent failed".to_string(),
+                kind: nori_protocol::RequestFailureKind::Fatal,
+                error: None,
+            }),
         },
         &mut norm,
     );

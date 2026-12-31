@@ -62,7 +62,6 @@ mod tests {
     use crate::backend::session_reducer::reduce;
     use crate::normalized::ClientEvent;
     use crate::normalized::ClientEventNormalizer;
-    use crate::normalized::TurnFailure;
     use crate::normalized::session_runtime::QueuedPrompt;
     use crate::normalized::session_runtime::QueuedPromptKind;
     use nori_protocol::acp::v1 as acp;
@@ -173,7 +172,12 @@ mod tests {
         let mut session = Session::running_with(&[("a", "alpha")]);
 
         let step = session.apply(InboundEvent::PromptFailed {
-            failure: Some(TurnFailure::Fatal),
+            failure: Some(nori_protocol::RequestFailure {
+                request_id: None,
+                message: "the agent failed".to_string(),
+                kind: nori_protocol::RequestFailureKind::Fatal,
+                error: None,
+            }),
         });
 
         assert_eq!(

@@ -72,6 +72,7 @@ fn client_event_kind(event: &ClientEvent) -> &'static str {
         ClientEvent::QueueChanged(_) => "queue_changed",
         ClientEvent::MessageDelta(_) => "message_delta",
         ClientEvent::PromptCompleted(_) => "prompt_completed",
+        ClientEvent::RequestFailed(_) => "request_failed",
         ClientEvent::ToolSnapshot(_) => "tool_snapshot",
         ClientEvent::ApprovalRequest(_) => "approval_request",
         ClientEvent::AgentCommandsUpdate(_) => "agent_commands_update",
@@ -629,6 +630,9 @@ impl AcpBackend {
                     message: warning.message.clone(),
                 }))
             }
+            ClientEvent::RequestFailed(failure) => {
+                Some(nori_protocol::NoriEvent::RequestFailed(failure.clone()))
+            }
             _ => None,
         };
         if let Some(event) = public_event {
@@ -855,9 +859,11 @@ impl AcpBackend {
                     {
                         let error =
                             anyhow::anyhow!("Queued follow-up belongs to a previous session");
-                        let failure = backend
-                            .send_prompt_error(&request_id_for_task, prompt_kind, &error)
-                            .await;
+                        if let Some(delivery) = shell_output {
+                            backend.shell_context().restore(delivery);
+                        }
+                        let failure =
+                            backend.prompt_failure(&request_id_for_task, prompt_kind, &error);
                         let _ = transport_started_tx.send(Err(error));
                         let _ = prompt_result_tx
                             .send(InboundEvent::PromptFailed {
@@ -909,9 +915,8 @@ impl AcpBackend {
                             if let Some(delivery) = shell_output {
                                 backend.shell_context().restore(delivery);
                             }
-                            let failure = backend
-                                .send_prompt_error(&wire_request_id, prompt_kind, &err)
-                                .await;
+                            let failure =
+                                backend.prompt_failure(&wire_request_id, prompt_kind, &err);
                             let _ = prompt_result_tx
                                 .send(InboundEvent::PromptFailed {
                                     failure: Some(failure),
@@ -1027,14 +1032,14 @@ impl AcpBackend {
         }
     }
 
-    /// Publish a correlated prompt failure and return its disposition for the
-    /// reducer-owned completion.
-    async fn send_prompt_error(
+    /// Explain a prompt failure to clients. The session runtime publishes it,
+    /// so that it follows everything the agent sent for the turn.
+    fn prompt_failure(
         &self,
-        request_id: &nori_protocol::acp::v1::RequestId,
+        request_id: &acp::RequestId,
         prompt_kind: QueuedPromptKind,
         err: &anyhow::Error,
-    ) -> crate::normalized::TurnFailure {
+    ) -> nori_protocol::RequestFailure {
         let message = agent_error::failure_message(err, &self.agent_config);
         let (message, retryable) = match prompt_kind {
             QueuedPromptKind::Compact | QueuedPromptKind::NativeCompact => {
@@ -1047,30 +1052,16 @@ impl AcpBackend {
         };
         warn!(retryable, "ACP prompt failed: {err:?}");
 
-        let (request_failure_kind, turn_failure) = if retryable {
-            (
-                nori_protocol::RequestFailureKind::Retryable,
-                crate::normalized::TurnFailure::Retryable,
-            )
-        } else {
-            (
-                nori_protocol::RequestFailureKind::Fatal,
-                crate::normalized::TurnFailure::Fatal,
-            )
-        };
-        self.wait_for_prompt_phase().await;
-        let _ = self
-            .backend_event_tx
-            .send(BackendEvent::Public(SessionEvent::Nori(
-                nori_protocol::NoriEvent::RequestFailed(nori_protocol::RequestFailure {
-                    request_id: Some(request_id.clone()),
-                    message,
-                    kind: request_failure_kind,
-                    error: agent_error::agent_error(err).cloned(),
-                }),
-            )))
-            .await;
-        turn_failure
+        nori_protocol::RequestFailure {
+            request_id: Some(request_id.clone()),
+            message,
+            kind: if retryable {
+                nori_protocol::RequestFailureKind::Retryable
+            } else {
+                nori_protocol::RequestFailureKind::Fatal
+            },
+            error: agent_error::agent_error(err).cloned(),
+        }
     }
 
     async fn resolve_cancelled_permission(&self, request_id: &str) {

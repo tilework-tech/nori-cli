@@ -2339,6 +2339,96 @@ async fn prompt_error_emits_a_correlated_classified_request_failure() {
     session.handle.shutdown().await.expect("shutdown session");
 }
 
+/// Clients stop listening to a turn once it is reported failed or idle, so
+/// everything the agent sent for the turn has to come first.
+#[tokio::test]
+#[serial]
+async fn a_failed_turn_reports_the_agents_text_then_the_failure_then_idle() {
+    // SAFETY: tests that mutate the mock-agent environment run serially.
+    unsafe { std::env::set_var("MOCK_AGENT_PROMPT_ERROR_TEXT", "Almost done.") };
+    let _guard = EnvGuard("MOCK_AGENT_PROMPT_ERROR_TEXT");
+    let temp = tempfile::tempdir().expect("create session directory");
+    let hook = temp.path().join("slow-hook.sh");
+    let hook_ran = temp.path().join("hook-ran");
+    std::fs::write(
+        &hook,
+        format!("touch '{}'\nsleep 0.5\n", hook_ran.display()),
+    )
+    .expect("write hook");
+    let mut session = launch_session(SessionLaunchSpec {
+        config: Arc::new(NoriConfig {
+            active_agent: "mock-model".to_string(),
+            cwd: temp.path().to_path_buf(),
+            nori_home: temp.path().to_path_buf(),
+            post_user_prompt_hooks: vec![hook],
+            ..Default::default()
+        }),
+        cli_version: "boundary-test".to_string(),
+        session_context: None,
+        initial_context: None,
+        resume: None,
+    });
+    let prompt = session
+        .handle
+        .prompt(vec![acp::v1::ContentBlock::Text(
+            acp::v1::TextContent::new(
+                r#"mock:prompt-error {"code":-32603,"message":"Internal error","data":"No key found"}"#,
+            ),
+        )])
+        .await
+        .expect("the prompt reaches the agent");
+
+    let order = tokio::time::timeout(Duration::from_secs(10), async {
+        let mut order = Vec::new();
+        let mut prompting = false;
+        loop {
+            match session.events.recv().await.expect("session event stream") {
+                SessionEvent::Nori(NoriEvent::SessionPhaseChanged(
+                    nori_protocol::SessionPhase::Prompting { .. },
+                )) => prompting = true,
+                SessionEvent::Acp(AcpEvent::Notification(
+                    acp::v1::AgentNotification::SessionNotification(notification),
+                )) => {
+                    if let acp::v1::SessionUpdate::AgentMessageChunk(chunk) = notification.update
+                        && let acp::v1::ContentBlock::Text(text) = chunk.content
+                    {
+                        order.push(format!("agent text: {}", text.text));
+                    }
+                }
+                SessionEvent::Acp(AcpEvent::Response {
+                    request_id,
+                    response: Err(_),
+                }) if request_id == prompt => order.push("agent error".to_string()),
+                SessionEvent::Nori(NoriEvent::RequestFailed(failure)) => {
+                    assert_eq!(failure.request_id.as_ref(), Some(&prompt));
+                    order.push("turn failed".to_string());
+                }
+                SessionEvent::Nori(NoriEvent::SessionPhaseChanged(
+                    nori_protocol::SessionPhase::Idle,
+                )) if prompting => {
+                    order.push("idle".to_string());
+                    return order;
+                }
+                _ => {}
+            }
+        }
+    })
+    .await
+    .expect("the failed turn ends");
+
+    assert!(hook_ran.exists(), "the slow hook must run during the turn");
+    assert_eq!(
+        order,
+        [
+            "agent text: Almost done.",
+            "agent error",
+            "turn failed",
+            "idle"
+        ]
+    );
+    session.handle.shutdown().await.expect("shutdown session");
+}
+
 #[tokio::test]
 #[serial]
 async fn child_loss_correlates_request_failure_with_the_active_wire_prompt() {

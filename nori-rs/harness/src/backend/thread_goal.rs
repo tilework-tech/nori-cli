@@ -139,6 +139,7 @@ impl ThreadGoalState {
                 | ClientEvent::PlanSnapshot(_)
                 | ClientEvent::SessionPhaseChanged(_)
                 | ClientEvent::PromptCompleted(_)
+                | ClientEvent::RequestFailed(_)
                 | ClientEvent::LoadCompleted
                 | ClientEvent::QueueChanged(_)
                 | ClientEvent::ContextCompacted(_)

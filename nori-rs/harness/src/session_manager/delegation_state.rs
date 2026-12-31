@@ -114,24 +114,17 @@ impl DelegationState {
                 }
             }
             SessionEvent::Acp(AcpEvent::Request { .. }) => entry.output_break = true,
+            // A turn the agent answers with an error stays pending until
+            // `RequestFailed` explains it.
             SessionEvent::Acp(AcpEvent::Response {
                 request_id,
-                response,
+                response: Ok(acp::v1::AgentResponse::PromptResponse(response)),
             }) => {
-                if matches!(response, Ok(acp::v1::AgentResponse::PromptResponse(_)))
-                    || entry.pending_turns.contains(request_id)
-                {
-                    if !entry.pending_turns.remove(request_id) {
-                        entry.completed_turns.insert(request_id.clone());
-                    }
-                    entry.last_result.clone_from(&entry.output);
-                    if let Ok(acp::v1::AgentResponse::PromptResponse(response)) = response {
-                        entry.cancelled = response.stop_reason == acp::v1::StopReason::Cancelled;
-                    }
-                    if let Err(error) = response {
-                        entry.failure = Some(crate::agent_error::agent_error_reason(error));
-                    }
+                if !entry.pending_turns.remove(request_id) {
+                    entry.completed_turns.insert(request_id.clone());
                 }
+                entry.last_result.clone_from(&entry.output);
+                entry.cancelled = response.stop_reason == acp::v1::StopReason::Cancelled;
             }
             SessionEvent::Nori(NoriEvent::RequestFailed(failure)) => {
                 // Only the headline reaches the parent; the stderr tail stays

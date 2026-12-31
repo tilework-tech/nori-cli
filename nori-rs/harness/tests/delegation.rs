@@ -560,6 +560,31 @@ async fn child_crash_returns_failure_without_failing_parent() {
     assert!(!reply.contains("RequestFailure"), "{reply}");
     m.shutdown(Duration::ZERO).await;
 }
+/// The agent's bare error says less than Nori's account of it, which adds
+/// what kind of problem it is and what to do.
+#[tokio::test]
+#[serial]
+async fn a_failed_child_reports_noris_explanation_to_the_parent() {
+    let home = tempfile::tempdir().unwrap();
+    let m = manager(3);
+    let mut p = start(&m, home.path());
+    status(&m, &p.conversation_id, SessionStatus::Ready).await;
+    let d = m
+        .delegate(
+            &p.conversation_id,
+            "mock-model".into(),
+            r#"mock:prompt-error {"code":-32000,"message":"Authentication required","data":{"message":"Run `example login`"}}"#.into(),
+        )
+        .await
+        .unwrap();
+    let explanation = "Mock ACP is not signed in: Authentication required: Run `example login`";
+    let done = terminal(&m, &p.conversation_id, &d.request_id).await;
+    assert_eq!(done.status, DelegationStatus::Failed);
+    assert_eq!(done.result.as_deref(), Some(explanation));
+    let reply = wait_parent_reply(&mut p, &d.child_id).await;
+    assert!(reply.contains(explanation), "{reply}");
+    m.shutdown(Duration::ZERO).await;
+}
 #[tokio::test]
 #[serial]
 async fn competing_children_share_the_same_session_cap() {

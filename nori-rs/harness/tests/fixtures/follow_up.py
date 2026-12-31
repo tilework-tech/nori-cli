@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 owner = None
+sessions = 0
 version = Path("version").read_text()
 name = Path("name").read_text() if Path("name").exists() else "@agentclientprotocol/claude-agent-acp"
 advertises_steering = not Path("no-steering").exists()
@@ -16,6 +17,12 @@ def delayed_response(request_id, result):
         time.sleep(0.01)
     respond(request_id, result)
 
+
+def say(session_id, text):
+    print(json.dumps({"jsonrpc": "2.0", "method": "session/update",
+                      "params": {"sessionId": session_id, "update": {
+                          "sessionUpdate": "agent_message_chunk",
+                          "content": {"type": "text", "text": text}}}}), flush=True)
 
 
 def respond(request_id, result):
@@ -35,12 +42,14 @@ for line in sys.stdin:
         observed("decision", frame["result"]["outcome"]["outcome"])
     elif method == "initialize":
         respond(frame["id"], {
-            "protocolVersion": 1, "agentCapabilities": {},
+            "protocolVersion": 1,
+            "agentCapabilities": {"sessionCapabilities": {"close": {}}},
             "agentInfo": {"name": name, "version": version},
             "_meta": {"steering": {"supported": advertises_steering}},
         })
     elif method == "session/new":
-        respond(frame["id"], {"sessionId": "fixture"})
+        sessions += 1
+        respond(frame["id"], {"sessionId": "fixture" if sessions == 1 else f"fixture-{sessions}"})
     elif method == "session/prompt":
         text = params["prompt"][-1]["text"]
         observed("prompt", text)
@@ -50,7 +59,15 @@ for line in sys.stdin:
             threading.Thread(target=delayed_response,
                              args=(frame["id"], {"stopReason": "end_turn"}), daemon=True).start()
         else:
+            # The reply every other prompt gets; compaction needs one to use
+            # as its summary.
+            if Path("reply").exists():
+                say(params["sessionId"], Path("reply").read_text())
             respond(frame["id"], {"stopReason": "end_turn"})
+    elif method == "session/close":
+        print(json.dumps({"jsonrpc": "2.0", "id": owner,
+                          "error": {"code": -32603, "message": "Stopped to close"}}), flush=True)
+        respond(frame["id"], {})
     elif method == "_session/steering":
         assert params["sessionId"] == "fixture"
         assert params["_meta"]["steering"]["idleBehavior"] == "promptRequired"

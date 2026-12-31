@@ -623,12 +623,13 @@ fn exit_reaps_in_flight_preparation() {
         "the TUI should exit while preparation is pending"
     );
     let deadline = Instant::now() + Duration::from_secs(5);
-    while FakeRemoteHandroll::child_is_alive(pid) && Instant::now() < deadline {
+    // Nori is gone, so only the child's new parent can reap it.
+    while FakeRemoteHandroll::descendant_is_running(pid) && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(50));
     }
     assert!(
-        !FakeRemoteHandroll::child_is_alive(pid),
-        "exit must reap the in-flight adapter child {pid}"
+        !FakeRemoteHandroll::descendant_is_running(pid),
+        "exit must stop the in-flight adapter child {pid}"
     );
     assert!(
         !FakeRemoteHandroll::descendant_is_running(descendant_pid),
