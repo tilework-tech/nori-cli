@@ -896,7 +896,7 @@ impl App {
                 // Leaving a joined host ends no session, so there is no
                 // session summary to print.
                 if self.joined.is_some() {
-                    tui.terminal.clear()?;
+                    tui.finish()?;
                     return Ok(false);
                 }
                 self.commit_startup_header(tui);
@@ -924,20 +924,7 @@ impl App {
                     }
                 }
 
-                // Force immediate synchronous draw to flush all history lines to scrollback
-                // This will temporarily show the bottom pane in the viewport
-                tui.draw(
-                    self.chat_widget.desired_height(tui.terminal.size()?.width),
-                    |frame| {
-                        self.chat_widget.render(frame.area(), frame.buffer);
-                        if let Some((x, y)) = self.chat_widget.cursor_pos(frame.area()) {
-                            frame.set_cursor_position((x, y));
-                        }
-                    },
-                )?;
-
-                // Clear the viewport to remove the bottom pane, but keep scrollback intact
-                tui.terminal.clear()?;
+                tui.finish()?;
 
                 // Exit the application
                 return Ok(false);

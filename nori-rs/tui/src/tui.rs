@@ -480,6 +480,14 @@ impl Tui {
         self.alt_screen_active.load(Ordering::Relaxed)
     }
 
+    /// Print all history that still waits, then remove the viewport, before Nori
+    /// leaves the terminal. A viewport one row high leaves room for the history
+    /// that a taller one covers.
+    pub(crate) fn finish(&mut self) -> Result<()> {
+        self.draw(1, |_| {})?;
+        self.terminal.clear()
+    }
+
     pub fn draw(
         &mut self,
         height: u16,
@@ -524,10 +532,15 @@ impl Tui {
             if let Some(prepared) = prepared_resume.take() {
                 // The shell wrote below the rows that were above the viewport.
                 self.printed_rows.clear();
+                self.history_covered = false;
                 prepared.apply(&mut self.terminal)?;
             }
             let terminal = &mut self.terminal;
             if let Some(new_area) = pending_viewport_area.take() {
+                // The terminal brought back rows from its scrollback, or dropped
+                // some, so what is above the viewport now is not Nori's to blank.
+                self.printed_rows.other_rows_may_be_above();
+                self.history_covered = false;
                 terminal.set_viewport_area(new_area);
                 terminal.clear()?;
             }
@@ -550,14 +563,13 @@ impl Tui {
                         .backend_mut()
                         .scroll_region_up(0..area.top(), area.top() - top)?;
                 } else if !self.history_covered && area.top() > top {
-                    let (lines, rows) = self.printed_rows.take(area.width, area.top());
+                    let (lines, other_rows) = self.printed_rows.take(area.width, area.top());
                     self.pending_history_lines.splice(..0, lines);
                     self.history_covered = true;
-                    // Nori did not print the rows above these, so it could not print
-                    // them again. They go to the scrollback.
+                    // Nori could not print these again, so they go to the scrollback.
                     terminal
                         .backend_mut()
-                        .scroll_region_up(0..area.top(), area.top() - rows)?;
+                        .scroll_region_up(0..area.top(), other_rows)?;
                     clear_rows(terminal, 0..area.top())?;
                 }
                 area.y = top;
@@ -573,7 +585,7 @@ impl Tui {
                 terminal.set_viewport_area(area);
                 terminal.clear()?;
                 clear_rows(terminal, 0..top)?;
-                self.printed_rows.clear();
+                self.printed_rows.start_below_blank_rows();
 
                 if room_for_history {
                     // Write pending history lines directly into the vacated rows

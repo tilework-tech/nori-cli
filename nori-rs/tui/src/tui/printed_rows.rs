@@ -17,6 +17,8 @@ use crate::insert_history::wrap_history_lines_for_width;
 #[derive(Default)]
 pub(super) struct PrintedRows {
     lines: VecDeque<Line<'static>>,
+    /// The rows above the lines, up to the top of the screen, are blank.
+    blank_above: bool,
 }
 
 impl PrintedRows {
@@ -32,11 +34,23 @@ impl PrintedRows {
 
     /// Forget every line, because the rows on screen are no longer these.
     pub(super) fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Start anew above a viewport that has only blank rows above it.
+    pub(super) fn start_below_blank_rows(&mut self) {
         self.lines.clear();
+        self.blank_above = true;
+    }
+
+    /// A resize can bring rows back from the scrollback, above the lines.
+    pub(super) fn other_rows_may_be_above(&mut self) {
+        self.blank_above = false;
     }
 
     /// Take the newest lines that are whole within the `rows` rows above the
-    /// viewport, and the number of rows they cover.
+    /// viewport. Also returns how many of those rows hold anything else, which
+    /// Nori cannot print again.
     pub(super) fn take(&mut self, width: u16, rows: u16) -> (Vec<Line<'static>>, u16) {
         let mut covered = 0;
         let mut first = self.lines.len();
@@ -48,9 +62,14 @@ impl PrintedRows {
             covered = with_line;
             first = index;
         }
+        let other_rows = if self.blank_above && first == 0 {
+            0
+        } else {
+            rows - covered as u16
+        };
         let taken = self.lines.drain(first..).collect();
-        self.lines.clear();
-        (taken, covered as u16)
+        self.clear();
+        (taken, other_rows)
     }
 }
 
@@ -70,15 +89,29 @@ mod tests {
     }
 
     fn taken(mut rows: PrintedRows, above_viewport: u16) -> (Vec<String>, u16) {
-        let (lines, covered) = rows.take(10, above_viewport);
-        (lines.iter().map(Line::to_string).collect(), covered)
+        let (lines, other_rows) = rows.take(10, above_viewport);
+        (lines.iter().map(Line::to_string).collect(), other_rows)
     }
 
     #[test]
-    fn rows_that_nori_did_not_print_are_not_counted() {
+    fn rows_that_nori_did_not_print_are_counted_apart() {
         let rows = printed(&["one", "two"]);
 
         assert_eq!(taken(rows, 4), (vec!["one".into(), "two".into()], 2));
+    }
+
+    #[test]
+    fn blank_rows_above_need_no_keeping_until_a_resize() {
+        let mut rows = PrintedRows::default();
+        rows.start_below_blank_rows();
+        rows.push(&[Line::from("one")], 10, 4);
+        assert_eq!(taken(rows, 4), (vec!["one".into()], 0));
+
+        let mut rows = PrintedRows::default();
+        rows.start_below_blank_rows();
+        rows.push(&[Line::from("one")], 10, 4);
+        rows.other_rows_may_be_above();
+        assert_eq!(taken(rows, 4), (vec!["one".into()], 3));
     }
 
     /// The terminal keeps the rows that already left the screen.
@@ -86,7 +119,7 @@ mod tests {
     fn lines_above_the_screen_are_left_in_the_scrollback() {
         let rows = printed(&["one", "two", "three"]);
 
-        assert_eq!(taken(rows, 2), (vec!["two".into(), "three".into()], 2));
+        assert_eq!(taken(rows, 2), (vec!["two".into(), "three".into()], 0));
     }
 
     /// A long link is one line on several rows, so it cannot be taken in part.
@@ -94,9 +127,9 @@ mod tests {
     fn a_line_partly_above_the_screen_is_left_whole() {
         let link = "https://example.com/a";
         let rows = printed(&[link, "end"]);
-        assert_eq!(taken(rows, 3), (vec!["end".into()], 1));
+        assert_eq!(taken(rows, 3), (vec!["end".into()], 2));
 
         let rows = printed(&[link, "end"]);
-        assert_eq!(taken(rows, 4), (vec![link.into(), "end".into()], 4));
+        assert_eq!(taken(rows, 4), (vec![link.into(), "end".into()], 0));
     }
 }

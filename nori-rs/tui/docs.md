@@ -309,15 +309,16 @@ nori-cli --> nori-tui --> nori-host-runtime --> nori-harness --> nori-acp-host
   only when the trailing run reaches the reply's first cell. If another cell
   (such as a plan update) cut into the stream, the cells stay as streamed, so
   the inline reprint after Ctrl+L or `/screen` repeats no text.
+- The session list view asks for a redraw only when its rows change, not on
+  every frame while it is open; otherwise the full-screen view repaints
+  continuously.
 - A menu that leaves at most one row above it, as in a small window, covers
   the conversation instead of scrolling it into the scrollback, where Nori
   could not get it back. `Tui::draw` moves the printed lines it covers
   (`tui/printed_rows.rs`) to the front of the lines waiting to be printed, and
   prints them when there is room again. Rows Nori did not print still go to
-  the scrollback.
-- The session list view asks for a redraw only when its rows change, not on
-  every frame while it is open; otherwise the full-screen view repaints
-  continuously.
+  the scrollback. Leaving Nori goes through
+  `Tui::finish`, which prints what still waits.
 - Approval and sandbox policy come from `nori-config`. ACP session config
   options stay ACP schema values.
 - `app/session_fork.rs` reads recorded turn boundaries and conversation
