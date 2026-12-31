@@ -202,6 +202,9 @@ pub struct Tui {
     // True when terminal/tab is focused; updated internally from crossterm events
     terminal_focused: Arc<AtomicBool>,
     enhanced_keys_supported: bool,
+    // A resize event arrived since the last draw. The size may be the same
+    // again by then, but the terminal has moved or dropped rows.
+    resized: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Debug)]
@@ -256,6 +259,7 @@ impl Tui {
             alt_screen_active: Arc::new(AtomicBool::new(false)),
             terminal_focused: Arc::new(AtomicBool::new(true)),
             enhanced_keys_supported,
+            resized: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -291,6 +295,7 @@ impl Tui {
         let alt_screen_active = self.alt_screen_active.clone();
 
         let terminal_focused = self.terminal_focused.clone();
+        let resized = self.resized.clone();
         let event_stream = async_stream::stream! {
             loop {
                 select! {
@@ -320,6 +325,7 @@ impl Tui {
                                 yield TuiEvent::Key(key_event);
                             }
                             Event::Resize(_, _) => {
+                                resized.store(true, Ordering::Relaxed);
                                 yield TuiEvent::Draw;
                             }
                             Event::Paste(pasted) => {
@@ -463,6 +469,11 @@ impl Tui {
         self.pending_history_lines.clear();
     }
 
+    /// Whether a resize event arrived since the last draw.
+    pub(crate) fn resize_seen(&self) -> bool {
+        self.resized.load(Ordering::Relaxed)
+    }
+
     pub(crate) fn is_alt_screen_active(&self) -> bool {
         self.alt_screen_active.load(Ordering::Relaxed)
     }
@@ -486,23 +497,25 @@ impl Tui {
             let terminal = &mut self.terminal;
             let screen_size = terminal.size()?;
             let last_known_screen_size = terminal.last_known_screen_size;
-            // The alternate screen has no inline viewport to keep anchored to the cursor.
-            if screen_size != last_known_screen_size
-                && !self.alt_screen_active.load(Ordering::Relaxed)
-                && let Ok(cursor_pos) = terminal.get_cursor_position()
-            {
-                let last_known_cursor_pos = terminal.last_known_cursor_pos;
-                // If we resized AND the cursor moved, we adjust the viewport area to keep the
+            let resized = self.resized.swap(false, Ordering::Relaxed);
+            if resized || screen_size != last_known_screen_size {
+                // If the cursor moved, we adjust the viewport area to keep the
                 // cursor in the same position. This is a heuristic that seems to work well
-                // at least in iTerm2.
-                if cursor_pos.y != last_known_cursor_pos.y {
-                    let cursor_delta = cursor_pos.y as i32 - last_known_cursor_pos.y as i32;
-                    let new_viewport_area = terminal.viewport_area.offset(Offset {
-                        x: 0,
-                        y: cursor_delta,
-                    });
-                    pending_viewport_area = Some(new_viewport_area);
-                }
+                // at least in iTerm2. The alternate screen has no inline viewport to keep
+                // anchored to the cursor.
+                let cursor_delta = if self.alt_screen_active.load(Ordering::Relaxed) {
+                    0
+                } else {
+                    terminal.get_cursor_position().map_or(0, |cursor_pos| {
+                        cursor_pos.y as i32 - terminal.last_known_cursor_pos.y as i32
+                    })
+                };
+                // Set even when it did not move: the rows on screen are no longer the
+                // ones last drawn, so all of them must be drawn again.
+                pending_viewport_area = Some(terminal.viewport_area.offset(Offset {
+                    x: 0,
+                    y: cursor_delta,
+                }));
             }
         }
 

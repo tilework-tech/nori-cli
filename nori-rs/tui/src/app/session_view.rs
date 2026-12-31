@@ -40,7 +40,7 @@ impl App {
         if !lines.is_empty() {
             tui.insert_history_lines(lines);
         }
-        self.transcript_reflow.mark_reflowed(width);
+        self.transcript_reflow.mark_reflowed();
         Ok(())
     }
 

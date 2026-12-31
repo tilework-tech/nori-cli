@@ -369,7 +369,7 @@ impl App {
         if enabled {
             if let Ok(size) = tui.terminal.size() {
                 self.transcript_reflow
-                    .note_width(size.width, std::time::Instant::now());
+                    .note_size(size, false, std::time::Instant::now());
             }
             self.transcript_reflow.schedule_immediate();
             tui.frame_requester().schedule_frame();
