@@ -188,3 +188,22 @@ fn the_cost_of_a_claude_turn_ends_it() {
     );
     assert!(turns.observe(&sid, &end).is_empty());
 }
+
+/// After the cost, Claude's adapter closes tool calls the turn left open. That
+/// is the end of old work, and nothing would end a turn it started.
+#[test]
+fn closing_a_tool_call_does_not_start_a_turn() {
+    let mut turns = ExternalActivity::default();
+    let sid = acp::SessionId::new("synthetic-session");
+    let tool = |status: &str| {
+        update(json!({"sessionUpdate":"tool_call_update","toolCallId":"t","status":status}))
+    };
+
+    for closed in ["completed", "failed"] {
+        assert_eq!(turns.observe(&sid, &tool(closed)), []);
+    }
+    let started = turns.observe(&sid, &tool("in_progress"));
+    assert_eq!(started.len(), 1);
+    assert_eq!(turns.observe(&sid, &tool("completed")), []);
+    assert_eq!(turns.current(&sid), started.first());
+}

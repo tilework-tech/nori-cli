@@ -139,6 +139,15 @@ impl ExternalActivity {
                     .filter(|id| !id.is_empty()),
                 None,
             ),
+            // The end of old work, not the start of new work.
+            ToolCallUpdate(call)
+                if matches!(
+                    call.fields.status,
+                    Some(acp::ToolCallStatus::Completed | acp::ToolCallStatus::Failed)
+                ) =>
+            {
+                return vec![];
+            }
             AgentMessageChunk(_) | AgentThoughtChunk(_) | Plan(_) | ToolCall(_)
             | ToolCallUpdate(_) => (None, None),
             _ => return vec![],
